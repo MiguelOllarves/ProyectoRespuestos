@@ -1,0 +1,341 @@
+import type { DemoConfig } from '../../types/demo';
+
+export const barberiaImperialDemo: DemoConfig = {
+  slug: 'barberia-imperial',
+  niche: 'Belleza y Barbería',
+  nicheTagline: 'Barbería premium, reservas rápidas por WhatsApp y experiencia VIP',
+  theme: {
+    accent: '#D97706',
+    accentHover: '#B45309',
+    bg: '#0E0C0A',
+    surface: '#1C1814',
+    surfaceDeep: '#080705',
+  },
+  seo: {
+    title: 'BARBERÍA IMPERIAL LAS MERCEDES | Cortes Precision & Grooming VIP en Caracas',
+    description:
+      'Barbería premium en Las Mercedes, Caracas: fade de precisión, ritual de barba con toalla caliente y spa facial masculino. Reserva tu silla por WhatsApp sin hacer cola.',
+    keywords:
+      'barberia las mercedes caracas, barberia vip caracas, corte fade caracas, perfilado de barba caracas, grooming masculino venezuela',
+    ogTitle: 'BARBERÍA IMPERIAL | Tu Corte y Barba VIP Sin Hacer Cola en Caracas',
+    ogDescription:
+      'Fade de precisión, ritual de barba con toalla caliente y atención puntual en Las Mercedes, Caracas. Reserva tu silla por WhatsApp.',
+    ogImage: '/og/barberia-imperial.jpg',
+    schemaType: 'HairSalon',
+    openingHoursSchema: 'Tu-Su 09:00-21:00',
+  },
+  identity: {
+    brandName: 'BARBERÍA IMPERIAL — LAS MERCEDES',
+    shortName: 'BARBERÍA IMPERIAL',
+    shortNameAccentSuffix: ' VIP',
+    category: 'Barbería & Grooming Masculino',
+    slogan: 'Precisión en Cada Detalle',
+    monogram: 'BI',
+    yearsExperience: 9,
+    address: 'Calle París, Las Mercedes, Caracas 1060, Miranda, Venezuela',
+    shortAddress: 'Las Mercedes, Caracas',
+    postalAddress: 'Calle París, Las Mercedes, Caracas 1060',
+    regionNote: 'Estacionamiento con valet · Bebida de cortesía incluida',
+    phoneDisplay: '0412-0003344',
+    phoneTel: '+584120003344',
+    whatsappNumber: '584120003344',
+    hoursBadge: 'Abierto hoy hasta las 9:00 p.m.',
+    hoursDetail: 'Abierto · Mar a Dom hasta las 9:00 p.m.',
+    hoursNote: 'Horario extendido nocturno ideal para salir impecable después de la oficina.',
+    googleRating: '5.0',
+    googleMapsUrl:
+      'https://www.google.com/maps/search/?api=1&query=Calle+Paris+Las+Mercedes+Caracas+Venezuela',
+    wazeUrl:
+      'https://waze.com/ul?q=Calle%20Paris%2C%20Las%20Mercedes%2C%20Caracas&navigate=yes',
+    mapEmbedUrl:
+      'https://maps.google.com/maps?q=Las%20Mercedes%2C%20Caracas%2C%20Venezuela&t=&z=16&ie=UTF8&iwloc=&output=embed',
+    disclaimer:
+      'Plantilla demostrativa para barberías, salones y centros de estética lista para personalizar con tu marca.',
+  },
+  nav: {
+    servicesLabel: 'Servicios VIP',
+    aboutLabel: 'La Barbería',
+    ctaLabel: 'Reservar Silla',
+    quickWhatsAppMessage:
+      'Hola Barbería Imperial 👋 Quiero reservar una silla para corte / barba hoy.',
+  },
+  hero: {
+    badgeExtra: '9 Años Marcando Estilo en Las Mercedes',
+    headlinePrefix: 'Cortes de Precisión y Ritual de Barba VIP en Caracas:',
+    headlineAccent: 'Sin Hacer Cola',
+    subtitleBeforeBrand: 'Reserva en segundos y llega directo a tu silla. En',
+    subtitleAfterBrand:
+      'combinamos maestros barberos, toalla caliente, productos premium y bebida de cortesía en el corazón de',
+    subtitleLocation: 'Las Mercedes',
+    primaryCtaLabel: 'Reservar Silla por WhatsApp',
+    primaryCtaWhatsAppMessage:
+      'Hola Barbería Imperial 👋 Vi su web y quiero reservar silla hoy.',
+    secondaryCtaLabel: 'Ver Combos y Servicios',
+    secondaryCtaPresetService: 'Combo Imperial (Corte + Barba)',
+    microProof: 'Más de 12.000 cortes de precisión realizados con reserva puntual.',
+    quickValuePills: [
+      'Reserva Sin Espera',
+      'Toalla Caliente y Vapor',
+      'Abierto hasta 9:00 p.m.',
+    ],
+    heroImageAlt: 'Barbería Imperial VIP en Las Mercedes, Caracas',
+    specCard: {
+      eyebrow: 'Sillas Disponibles Hoy',
+      statusLabel: 'Abierto',
+      hoursLabel: 'Horario nocturno',
+      hoursValue: 'Mar – Dom · 9am a 9pm',
+      ratingHighlight: '★ 5.0 · Puntualidad y Estilo',
+      ctaLabel: 'Apartar tu horario ahora',
+      ctaPresetService: 'Combo Imperial (Corte + Barba)',
+    },
+    quickChips: {
+      eyebrow: 'Servicios Más Reservados',
+      prompt: 'Toca el estilo o combo que deseas para apartar tu hora:',
+      items: [
+        'Skin Fade / Degradado',
+        'Corte Clásico Tijera',
+        'Combo Corte + Barba',
+        'Ritual Toalla Caliente',
+        'Limpieza Facial Black Mask',
+        'Cejas + Perfilado',
+        'Corte Niño / Junior',
+        'Paquete Novio / Evento',
+      ],
+    },
+  },
+  services: {
+    eyebrow: 'Menú de Servicios',
+    titlePrefix: 'Mucho más que un corte,',
+    titleAccent: 'tu ritual semanal',
+    subtitle:
+      'Cada servicio incluye asesoría de visagismo según tu tipo de rostro, lavado refrescante, acabado a navaja y café o bebida fría de cortesía.',
+    cards: [
+      {
+        id: 'corte',
+        badge: 'Especialidad',
+        title: 'Corte de Precisión & Fade',
+        description:
+          'Degradados limpios (Skin Fade, Mid Fade, Taper) o cortes ejecutivos a tijera adaptados a la forma de tu cabeza.',
+        highlights: ['Lavado y secado incluido', 'Perfilado exacto a navaja', 'Acabado con cera mate'],
+        ctaText: 'Reservar corte',
+        servicePreset: 'Solo Corte',
+        iconName: 'scissors',
+      },
+      {
+        id: 'combo',
+        badge: 'Más Pedido',
+        title: 'Combo Imperial (Corte + Barba)',
+        description:
+          'Nuestro servicio insignia: corte personalizado + diseño de barba con vapor de ozono, toalla caliente y aceites esenciales.',
+        highlights: ['Toalla caliente relajante', 'Aceite hidratante premium', 'Bebida de cortesía'],
+        ctaText: 'Apartar combo VIP',
+        servicePreset: 'Combo Imperial (Corte + Barba)',
+        iconName: 'award',
+      },
+      {
+        id: 'spa',
+        badge: 'Cuidado Facial',
+        title: 'Limpieza Facial & Grooming',
+        description:
+          'Exfoliación profunda, mascarilla purificante y masaje facial desestresante para lucir descansado antes de cualquier evento.',
+        highlights: ['Elimina puntos negros', 'Masaje craneal relajante', 'Ideal antes de eventos'],
+        ctaText: 'Agregar grooming',
+        servicePreset: 'Experiencia Full VIP',
+        iconName: 'sparkles',
+      },
+      {
+        id: 'horario',
+        badge: 'Sin Esperas',
+        title: 'Reserva Puntual y Horario Nocturno',
+        description:
+          'Abiertos hasta las 9:00 p.m. para que vengas después del trabajo con tu silla garantizada a la hora exacta.',
+        highlights: ['Cero colas innecesarias', 'Estacionamiento cómodo', 'Confirmación por WhatsApp'],
+        ctaText: 'Ver horas libres hoy',
+        servicePreset: 'Combo Imperial (Corte + Barba)',
+        iconName: 'clock',
+      },
+    ],
+    matrix: {
+      badge: 'Carta Completa de Grooming',
+      title: 'Elige tu experiencia y apártala en 30 segundos',
+      subtitle:
+        'Haz clic en el servicio que prefieras para pre-llenar tu reserva con tu barbero de confianza.',
+      whatsappCtaLabel: 'Consultar horas disponibles hoy',
+      whatsappMessage:
+        'Hola Barbería Imperial 👋 ¿Qué horas tienen disponibles hoy para reservar silla?',
+      defaultServicePreset: 'Combo Imperial (Corte + Barba)',
+      detailPrefix: 'Reserva de',
+      categories: [
+        { title: 'Skin Fade / Taper', items: 'Degradado de alta precisión con transición limpia y lavado.' },
+        { title: 'Corte Ejecutivo', items: 'Corte clásico a tijera con estilizado natural para oficina.' },
+        { title: 'Ritual de Barba', items: 'Toalla caliente, vapor, perfilado a navaja y bálsamo.' },
+        { title: 'Combo Imperial', items: 'Corte + ritual de barba + cejas + bebida de cortesía.' },
+        { title: 'Spa Facial Express', items: 'Vaporización, exfoliación y mascarilla revitalizante.' },
+        { title: 'Pack Evento / Boda', items: 'Atención privada completa para novios y acompañantes.' },
+      ],
+    },
+  },
+  about: {
+    eyebrow: 'La Experiencia Imperial · Las Mercedes',
+    titlePrefix: '9 años elevando la',
+    titleAccent: 'barbería clásica y moderna',
+    titleSuffix: 'en Caracas.',
+    badgeTitle: '9 Años',
+    badgeSubtitle: 'En Las Mercedes',
+    workshopImageAlt: 'Interior elegante de Barbería Imperial en Las Mercedes',
+    ownerQuote:
+      'Tu imagen habla antes que tú. Aquí cuidamos cada milímetro para que salgas con la mejor versión de tu estilo.',
+    paragraphs: [
+      'BARBERÍA IMPERIAL nació en Las Mercedes con una misión clara: combinar la elegancia de la barbería clásica de toalla caliente con las técnicas más limpias del grooming contemporáneo.',
+      'Trabajamos con herramientas desinfectadas al instante entre cada cliente, puntualidad estricta y un ambiente cómodo con buena música y bebida de cortesía.',
+    ],
+    bulletPoints: [
+      'Maestros barberos con más de 8 años de experiencia',
+      'Higiene y desinfección grado profesional en cada silla',
+      'Ambiente climatizado, café espresso y bebida fría incluidos',
+      'Atención de martes a domingo hasta las 9:00 p.m.',
+    ],
+    stats: [
+      {
+        value: '+9',
+        numericTarget: 9,
+        prefix: '+',
+        suffix: '',
+        label: 'Años en Las Mercedes',
+        sublabel: 'Referencia en grooming masculino',
+      },
+      {
+        value: '100%',
+        numericTarget: 100,
+        prefix: '',
+        suffix: '%',
+        label: 'Reservas puntuales',
+        sublabel: 'Llegas y pasas directo a tu silla',
+      },
+      {
+        value: '5.0★',
+        numericTarget: null,
+        prefix: '',
+        suffix: '',
+        label: 'Calificación en Google',
+        sublabel: 'Clientes fieles cada semana',
+      },
+    ],
+  },
+  quote: {
+    eyebrow: 'Reserva Instantánea',
+    titlePrefix: 'Aparta tu silla en segundos y olvídate de',
+    titleAccent: 'esperar en cola',
+    subtitle:
+      'Selecciona tu servicio y hora ideal; confirmamos tu cupo al instante directamente en tu WhatsApp.',
+    steps: [
+      {
+        step: '01',
+        title: 'Elige tu corte o combo VIP',
+        desc: 'Indícanos si vienes por corte, combo con barba o experiencia full grooming.',
+      },
+      {
+        step: '02',
+        title: 'Confirmamos tu hora exacta por WhatsApp',
+        desc: 'Sin llamadas largas ni apps complicadas: en 1 minuto tienes tu silla apartada.',
+      },
+      {
+        step: '03',
+        title: 'Llegas a Las Mercedes y disfrutas',
+        desc: 'Te recibimos puntual con bebida de cortesía y atención de primer nivel.',
+      },
+    ],
+    emergencyBox: {
+      badge: 'Horario Extendido',
+      title: '¿Tienes una reunión o evento esta noche?',
+      descriptionPrefix: 'Atendemos hasta las',
+      descriptionHighlight: '9:00 p.m.',
+      descriptionSuffix: 'con cupos express para que salgas impecable hoy mismo.',
+      trustNote: 'Confirmación inmediata con recepción',
+    },
+    formTitle: 'Reservar Silla VIP',
+    itemFieldLabel: 'Estilo o servicio deseado',
+    itemFieldPlaceholder: 'Ej. Mid Fade + barba toalla caliente, corte clásico...',
+    serviceFieldLabel: 'Elige tu plan',
+    serviceOptions: [
+      { value: 'Solo Corte', title: 'Solo Corte', subtitle: 'Fade o tijera + lavado' },
+      {
+        value: 'Combo Imperial (Corte + Barba)',
+        title: 'Combo Imperial',
+        subtitle: 'Corte + barba toalla caliente',
+      },
+      {
+        value: 'Experiencia Full VIP',
+        title: 'Full VIP',
+        subtitle: 'Corte + barba + spa facial',
+      },
+    ],
+    defaultServiceOption: 'Combo Imperial (Corte + Barba)',
+    detailsFieldLabel: 'Día, hora preferida o barbero',
+    detailsFieldPlaceholder: 'Ej. Hoy a las 6:30 p.m., o mañana sábado en la mañana...',
+    submitLabel: 'Apartar Silla por WhatsApp',
+    itemMessageLabel: '💈 *Estilo / Servicio:*',
+    detailsMessageLabel: '🕒 *Día y hora preferida:*',
+    validationError: 'Por favor indica tu nombre, teléfono y el servicio que deseas reservar.',
+  },
+  testimonials: {
+    eyebrow: 'Clientes Satisfechos',
+    title: 'Lo que opinan quienes se atienden con nosotros',
+    subtitleLead: 'Reseñas verificadas que destacan nuestra',
+    highlightOne: 'Precisión en el corte',
+    highlightTwo: 'Puntualidad y Ambiente',
+    subtitleEnd: 'en Las Mercedes.',
+    keywords: ['Precisión', 'Puntualidad', 'Toalla Caliente', 'Ambiente VIP', 'Higiene'],
+    reviews: [
+      {
+        id: 'daniel-g',
+        author: 'Daniel Gómez',
+        role: 'Cliente frecuente · Google Maps',
+        rating: 5,
+        featured: true,
+        text: 'La mejor barbería de Las Mercedes sin duda. El degradado queda impecable, la toalla caliente en la barba es otro nivel y lo mejor es que reservas por WhatsApp y te pasan a la hora exacta.',
+        tags: ['Precisión', 'Puntualidad', 'Toalla Caliente'],
+      },
+      {
+        id: 'jose-v',
+        author: 'José Villarroel',
+        role: 'Local Guide · Google Maps',
+        isLocalGuide: true,
+        rating: 5,
+        text: 'Excelente ambiente, súper limpios y el horario hasta las 9 pm me salva saliendo de la oficina.',
+        tags: ['Ambiente VIP', 'Higiene'],
+        ownerReply: '¡Gracias José! Siempre bienvenido a tu silla de confianza en Barbería Imperial.',
+      },
+      {
+        id: 'luis-c',
+        author: 'Luis Carlos Vera',
+        role: 'Cliente verificado · Google Maps',
+        rating: 5,
+        text: 'Atención de primera desde que entras. El combo imperial vale cada centavo.',
+        tags: ['Atención', 'Precisión'],
+      },
+    ],
+  },
+  location: {
+    eyebrow: 'Ubicación en Las Mercedes',
+    titlePrefix: 'Te esperamos en',
+    titleAccent: 'Las Mercedes',
+    titleSuffix: ', Caracas',
+    subtitle:
+      'Ubicación privilegiada en Calle París con fácil acceso y estacionamiento para tu comodidad.',
+    finalCtaEyebrow: 'Precisión en Cada Detalle · Las Mercedes',
+    finalCtaHeadline: '¿Listo para renovar tu corte hoy mismo?',
+    finalCtaSubtitle:
+      'Reserva tu silla en segundos por WhatsApp y disfruta de atención VIP sin hacer colas.',
+    finalCtaButtonLabel: 'Reservar por WhatsApp',
+    finalCtaWhatsAppMessage:
+      'Hola Barbería Imperial 👋 Quiero reservar silla hoy en Las Mercedes.',
+  },
+  floating: {
+    desktopSublabel: 'Abierto hasta 9:00 p.m.',
+    desktopLabel: 'Reservar por WhatsApp',
+    mobileWhatsAppLabel: 'Reservar Silla',
+    whatsappMessage:
+      'Hola Barbería Imperial 👋 Quisiera ver disponibilidad de sillas para hoy.',
+  },
+};

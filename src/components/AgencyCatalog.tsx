@@ -1,0 +1,309 @@
+import { useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Layers,
+  MapPin,
+  MessageSquareText,
+  Sparkles,
+  Star,
+} from 'lucide-react';
+import { DEMOS, NICHE_CATEGORIES } from '../data/demos';
+import type { DemoConfig, NicheCategory } from '../types/demo';
+import { BrandMark, WhatsAppIcon } from './Icons';
+
+interface AgencyCatalogProps {
+  onNavigate: (path: string) => void;
+}
+
+function getDemoPath(demo: DemoConfig): string {
+  return `/demo/${demo.slug}`;
+}
+
+function buildSalesPitch(demo: DemoConfig, fullUrl: string): string {
+  const brand = `${demo.identity.shortName}${demo.identity.shortNameAccentSuffix ?? ''}`;
+  return [
+    `Buenas tardes, equipo de ${brand} 👋`,
+    ``,
+    `Vi sus reseñas de ${demo.identity.googleRating}⭐ en Google y su trayectoria en ${demo.identity.shortAddress}, y como desarrollador web les diseñé esta muestra funcional lista para que más clientes de Caracas les escriban y agenden directo a su WhatsApp:`,
+    ``,
+    `👉 ${fullUrl}`,
+    ``,
+    `Ya funciona al 100% desde el teléfono, conecta directo con WhatsApp e incluye formulario rápido, reseñas y ubicación. Si les gusta cómo quedó, podemos activarla con su propio dominio y personalizar cualquier detalle. ¿Qué les parece?`,
+  ].join('\n');
+}
+
+export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
+  const [activeNiche, setActiveNiche] = useState<'Todos' | NicheCategory>('Todos');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.title = 'Catálogo Multi-Demo CRO | Plantillas Web para Negocios Locales';
+  }, []);
+
+  const filteredDemos =
+    activeNiche === 'Todos' ? DEMOS : DEMOS.filter((demo) => demo.niche === activeNiche);
+
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://rooselve.vercel.app';
+
+  const copyText = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 2200);
+    } catch {
+      setCopiedId(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0B0D11] text-white">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0D11]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EB0A1E] text-white shadow-lg shadow-[#EB0A1E]/25">
+              <Layers className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="font-display text-sm font-black tracking-tight text-white sm:text-base">
+                CATÁLOGO MULTI-DEMO <span className="text-[#EB0A1E]">CRO</span>
+              </p>
+              <p className="text-[11px] font-medium text-neutral-400">
+                Portafolio comercial · Landing pages listas para vender por WhatsApp
+              </p>
+            </div>
+          </div>
+
+          <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-bold text-emerald-400 sm:inline-flex">
+            {DEMOS.length} Plantillas Activas · WhatsApp OG Propio
+          </span>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        {/* Hero Intro */}
+        <div className="max-w-3xl">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#EB0A1E]/40 bg-[#EB0A1E]/15 px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#EB0A1E] uppercase">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Sistema Multi-Nicho · White Label</span>
+          </span>
+          <h1 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight sm:text-5xl">
+            Demos independientes para cada <span className="text-[#EB0A1E]">negocio local</span>
+          </h1>
+          <p className="mt-4 text-base leading-relaxed text-neutral-300 sm:text-lg">
+            Cada enlace abre una landing page 100% dedicada a ese negocio con su propia paleta de
+            colores, formulario a WhatsApp y{' '}
+            <strong className="text-white">tarjeta de vista previa propia en WhatsApp</strong> — sin
+            mezclar nombres ni marcas de otros clientes.
+          </p>
+        </div>
+
+        {/* Niche Filter Pills */}
+        <div className="mt-8 flex flex-wrap gap-2">
+          {(['Todos', ...NICHE_CATEGORIES] as const).map((niche) => {
+            const active = activeNiche === niche;
+            return (
+              <button
+                key={niche}
+                type="button"
+                onClick={() => setActiveNiche(niche)}
+                className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
+                  active
+                    ? 'bg-[#EB0A1E] text-white shadow-lg shadow-[#EB0A1E]/25'
+                    : 'border border-white/10 bg-[#151921] text-neutral-300 hover:border-white/25 hover:text-white'
+                }`}
+              >
+                {niche}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Demos Grid */}
+        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {filteredDemos.map((demo) => {
+            const path = getDemoPath(demo);
+            const fullUrl = `${origin}${path}`;
+            const linkCopyKey = `link-${demo.slug}`;
+            const pitchCopyKey = `pitch-${demo.slug}`;
+
+            return (
+              <article
+                key={demo.slug}
+                className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#141820] shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-white/25"
+              >
+                {/* Brand Color Top Strip & Preview Header */}
+                <div>
+                  <div
+                    className="h-2 w-full"
+                    style={{ backgroundColor: demo.theme.accent }}
+                  />
+                  <div
+                    className="relative overflow-hidden border-b border-white/10 p-6"
+                    style={{ backgroundColor: demo.theme.bg }}
+                  >
+                    <div
+                      className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-25 blur-2xl"
+                      style={{ backgroundColor: demo.theme.accent }}
+                    />
+                    <div className="relative flex items-start justify-between gap-3">
+                      <BrandMark
+                        monogram={demo.identity.monogram}
+                        accent={demo.theme.accent}
+                        className="h-12 w-12 shrink-0"
+                      />
+                      <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1 text-[11px] font-bold text-neutral-200">
+                        {demo.niche}
+                      </span>
+                    </div>
+
+                    <h2 className="relative mt-4 font-display text-lg font-black tracking-tight text-white">
+                      {demo.identity.shortName}
+                      {demo.identity.shortNameAccentSuffix && (
+                        <span style={{ color: demo.theme.accent }}>
+                          {demo.identity.shortNameAccentSuffix}
+                        </span>
+                      )}
+                    </h2>
+                    <p className="relative mt-1 text-xs font-medium text-neutral-300">
+                      “{demo.identity.slogan}”
+                    </p>
+
+                    <div className="relative mt-4 flex flex-wrap items-center gap-3 text-xs text-neutral-300">
+                      <span className="inline-flex items-center gap-1 text-amber-400">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        <span>{demo.identity.googleRating}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5" style={{ color: demo.theme.accent }} />
+                        <span>{demo.identity.shortAddress}</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Details */}
+                  <div className="p-6">
+                    <p className="text-sm leading-relaxed text-neutral-300">
+                      {demo.nicheTagline}
+                    </p>
+
+                    {/* Route & Palette Swatches */}
+                    <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-white/8 bg-[#0E1117] px-3 py-2 text-xs">
+                      <code className="truncate font-mono text-neutral-300">{path}</code>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span
+                          title={`Acento ${demo.theme.accent}`}
+                          className="h-3.5 w-3.5 rounded-full ring-1 ring-white/25"
+                          style={{ backgroundColor: demo.theme.accent }}
+                        />
+                        <span
+                          title={`Fondo ${demo.theme.bg}`}
+                          className="h-3.5 w-3.5 rounded-full ring-1 ring-white/25"
+                          style={{ backgroundColor: demo.theme.bg }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="space-y-2.5 px-6 pb-6">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(path)}
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-sm font-extrabold text-white shadow-lg transition-all hover:brightness-110"
+                    style={{ backgroundColor: demo.theme.accent }}
+                  >
+                    <span>Abrir Demo Completa</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => copyText(linkCopyKey, fullUrl)}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#1C222D] px-3 py-2.5 text-xs font-bold text-neutral-100 transition-colors hover:border-white/35 hover:bg-white/10"
+                    >
+                      {copiedId === linkCopyKey ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          <span className="text-emerald-400">¡Link copiado!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copiar Link</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => copyText(pitchCopyKey, buildSalesPitch(demo, fullUrl))}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#25D366]/35 bg-[#25D366]/12 px-3 py-2.5 text-xs font-bold text-[#25D366] transition-colors hover:bg-[#25D366]/20"
+                    >
+                      {copiedId === pitchCopyKey ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          <span>¡Texto listo!</span>
+                        </>
+                      ) : (
+                        <>
+                          <WhatsAppIcon className="h-3.5 w-3.5" />
+                          <span>Mensaje Venta</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Fast Workflow Box for Adding Unlimited New Clients */}
+        <section className="mt-14 rounded-3xl border border-white/10 bg-[#141820] p-6 sm:p-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 text-xs font-extrabold tracking-widest text-[#EB0A1E] uppercase">
+                <MessageSquareText className="h-4 w-4" />
+                <span>Escala a 50+ negocios sin empezar de cero</span>
+              </div>
+              <h2 className="mt-2 font-display text-xl font-black text-white sm:text-2xl">
+                Cómo agregar un cliente nuevo en 3 minutos
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-300">
+                Duplica cualquier archivo en{' '}
+                <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white">
+                  src/data/demos/
+                </code>
+                , cambia el <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white">slug</code>,
+                nombre, WhatsApp, colores y reseñas, regístralo en{' '}
+                <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white">
+                  src/data/demos/index.ts
+                </code>{' '}
+                y haz <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white">git push</code>.
+                Al compilar, Vercel genera automáticamente su propia URL{' '}
+                <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white">
+                  /demo/tu-cliente
+                </code>{' '}
+                con su título e imagen propios para WhatsApp.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white transition-colors hover:border-[#EB0A1E] hover:bg-[#EB0A1E]"
+            >
+              <span>Ver Demo Principal (/)</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

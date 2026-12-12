@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
-@theme {
+@theme inline {
   --font-display: "Montserrat", system-ui, -apple-system, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --color-toyota-red: #EB0A1E;
-  --color-carbon: #111111;
-  --color-metallic: #1E2229;
+  --color-brand: var(--brand-accent, #EB0A1E);
+  --color-brand-hover: var(--brand-accent-hover, #cc081a);
+  --color-carbon: var(--brand-bg, #111111);
+  --color-metallic: var(--brand-surface, #1E2229);
+  --color-obsidian: var(--brand-surface-deep, #0A0A0C);
 }
 
 @layer base {

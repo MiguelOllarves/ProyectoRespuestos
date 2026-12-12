@@ -7,15 +7,28 @@ import {
   Phone,
   ShieldCheck,
 } from 'lucide-react';
-import { BUSINESS, NAV_LINKS, buildWhatsAppUrl } from '../data/business';
+import { buildDemoWhatsAppUrl, type DemoConfig } from '../types/demo';
 import { BrandMark, WhatsAppIcon } from './Icons';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-export function LocationFooter() {
-  const urgentWhatsAppUrl = buildWhatsAppUrl(
-    'Hola TOYOROOSELVELT, C.A. 👋 Quiero llegar a su sede en la Av. Roosevelt y cotizar un repuesto original para mi Toyota.'
+interface LocationFooterProps {
+  demo: DemoConfig;
+}
+
+export function LocationFooter({ demo }: LocationFooterProps) {
+  const finalWhatsAppUrl = buildDemoWhatsAppUrl(
+    demo.identity.whatsappNumber,
+    demo.location.finalCtaWhatsAppMessage
   );
+
+  const navLinks = [
+    { label: 'Inicio', href: '#inicio' },
+    { label: demo.nav.servicesLabel, href: '#servicios' },
+    { label: demo.nav.aboutLabel, href: '#nosotros' },
+    { label: 'Opiniones', href: '#opiniones' },
+    { label: 'Ubicación', href: '#ubicacion' },
+  ];
 
   return (
     <>
@@ -23,16 +36,17 @@ export function LocationFooter() {
       <section id="ubicacion" className="bg-carbon py-20 text-white sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-toyota-red/40 bg-toyota-red/15 px-4 py-1.5 text-xs font-extrabold tracking-widest text-toyota-red uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/15 px-4 py-1.5 text-xs font-extrabold tracking-widest text-brand uppercase">
               <MapPin className="h-3.5 w-3.5" />
-              <span>Ubicación y Contacto Directo</span>
+              <span>{demo.location.eyebrow}</span>
             </span>
             <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">
-              Visítanos en la <span className="text-toyota-red">Av. Roosevelt</span>, Caracas
+              {demo.location.titlePrefix}{' '}
+              <span className="text-brand">{demo.location.titleAccent}</span>
+              {demo.location.titleSuffix}
             </h2>
             <p className="mt-3 text-base leading-relaxed text-neutral-300">
-              Repuestos 100% originales y taller mecánico propio en un punto de fácil acceso en el
-              Distrito Capital, con horario extendido para atender emergencias.
+              {demo.location.subtitle}
             </p>
           </div>
 
@@ -42,7 +56,7 @@ export function LocationFooter() {
               <div className="space-y-6">
                 {/* Address */}
                 <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-toyota-red/15 text-toyota-red ring-1 ring-toyota-red/30">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand ring-1 ring-brand/30">
                     <MapPin className="h-5 w-5" />
                   </div>
                   <div>
@@ -50,15 +64,13 @@ export function LocationFooter() {
                       Dirección Exacta
                     </p>
                     <p className="mt-1 font-display text-base font-bold text-white">
-                      {BUSINESS.postalAddress}
+                      {demo.identity.postalAddress}
                     </p>
-                    <p className="mt-0.5 text-xs text-neutral-400">
-                      Distrito Capital / Miranda, Venezuela
-                    </p>
+                    <p className="mt-0.5 text-xs text-neutral-400">{demo.identity.regionNote}</p>
                   </div>
                 </div>
 
-                {/* Highlighted Extended Hours */}
+                {/* Highlighted Hours */}
                 <div className="flex items-start gap-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
                     <Clock className="h-5 w-5" />
@@ -70,32 +82,30 @@ export function LocationFooter() {
                         <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
                       </span>
                       <p className="text-xs font-extrabold tracking-wider text-emerald-400 uppercase">
-                        Horario Extendido
+                        Horario de Atención
                       </p>
                     </div>
                     <p className="mt-1 font-display text-base font-extrabold text-white">
-                      {BUSINESS.hoursDetail}
+                      {demo.identity.hoursDetail}
                     </p>
-                    <p className="mt-0.5 text-xs text-neutral-300">
-                      Disponibilidad nocturna ideal para emergencias automotrices en Caracas.
-                    </p>
+                    <p className="mt-0.5 text-xs text-neutral-300">{demo.identity.hoursNote}</p>
                   </div>
                 </div>
 
                 {/* Phone & Direct WhatsApp */}
                 <div className="flex items-start gap-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
-                    <Phone className="h-5 w-5 text-toyota-red" />
+                    <Phone className="h-5 w-5 text-brand" />
                   </div>
                   <div>
                     <p className="text-xs font-bold tracking-wider text-neutral-400 uppercase">
                       Teléfono y WhatsApp Directo
                     </p>
                     <a
-                      href={`tel:${BUSINESS.phoneTel}`}
-                      className="mt-1 inline-block font-display text-xl font-black text-white transition-colors hover:text-toyota-red"
+                      href={`tel:${demo.identity.phoneTel}`}
+                      className="mt-1 inline-block font-display text-xl font-black text-white transition-colors hover:text-brand"
                     >
-                      {BUSINESS.phoneDisplay}
+                      {demo.identity.phoneDisplay}
                     </a>
                     <p className="mt-0.5 text-xs text-neutral-400">
                       Toca el número para llamar de inmediato o cotiza por WhatsApp.
@@ -104,28 +114,28 @@ export function LocationFooter() {
                 </div>
               </div>
 
-              {/* Navigation Buttons (Google Maps + Waze) */}
+              {/* Navigation Buttons */}
               <div className="mt-8 space-y-3 border-t border-white/10 pt-6">
                 <p className="text-xs font-bold tracking-wider text-neutral-400 uppercase">
                   Cómo llegar sin perderte
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <a
-                    href={BUSINESS.googleMapsUrl}
+                    href={demo.identity.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-toyota-red px-4 py-3 text-sm font-bold text-white shadow-lg shadow-toyota-red/25 transition-all hover:bg-[#cc081a]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white shadow-lg shadow-brand/25 transition-all hover:bg-brand-hover"
                   >
                     <Navigation className="h-4 w-4" />
                     <span>Abrir en Google Maps</span>
                   </a>
                   <a
-                    href={BUSINESS.wazeUrl}
+                    href={demo.identity.wazeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-carbon px-4 py-3 text-sm font-bold text-white transition-all hover:border-white hover:bg-white/10"
                   >
-                    <ExternalLink className="h-4 w-4 text-toyota-red" />
+                    <ExternalLink className="h-4 w-4 text-brand" />
                     <span>Ir con Waze</span>
                   </a>
                 </div>
@@ -136,8 +146,8 @@ export function LocationFooter() {
             <div className="overflow-hidden rounded-3xl border border-white/10 bg-metallic shadow-2xl lg:col-span-7">
               <div className="relative h-95 w-full sm:h-110 lg:h-full lg:min-h-115">
                 <iframe
-                  title="Ubicación de AUTO REPUESTOS TOYOTA - TOYOROOSELVELT, C.A. en Av. Roosevelt, Caracas"
-                  src={BUSINESS.mapEmbedUrl}
+                  title={`Ubicación de ${demo.identity.brandName}`}
+                  src={demo.identity.mapEmbedUrl}
                   className="h-full w-full border-0"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
@@ -145,9 +155,13 @@ export function LocationFooter() {
                 />
                 <div className="pointer-events-none absolute right-4 bottom-4 left-4 flex justify-start sm:right-auto">
                   <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-carbon/92 px-4 py-2.5 text-xs text-white shadow-xl backdrop-blur-md">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-toyota-red" />
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-brand" />
                     <span>
-                      <strong>{BUSINESS.shortName}</strong> · Av. Roosevelt, Caracas 1040
+                      <strong>
+                        {demo.identity.shortName}
+                        {demo.identity.shortNameAccentSuffix ?? ''}
+                      </strong>{' '}
+                      · {demo.identity.shortAddress}
                     </span>
                   </div>
                 </div>
@@ -158,63 +172,68 @@ export function LocationFooter() {
       </section>
 
       {/* Final Conversion CTA Band */}
-      <section className="bg-toyota-red py-12 text-white">
+      <section className="bg-brand py-12 text-white">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 text-center sm:px-6 lg:flex-row lg:px-8 lg:text-left">
           <div>
             <p className="text-xs font-extrabold tracking-widest text-white/85 uppercase">
-              {BUSINESS.slogan} · 20 Años en Caracas
+              {demo.location.finalCtaEyebrow}
             </p>
             <h2 className="mt-1.5 font-display text-2xl font-black tracking-tight sm:text-3xl">
-              ¿Necesitas un repuesto original Toyota hoy mismo?
+              {demo.location.finalCtaHeadline}
             </h2>
             <p className="mt-1 text-sm text-white/90 sm:text-base">
-              Escríbenos por WhatsApp, confirma disponibilidad y si deseas lo instalamos en nuestro
-              taller.
+              {demo.location.finalCtaSubtitle}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-3">
             <a
-              href={urgentWhatsAppUrl}
+              href={finalWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="group inline-flex items-center gap-2.5 rounded-xl bg-white px-6 py-4 font-display text-sm font-black text-carbon shadow-xl transition-all hover:-translate-y-0.5 hover:bg-neutral-100 sm:text-base"
             >
               <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
-              <span>Cotizar por WhatsApp</span>
+              <span>{demo.location.finalCtaButtonLabel}</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </a>
             <a
-              href={`tel:${BUSINESS.phoneTel}`}
+              href={`tel:${demo.identity.phoneTel}`}
               className="inline-flex items-center gap-2 rounded-xl border-2 border-white/40 bg-carbon/20 px-5 py-4 font-display text-sm font-bold text-white transition-colors hover:border-white hover:bg-carbon/35 sm:text-base"
             >
               <Phone className="h-4 w-4" />
-              <span>{BUSINESS.phoneDisplay}</span>
+              <span>{demo.identity.phoneDisplay}</span>
             </a>
           </div>
         </div>
       </section>
 
       {/* Authoritative Footer */}
-      <footer className="border-t border-white/10 bg-[#0A0A0C] pt-14 pb-28 text-neutral-400 sm:pb-12">
+      <footer className="border-t border-white/10 bg-obsidian pt-14 pb-28 text-neutral-400 sm:pb-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-12">
             {/* Brand Column */}
             <div className="md:col-span-5">
               <div className="flex items-center gap-3">
-                <BrandMark className="h-11 w-11 shrink-0" />
+                <BrandMark
+                  monogram={demo.identity.monogram}
+                  accent={demo.theme.accent}
+                  className="h-11 w-11 shrink-0"
+                />
                 <div>
                   <p className="font-display text-base font-black tracking-tight text-white">
-                    TOYOROOSELVELT<span className="text-toyota-red">, C.A.</span>
+                    {demo.identity.shortName}
+                    {demo.identity.shortNameAccentSuffix && (
+                      <span className="text-brand">{demo.identity.shortNameAccentSuffix}</span>
+                    )}
                   </p>
                   <p className="text-xs font-semibold tracking-wider text-neutral-400 uppercase">
-                    “{BUSINESS.slogan}”
+                    “{demo.identity.slogan}”
                   </p>
                 </div>
               </div>
               <p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-400">
-                <strong className="text-neutral-200">{BUSINESS.brandName}</strong>. 20 años
-                brindando repuestos Toyota 100% originales, asesoría con conocimiento real y taller
-                mecánico propio en la Av. Roosevelt, Caracas.
+                <strong className="text-neutral-200">{demo.identity.brandName}</strong>.{' '}
+                {demo.seo.description}
               </p>
             </div>
 
@@ -224,19 +243,16 @@ export function LocationFooter() {
                 Enlaces Rápidos
               </h3>
               <ul className="mt-4 space-y-2.5 text-sm">
-                {NAV_LINKS.map((link) => (
+                {navLinks.map((link) => (
                   <li key={link.href}>
-                    <a
-                      href={link.href}
-                      className="transition-colors hover:text-toyota-red"
-                    >
+                    <a href={link.href} className="transition-colors hover:text-brand">
                       {link.label}
                     </a>
                   </li>
                 ))}
                 <li>
-                  <a href="#cotizar" className="transition-colors hover:text-toyota-red">
-                    Cotizar / Agendar Taller
+                  <a href="#cotizar" className="transition-colors hover:text-brand">
+                    Cotizar / Reservar
                   </a>
                 </li>
               </ul>
@@ -249,21 +265,21 @@ export function LocationFooter() {
               </h3>
               <ul className="mt-4 space-y-3 text-sm">
                 <li className="flex items-start gap-2.5">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-toyota-red" />
-                  <span>{BUSINESS.address}</span>
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                  <span>{demo.identity.address}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 shrink-0 text-toyota-red" />
+                  <Phone className="h-4 w-4 shrink-0 text-brand" />
                   <a
-                    href={`tel:${BUSINESS.phoneTel}`}
-                    className="font-semibold text-white hover:text-toyota-red"
+                    href={`tel:${demo.identity.phoneTel}`}
+                    className="font-semibold text-white hover:text-brand"
                   >
-                    {BUSINESS.phoneDisplay}
+                    {demo.identity.phoneDisplay}
                   </a>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Clock className="h-4 w-4 shrink-0 text-emerald-400" />
-                  <span className="font-medium text-emerald-400">{BUSINESS.hoursDetail}</span>
+                  <span className="font-medium text-emerald-400">{demo.identity.hoursDetail}</span>
                 </li>
               </ul>
             </div>
@@ -271,12 +287,10 @@ export function LocationFooter() {
 
           <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-neutral-500 sm:flex-row">
             <p>
-              © {CURRENT_YEAR} {BUSINESS.brandName} — “{BUSINESS.slogan}”. Todos los
+              © {CURRENT_YEAR} {demo.identity.brandName} — “{demo.identity.slogan}”. Todos los
               derechos reservados.
             </p>
-            <p className="text-center sm:text-right">
-              Especialistas independientes en repuestos originales y mecánica Toyota en Caracas.
-            </p>
+            <p className="text-center sm:text-right">{demo.identity.disclaimer}</p>
           </div>
         </div>
       </footer>

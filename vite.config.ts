@@ -1,8 +1,166 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+import { DEMOS } from './src/data/demos/index.ts';
+
+const SITE_ORIGIN = 'https://rooselve.vercel.app';
+
+function escapeAttr(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+function renderCustomMetaHtml(
+  baseHtml: string,
+  meta: {
+    url: string;
+    title: string;
+    description: string;
+    keywords: string;
+    siteName: string;
+    ogTitle: string;
+    ogDescription: string;
+    ogImage: string;
+    themeColor: string;
+    jsonLd: Record<string, unknown>;
+  }
+): string {
+  const absoluteOgImage = meta.ogImage.startsWith('http')
+    ? meta.ogImage
+    : `${SITE_ORIGIN}${meta.ogImage.startsWith('/') ? '' : '/'}${meta.ogImage}`;
+
+  const seoBlock = `<title>${escapeAttr(meta.title)}</title>
+    <meta name="description" content="${escapeAttr(meta.description)}" />
+    <meta name="keywords" content="${escapeAttr(meta.keywords)}" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="${escapeAttr(meta.siteName)}" />
+    <link rel="canonical" href="${escapeAttr(meta.url)}" />
+    <meta name="theme-color" content="${escapeAttr(meta.themeColor)}" />
+
+    <!-- Open Graph / WhatsApp / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_VE" />
+    <meta property="og:site_name" content="${escapeAttr(meta.siteName)}" />
+    <meta property="og:url" content="${escapeAttr(meta.url)}" />
+    <meta property="og:title" content="${escapeAttr(meta.ogTitle)}" />
+    <meta property="og:description" content="${escapeAttr(meta.ogDescription)}" />
+    <meta property="og:image" content="${escapeAttr(absoluteOgImage)}" />
+    <meta property="og:image:secure_url" content="${escapeAttr(absoluteOgImage)}" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${escapeAttr(meta.ogTitle)}" />
+
+    <!-- Twitter / X / Telegram Large Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="${escapeAttr(meta.url)}" />
+    <meta name="twitter:title" content="${escapeAttr(meta.ogTitle)}" />
+    <meta name="twitter:description" content="${escapeAttr(meta.ogDescription)}" />
+    <meta name="twitter:image" content="${escapeAttr(absoluteOgImage)}" />
+    <meta name="twitter:image:alt" content="${escapeAttr(meta.ogTitle)}" />`;
+
+  let out = baseHtml.replace(
+    /<title>[\s\S]*?<meta\s+name="twitter:image:alt"[^>]*\/>/,
+    seoBlock
+  );
+
+  out = out.replace(
+    /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+    `<script type="application/ld+json">\n${JSON.stringify(meta.jsonLd, null, 2)}\n    </script>`
+  );
+
+  return out;
+}
+
+function multiDemoStaticPagesPlugin(): Plugin {
+  return {
+    name: 'multi-demo-static-pages',
+    closeBundle() {
+      const distDir = path.resolve(process.cwd(), 'dist');
+      const indexPath = path.join(distDir, 'index.html');
+      if (!fs.existsSync(indexPath)) return;
+
+      const baseHtml = fs.readFileSync(indexPath, 'utf-8');
+      const demoOutDir = path.join(distDir, 'demo');
+      fs.mkdirSync(demoOutDir, { recursive: true });
+
+      const sitemapUrls: string[] = [`${SITE_ORIGIN}/`, `${SITE_ORIGIN}/catalogo`];
+
+      // Generate dedicated static HTML per demo for instant per-client WhatsApp OG previews
+      for (const demo of DEMOS) {
+        const pageUrl = `${SITE_ORIGIN}/demo/${demo.slug}`;
+        sitemapUrls.push(pageUrl);
+
+        const html = renderCustomMetaHtml(baseHtml, {
+          url: pageUrl,
+          title: demo.seo.title,
+          description: demo.seo.description,
+          keywords: demo.seo.keywords,
+          siteName: demo.identity.brandName,
+          ogTitle: demo.seo.ogTitle,
+          ogDescription: demo.seo.ogDescription,
+          ogImage: demo.seo.ogImage,
+          themeColor: demo.theme.bg,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': demo.seo.schemaType,
+            name: demo.identity.brandName,
+            url: pageUrl,
+            image: `${SITE_ORIGIN}${demo.seo.ogImage}`,
+            slogan: demo.identity.slogan,
+            description: demo.seo.description,
+            telephone: demo.identity.phoneTel,
+            openingHours: demo.seo.openingHoursSchema,
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: demo.identity.googleRating,
+              bestRating: '5',
+              reviewCount: String(demo.testimonials.reviews.length),
+            },
+          },
+        });
+
+        fs.writeFileSync(path.join(demoOutDir, `${demo.slug}.html`), html, 'utf-8');
+      }
+
+      // Generate static HTML for /catalogo (Agency Hub)
+      const catalogHtml = renderCustomMetaHtml(baseHtml, {
+        url: `${SITE_ORIGIN}/catalogo`,
+        title: 'Catálogo Multi-Demo CRO | Plantillas Web para Negocios Locales',
+        description:
+          'Portafolio de landing pages de alta conversión diseñadas para negocios locales en Caracas y Latinoamérica: Automotriz, Odontología, Barberías, Aire Acondicionado y Gastronomía.',
+        keywords:
+          'paginas web caracas, landing page alta conversion, diseno web negocios locales venezuela, paginas web whatsapp',
+        siteName: 'Miguel Ollarves · Catálogo Web CRO',
+        ogTitle: 'Catálogo Multi-Demo CRO | Plantillas Web para Negocios Locales',
+        ogDescription:
+          '5 nichos listos para convertir visitas en clientes por WhatsApp: Automotriz, Odontología, Barbería VIP, Servicios Técnicos y Gastronomía.',
+        ogImage: '/og/catalogo.jpg',
+        themeColor: '#0B0D11',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'Catálogo Multi-Demo CRO para Negocios Locales',
+          url: `${SITE_ORIGIN}/catalogo`,
+          image: `${SITE_ORIGIN}/og/catalogo.jpg`,
+        },
+      });
+      fs.writeFileSync(path.join(distDir, 'catalogo.html'), catalogHtml, 'utf-8');
+
+      // Generate updated sitemap.xml with all demos
+      const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls
+        .map(
+          (loc) =>
+            `  <url>\n    <loc>${loc}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${loc === `${SITE_ORIGIN}/` ? '1.0' : '0.8'}</priority>\n  </url>`
+        )
+        .join('\n')}\n</urlset>\n`;
+      fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf-8');
+    },
+  };
+}
 
 export default defineConfig({
-  base: './',
-  plugins: [react(), tailwindcss()],
+  base: '/',
+  plugins: [react(), tailwindcss(), multiDemoStaticPagesPlugin()],
 });

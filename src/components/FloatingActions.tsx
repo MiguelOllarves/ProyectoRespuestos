@@ -1,10 +1,15 @@
 import { Phone } from 'lucide-react';
-import { BUSINESS, buildWhatsAppUrl } from '../data/business';
+import { buildDemoWhatsAppUrl, type DemoConfig } from '../types/demo';
 import { WhatsAppIcon } from './Icons';
 
-export function FloatingActions() {
-  const floatingWhatsAppUrl = buildWhatsAppUrl(
-    'Hola TOYOROOSELVELT, C.A. 👋 Necesito cotizar un repuesto Toyota o agendar servicio en taller.'
+interface FloatingActionsProps {
+  demo: DemoConfig;
+}
+
+export function FloatingActions({ demo }: FloatingActionsProps) {
+  const floatingWhatsAppUrl = buildDemoWhatsAppUrl(
+    demo.identity.whatsappNumber,
+    demo.floating.whatsappMessage
   );
 
   return (
@@ -14,7 +19,7 @@ export function FloatingActions() {
         href={floatingWhatsAppUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Cotizar por WhatsApp directo con TOYOROOSELVELT, C.A."
+        aria-label={`Contactar por WhatsApp con ${demo.identity.brandName}`}
         className="group fixed right-5 bottom-6 z-50 hidden items-center gap-3 rounded-full bg-[#25D366] py-3 pr-5 pl-4 text-white shadow-2xl shadow-black/40 ring-4 ring-[#25D366]/25 transition-all duration-300 hover:-translate-y-1 hover:bg-[#1ebe5b] sm:inline-flex"
       >
         <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
@@ -23,15 +28,15 @@ export function FloatingActions() {
         </span>
         <div className="leading-tight">
           <span className="block text-[10px] font-bold tracking-wider text-white/90 uppercase">
-            Abierto hasta 4:00 a.m.
+            {demo.floating.desktopSublabel}
           </span>
           <span className="block font-display text-sm font-extrabold">
-            Cotizar por WhatsApp
+            {demo.floating.desktopLabel}
           </span>
         </div>
       </a>
 
-      {/* Mobile-First Sticky Bottom Action Bar (Thumb-Friendly Urgent Call + WhatsApp) */}
+      {/* Mobile-First Sticky Bottom Action Bar */}
       <div
         role="region"
         aria-label="Acciones rápidas de contacto"
@@ -39,11 +44,11 @@ export function FloatingActions() {
       >
         <div className="grid grid-cols-2 gap-2.5">
           <a
-            href={`tel:${BUSINESS.phoneTel}`}
+            href={`tel:${demo.identity.phoneTel}`}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-metallic px-3 py-3 text-xs font-extrabold text-white active:scale-[0.99]"
           >
-            <Phone className="h-4 w-4 text-toyota-red" />
-            <span>Llamar {BUSINESS.phoneDisplay}</span>
+            <Phone className="h-4 w-4 text-brand" />
+            <span>Llamar {demo.identity.phoneDisplay}</span>
           </a>
           <a
             href={floatingWhatsAppUrl}
@@ -52,7 +57,7 @@ export function FloatingActions() {
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 py-3 text-xs font-extrabold text-white shadow-lg shadow-[#25D366]/25 active:scale-[0.99]"
           >
             <WhatsAppIcon className="h-4 w-4" />
-            <span>WhatsApp Directo</span>
+            <span>{demo.floating.mobileWhatsAppLabel}</span>
           </a>
         </div>
       </div>

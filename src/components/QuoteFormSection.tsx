@@ -9,48 +9,23 @@ import {
   Sparkles,
   Wrench,
 } from 'lucide-react';
-import {
-  BUSINESS,
-  TOYOTA_MODELS,
-  buildWhatsAppUrl,
-  type ServiceOption,
-} from '../data/business';
+import { buildDemoWhatsAppUrl, type DemoConfig } from '../types/demo';
 import { WhatsAppIcon } from './Icons';
 
 interface QuoteFormSectionProps {
-  vehicleModel: string;
-  onVehicleModelChange: (value: string) => void;
-  serviceType: ServiceOption;
-  onServiceTypeChange: (value: ServiceOption) => void;
+  demo: DemoConfig;
+  selectedItem: string;
+  onSelectedItemChange: (value: string) => void;
+  serviceType: string;
+  onServiceTypeChange: (value: string) => void;
   details: string;
   onDetailsChange: (value: string) => void;
 }
 
-const SERVICE_OPTIONS: {
-  value: ServiceOption;
-  title: string;
-  subtitle: string;
-}[] = [
-  {
-    value: 'Solo Repuesto',
-    title: 'Solo Repuesto',
-    subtitle: 'Cotizar precio y stock',
-  },
-  {
-    value: 'Repuesto + Instalación en Taller',
-    title: 'Repuesto + Taller',
-    subtitle: 'Compra e instalación 2 en 1',
-  },
-  {
-    value: 'Revisión Mecánica',
-    title: 'Revisión Mecánica',
-    subtitle: 'Diagnóstico en Av. Roosevelt',
-  },
-];
-
 export function QuoteFormSection({
-  vehicleModel,
-  onVehicleModelChange,
+  demo,
+  selectedItem,
+  onSelectedItemChange,
   serviceType,
   onServiceTypeChange,
   details,
@@ -64,17 +39,18 @@ export function QuoteFormSection({
   const [copied, setCopied] = useState(false);
 
   const composeMessage = () => {
+    const brandDisplay = `${demo.identity.shortName}${demo.identity.shortNameAccentSuffix ?? ''}`;
     const lines = [
-      `Hola *${BUSINESS.shortName}* 👋`,
+      `Hola *${brandDisplay}* 👋`,
       `Solicito cotización / reserva desde su página web:`,
       ``,
       `👤 *Nombre:* ${fullName.trim()}`,
       `📱 *Teléfono / WhatsApp:* ${phone.trim()}`,
-      `🚘 *Vehículo Toyota:* ${vehicleModel.trim()}`,
-      `🔧 *Servicio solicitado:* ${serviceType}`,
-      `📝 *Detalle del repuesto o falla:* ${details.trim() || 'Por confirmar con el asesor técnico'}`,
+      `${demo.quote.itemMessageLabel} ${selectedItem.trim()}`,
+      `✅ *Servicio solicitado:* ${serviceType}`,
+      `${demo.quote.detailsMessageLabel} ${details.trim() || 'Por confirmar con un asesor'}`,
       ``,
-      `📍 Sede: Av. Roosevelt, Caracas.`,
+      `📍 Sede: ${demo.identity.shortAddress}.`,
     ];
     return lines.join('\n');
   };
@@ -83,13 +59,13 @@ export function QuoteFormSection({
     e.preventDefault();
     setError(null);
 
-    if (!fullName.trim() || !phone.trim() || !vehicleModel.trim()) {
-      setError('Por favor completa tu nombre, teléfono y el modelo/año de tu Toyota.');
+    if (!fullName.trim() || !phone.trim() || !selectedItem.trim()) {
+      setError(demo.quote.validationError);
       return;
     }
 
     const message = composeMessage();
-    const url = buildWhatsAppUrl(message);
+    const url = buildDemoWhatsAppUrl(demo.identity.whatsappNumber, message);
     setFormattedMessage(message);
     setSubmittedUrl(url);
     setCopied(false);
@@ -109,49 +85,26 @@ export function QuoteFormSection({
   };
 
   return (
-    <section
-      id="cotizar"
-      className="relative bg-[#F4F6F9] py-20 text-carbon sm:py-24"
-    >
+    <section id="cotizar" className="relative bg-[#F4F6F9] py-20 text-carbon sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           {/* Left Column: Benefits of Booking & Quoting Online */}
           <div className="lg:col-span-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-toyota-red/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-toyota-red uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-brand uppercase">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Cotización Rápida y Reserva</span>
+              <span>{demo.quote.eyebrow}</span>
             </span>
 
             <h2 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight text-carbon sm:text-4xl">
-              Verifica disponibilidad o reserva tu cupo en taller{' '}
-              <span className="text-toyota-red">sin hacer filas</span>
+              {demo.quote.titlePrefix}{' '}
+              <span className="text-brand">{demo.quote.titleAccent}</span>
             </h2>
 
-            <p className="mt-4 text-base leading-relaxed text-neutral-600">
-              Envíanos los datos de tu Toyota y nuestro equipo de asesores verifica el repuesto
-              original exacto, te da precio competitivo y aparta tu puesto en el taller de la Av.
-              Roosevelt.
-            </p>
+            <p className="mt-4 text-base leading-relaxed text-neutral-600">{demo.quote.subtitle}</p>
 
             {/* 3-Step Frictionless Process */}
             <ol className="mt-8 space-y-5">
-              {[
-                {
-                  step: '01',
-                  title: 'Indícanos tu modelo Toyota y lo que necesitas',
-                  desc: 'Completa el formulario en menos de 45 segundos (repuesto, instalación o revisión).',
-                },
-                {
-                  step: '02',
-                  title: 'Validamos pieza original y precio por WhatsApp',
-                  desc: 'Confirmamos compatibilidad exacta según año y versión para cero compras equivocadas.',
-                },
-                {
-                  step: '03',
-                  title: 'Retiras en tienda o instalamos al momento',
-                  desc: 'Pasa por la Av. Roosevelt y sal con tu repuesto instalado y garantizado.',
-                },
-              ].map((item) => (
+              {demo.quote.steps.map((item) => (
                 <li key={item.step} className="flex items-start gap-4">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-carbon font-display text-sm font-black text-white">
                     {item.step}
@@ -166,30 +119,33 @@ export function QuoteFormSection({
               ))}
             </ol>
 
-            {/* Emergency Late-Night Advantage Box */}
+            {/* Emergency / Extended Hours Box */}
             <div className="mt-8 rounded-2xl border border-neutral-200 bg-carbon p-5 text-white shadow-xl">
               <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-emerald-400 uppercase">
                 <Clock className="h-4 w-4" />
-                <span>Horario Extendido en Caracas</span>
+                <span>{demo.quote.emergencyBox.badge}</span>
               </div>
               <p className="mt-2 font-display text-base font-bold text-white">
-                ¿Urgencia nocturna o prefieres llamar ahora?
+                {demo.quote.emergencyBox.title}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-neutral-300">
-                Estamos abiertos hasta las <strong className="text-white">4:00 a.m.</strong> para
-                ayudarte cuando más lo necesitas.
+                {demo.quote.emergencyBox.descriptionPrefix}{' '}
+                <strong className="text-white">
+                  {demo.quote.emergencyBox.descriptionHighlight}
+                </strong>{' '}
+                {demo.quote.emergencyBox.descriptionSuffix}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <a
-                  href={`tel:${BUSINESS.phoneTel}`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-toyota-red px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#cc081a]"
+                  href={`tel:${demo.identity.phoneTel}`}
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-hover"
                 >
                   <Phone className="h-4 w-4" />
-                  <span>Llamar {BUSINESS.phoneDisplay}</span>
+                  <span>Llamar {demo.identity.phoneDisplay}</span>
                 </a>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-300">
-                  <ShieldCheck className="h-4 w-4 text-toyota-red" />
-                  <span>Atención directa sin intermediarios</span>
+                  <ShieldCheck className="h-4 w-4 text-brand" />
+                  <span>{demo.quote.emergencyBox.trustNote}</span>
                 </span>
               </div>
             </div>
@@ -202,11 +158,12 @@ export function QuoteFormSection({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-display text-lg font-extrabold sm:text-xl">
-                      Solicitud de Cotización y Cita
+                      {demo.quote.formTitle}
                     </h3>
                     <p className="mt-0.5 text-xs text-neutral-300 sm:text-sm">
                       Te conecta directo con nuestro WhatsApp{' '}
-                      <strong className="text-white">{BUSINESS.phoneDisplay}</strong> con todo listo.
+                      <strong className="text-white">{demo.identity.phoneDisplay}</strong> con todo
+                      listo.
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366]/15 px-3 py-1 text-xs font-bold text-[#25D366] ring-1 ring-[#25D366]/30">
@@ -223,7 +180,7 @@ export function QuoteFormSection({
                       htmlFor="quote-name"
                       className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
                     >
-                      Nombre completo <span className="text-toyota-red">*</span>
+                      Nombre completo <span className="text-brand">*</span>
                     </label>
                     <input
                       id="quote-name"
@@ -232,7 +189,7 @@ export function QuoteFormSection({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Ej. Carlos Mendoza"
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-toyota-red focus:bg-white focus:ring-4 focus:ring-toyota-red/10 focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 focus:outline-none"
                     />
                   </div>
 
@@ -241,7 +198,7 @@ export function QuoteFormSection({
                       htmlFor="quote-phone"
                       className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
                     >
-                      Teléfono / WhatsApp <span className="text-toyota-red">*</span>
+                      Teléfono / WhatsApp <span className="text-brand">*</span>
                     </label>
                     <input
                       id="quote-phone"
@@ -250,38 +207,40 @@ export function QuoteFormSection({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="Ej. 0412-1234567"
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-toyota-red focus:bg-white focus:ring-4 focus:ring-toyota-red/10 focus:outline-none"
+                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 focus:outline-none"
                     />
                   </div>
                 </div>
 
-                {/* Toyota Model & Year Input + Quick Chips */}
+                {/* Primary Item / Model / Service Input + Quick Chips */}
                 <div>
                   <label
-                    htmlFor="quote-model"
+                    htmlFor="quote-item"
                     className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
                   >
-                    Modelo y año del Toyota <span className="text-toyota-red">*</span>
+                    {demo.quote.itemFieldLabel} <span className="text-brand">*</span>
                   </label>
                   <input
-                    id="quote-model"
+                    id="quote-item"
                     type="text"
                     required
-                    value={vehicleModel}
-                    onChange={(e) => onVehicleModelChange(e.target.value)}
-                    placeholder="Ej. Corolla 2015, Hilux Kavak, Fortuner 2018, Yaris, Merú..."
-                    className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-toyota-red focus:bg-white focus:ring-4 focus:ring-toyota-red/10 focus:outline-none"
+                    value={selectedItem}
+                    onChange={(e) => onSelectedItemChange(e.target.value)}
+                    placeholder={demo.quote.itemFieldPlaceholder}
+                    className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 focus:outline-none"
                   />
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] font-semibold text-neutral-500">Populares:</span>
-                    {TOYOTA_MODELS.slice(0, 6).map((m) => (
+                    {demo.hero.quickChips.items.slice(0, 6).map((chip) => (
                       <button
-                        key={m}
+                        key={chip}
                         type="button"
-                        onClick={() => onVehicleModelChange(`Toyota ${m} `)}
-                        className="cursor-pointer rounded-md border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:border-toyota-red hover:bg-toyota-red/10 hover:text-toyota-red"
+                        onClick={() =>
+                          onSelectedItemChange(`${demo.hero.quickChips.prefix ?? ''}${chip} `)
+                        }
+                        className="cursor-pointer rounded-md border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:border-brand hover:bg-brand/10 hover:text-brand"
                       >
-                        {m}
+                        {chip}
                       </button>
                     ))}
                   </div>
@@ -293,15 +252,14 @@ export function QuoteFormSection({
                     htmlFor="quote-service"
                     className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
                   >
-                    ¿Qué necesitas? <span className="text-toyota-red">*</span>
+                    {demo.quote.serviceFieldLabel} <span className="text-brand">*</span>
                   </label>
-                  {/* Visual Cards */}
                   <div
                     role="radiogroup"
-                    aria-label="¿Qué necesitas?"
+                    aria-label={demo.quote.serviceFieldLabel}
                     className="mt-2 grid gap-2.5 sm:grid-cols-3"
                   >
-                    {SERVICE_OPTIONS.map((option) => {
+                    {demo.quote.serviceOptions.map((option) => {
                       const selected = serviceType === option.value;
                       return (
                         <button
@@ -312,23 +270,21 @@ export function QuoteFormSection({
                           onClick={() => onServiceTypeChange(option.value)}
                           className={`flex cursor-pointer flex-col rounded-xl border p-3.5 text-left transition-all ${
                             selected
-                              ? 'border-toyota-red bg-toyota-red/5 ring-2 ring-toyota-red/20'
+                              ? 'border-brand bg-brand/5 ring-2 ring-brand/20'
                               : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300 hover:bg-white'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className={`font-display text-xs font-extrabold ${
-                                selected ? 'text-toyota-red' : 'text-carbon'
+                                selected ? 'text-brand' : 'text-carbon'
                               }`}
                             >
                               {option.title}
                             </span>
                             <span
                               className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                                selected
-                                  ? 'border-toyota-red bg-toyota-red'
-                                  : 'border-neutral-300 bg-white'
+                                selected ? 'border-brand bg-brand' : 'border-neutral-300 bg-white'
                               }`}
                             >
                               {selected && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
@@ -341,14 +297,13 @@ export function QuoteFormSection({
                       );
                     })}
                   </div>
-                  {/* Accessible native select fallback */}
                   <select
                     id="quote-service"
                     value={serviceType}
-                    onChange={(e) => onServiceTypeChange(e.target.value as ServiceOption)}
+                    onChange={(e) => onServiceTypeChange(e.target.value)}
                     className="sr-only"
                   >
-                    {SERVICE_OPTIONS.map((opt) => (
+                    {demo.quote.serviceOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.value}
                       </option>
@@ -362,22 +317,22 @@ export function QuoteFormSection({
                     htmlFor="quote-details"
                     className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
                   >
-                    Detalle del repuesto o falla
+                    {demo.quote.detailsFieldLabel}
                   </label>
                   <textarea
                     id="quote-details"
                     rows={3}
                     value={details}
                     onChange={(e) => onDetailsChange(e.target.value)}
-                    placeholder="Ej. Juego de pastillas de freno delanteras originales y amortiguadores, o describe el ruido/falla que presenta tu vehículo..."
-                    className="mt-1.5 w-full resize-none rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-toyota-red focus:bg-white focus:ring-4 focus:ring-toyota-red/10 focus:outline-none"
+                    placeholder={demo.quote.detailsFieldPlaceholder}
+                    className="mt-1.5 w-full resize-none rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 focus:outline-none"
                   />
                 </div>
 
                 {error && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-toyota-red/30 bg-toyota-red/10 px-4 py-3 text-xs font-semibold text-[#b80716]"
+                    className="rounded-xl border border-brand/30 bg-brand/10 px-4 py-3 text-xs font-semibold text-brand"
                   >
                     {error}
                   </div>
@@ -386,17 +341,17 @@ export function QuoteFormSection({
                 {/* Primary Submit CTA */}
                 <button
                   type="submit"
-                  className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-toyota-red px-6 py-4 font-display text-base font-extrabold text-white shadow-xl shadow-toyota-red/25 transition-all hover:-translate-y-0.5 hover:bg-[#cc081a] active:translate-y-0"
+                  className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-brand px-6 py-4 font-display text-base font-extrabold text-white shadow-xl shadow-brand/25 transition-all hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0"
                 >
                   <WhatsAppIcon className="h-5 w-5" />
-                  <span>Enviar Solicitud y Cotizar Ahora</span>
+                  <span>{demo.quote.submitLabel}</span>
                 </button>
 
                 <p className="flex items-center justify-center gap-2 text-center text-xs text-neutral-500">
-                  <Wrench className="h-3.5 w-3.5 text-toyota-red" />
+                  <Wrench className="h-3.5 w-3.5 text-brand" />
                   <span>
-                    Al enviar se abrirá WhatsApp ({BUSINESS.phoneDisplay}) con tu mensaje listo para
-                    cotizar al instante.
+                    Al enviar se abrirá WhatsApp ({demo.identity.phoneDisplay}) con tu mensaje listo
+                    para atenderte al instante.
                   </span>
                 </p>
 
@@ -411,7 +366,7 @@ export function QuoteFormSection({
                         </p>
                         <p className="mt-1 text-xs text-emerald-800">
                           Si la ventana no se abrió automáticamente, haz clic abajo para continuar
-                          directo al chat de {BUSINESS.shortName}.
+                          directo al chat de {demo.identity.shortName}.
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           <a

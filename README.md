@@ -81,6 +81,34 @@ La dirección visual combina autoridad mecánica, precisión y alto contraste WC
 
 ---
 
+## 🚀 Arquitectura Multi-Demo / Multi-Nicho (Fábrica de Plantillas CRO)
+
+Además de la landing principal de **TOYOROOSELVELT, C.A.** en `/`, el proyecto funciona como un **motor Multi-Demo White-Label** donde cada negocio tiene:
+- **Su propia URL limpia:** `/demo/<slug>` (sin mezclar nombres ni marcas de otros clientes).
+- **Su propia paleta de colores dinámica** vía variables CSS en Tailwind v4 (`--brand-accent`, `--brand-bg`, `--brand-surface`).
+- **Su propia vista previa en WhatsApp (Open Graph 1200×630)** generada automáticamente como HTML estático por demo durante `npm run build` (`dist/demo/<slug>.html`).
+- **Panel Comercial en `/catalogo`:** filtra por nicho, abre cada demo y copia con 1 clic tanto el **enlace limpio** como un **mensaje de venta personalizado para WhatsApp**.
+
+### Demos incluidos listos para mostrar
+
+| Nicho | Negocio Demo | Ruta en Vivo | Paleta Principal |
+| :--- | :--- | :--- | :--- |
+| **Automotriz** | Auto Repuestos Toyota — TOYOROOSELVELT, C.A. | `/` y `/demo/toyorooselvelt` | `#EB0A1E` + `#111111` |
+| **Salud y Clínicas** | Clínica Dental Sonrisa Caracas (Chacao) | `/demo/sonrisa-caracas` | `#0284C7` + `#0B1320` |
+| **Belleza y Barbería** | Barbería Imperial VIP (Las Mercedes) | `/demo/barberia-imperial` | `#D97706` + `#0E0C0A` |
+| **Servicios Técnicos** | Frío Express Venezuela (A/A a domicilio) | `/demo/frio-express` | `#0EA5E9` + `#0A1420` |
+| **Gastronomía** | La Brasa Urbana Grill & Delivery (Altamira) | `/demo/brasa-urbana` | `#EA580C` + `#140E0B` |
+| **Catálogo Comercial** | Hub Multi-Demo + Copiador de Mensajes de Venta | `/catalogo` | Multi-nicho |
+
+### Cómo crear una nueva demo para un cliente en 3 minutos
+
+1. Duplica cualquiera de los archivos en `src/data/demos/` (por ejemplo `src/data/demos/toyorooselvelt.ts` → `src/data/demos/frenosBoleita.ts`).
+2. Cambia el `slug` (ej. `frenos-boleita`), nombre comercial, WhatsApp, colores (`theme`), servicios, reseñas y dirección.
+3. Registra la nueva demo en `src/data/demos/index.ts`.
+4. Haz `git push`: Vercel compilará automáticamente `/demo/frenos-boleita` con su HTML, SEO y vista previa de WhatsApp independientes.
+
+---
+
 ## 🛠️ Stack Tecnológico y Calidad de Código
 
 - **React 19** + **TypeScript** (tipado estricto de datos de negocio, servicios y presets del formulario).

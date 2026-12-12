@@ -23,7 +23,7 @@
       ]
     },
     {
-      "source": "/images/(.*)",
+      "source": "/(images|og)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
