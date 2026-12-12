@@ -123,6 +123,7 @@ ProyectoRespuestos/
 ├── index.html                        # SEO local Caracas + JSON-LD + Google Fonts
 ├── package.json
 ├── tsconfig.json
+├── vercel.json                       # Configuración de despliegue, caché y headers para Vercel
 └── vite.config.ts
 ```
 
@@ -161,16 +162,22 @@ La aplicación estará disponible en `http://localhost:5173`.
 
 ---
 
-## 🌐 Despliegue (GitHub Pages / Vercel / Netlify)
+## 🌐 Despliegue (Vercel / GitHub Pages)
 
-Este proyecto incluye un workflow listo en [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml):
+### Opción 1: Vercel (Recomendado para demos en vivo)
+El repositorio incluye [`vercel.json`](./vercel.json) preconfigurado con framework Vite, caché inmutable para assets, cabeceras de seguridad HTTP y reescritura SPA:
+
+1. Entra en [vercel.com/new](https://vercel.com/new) e importa el repositorio `MiguelOllarves/ProyectoRespuestos`.
+2. Vercel detectará automáticamente la configuración de `vercel.json` (`npm run build` → `dist/`).
+3. Haz clic en **Deploy** y obtendrás tu enlace HTTPS en producción en segundos.
+
+### Opción 2: GitHub Pages
+Este proyecto también incluye un workflow automático en [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml):
 
 1. En tu repositorio de GitHub, ve a **Settings → Pages**.
 2. En **Build and deployment → Source**, selecciona **GitHub Actions**.
 3. Cada `push` a la rama `main` compilará y publicará automáticamente el sitio en:
    `https://miguelollarves.github.io/ProyectoRespuestos/`
-
-También puede desplegarse en 1 clic en **Vercel** o **Netlify** apuntando a `npm run build` y directorio de salida `dist`.
 
 ---
 
