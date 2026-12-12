@@ -20,15 +20,15 @@ export function LocationFooter() {
   return (
     <>
       {/* Location & Contact Section */}
-      <section id="ubicacion" className="bg-[#111111] py-20 text-white sm:py-24">
+      <section id="ubicacion" className="bg-carbon py-20 text-white sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#EB0A1E]/40 bg-[#EB0A1E]/15 px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#EB0A1E] uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full border border-toyota-red/40 bg-toyota-red/15 px-4 py-1.5 text-xs font-extrabold tracking-widest text-toyota-red uppercase">
               <MapPin className="h-3.5 w-3.5" />
               <span>Ubicación y Contacto Directo</span>
             </span>
             <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-white sm:text-4xl">
-              Visítanos en la <span className="text-[#EB0A1E]">Av. Roosevelt</span>, Caracas
+              Visítanos en la <span className="text-toyota-red">Av. Roosevelt</span>, Caracas
             </h2>
             <p className="mt-3 text-base leading-relaxed text-neutral-300">
               Repuestos 100% originales y taller mecánico propio en un punto de fácil acceso en el
@@ -38,11 +38,11 @@ export function LocationFooter() {
 
           <div className="mt-12 grid gap-8 lg:grid-cols-12">
             {/* Contact Information Panel */}
-            <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#1E2229] p-6 shadow-2xl sm:p-8 lg:col-span-5">
+            <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-metallic p-6 shadow-2xl sm:p-8 lg:col-span-5">
               <div className="space-y-6">
                 {/* Address */}
                 <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EB0A1E]/15 text-[#EB0A1E] ring-1 ring-[#EB0A1E]/30">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-toyota-red/15 text-toyota-red ring-1 ring-toyota-red/30">
                     <MapPin className="h-5 w-5" />
                   </div>
                   <div>
@@ -85,7 +85,7 @@ export function LocationFooter() {
                 {/* Phone & Direct WhatsApp */}
                 <div className="flex items-start gap-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
-                    <Phone className="h-5 w-5 text-[#EB0A1E]" />
+                    <Phone className="h-5 w-5 text-toyota-red" />
                   </div>
                   <div>
                     <p className="text-xs font-bold tracking-wider text-neutral-400 uppercase">
@@ -93,7 +93,7 @@ export function LocationFooter() {
                     </p>
                     <a
                       href={`tel:${BUSINESS.phoneTel}`}
-                      className="mt-1 inline-block font-display text-xl font-black text-white transition-colors hover:text-[#EB0A1E]"
+                      className="mt-1 inline-block font-display text-xl font-black text-white transition-colors hover:text-toyota-red"
                     >
                       {BUSINESS.phoneDisplay}
                     </a>
@@ -114,7 +114,7 @@ export function LocationFooter() {
                     href={BUSINESS.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EB0A1E] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[#EB0A1E]/25 transition-all hover:bg-[#cc081a]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-toyota-red px-4 py-3 text-sm font-bold text-white shadow-lg shadow-toyota-red/25 transition-all hover:bg-[#cc081a]"
                   >
                     <Navigation className="h-4 w-4" />
                     <span>Abrir en Google Maps</span>
@@ -123,9 +123,9 @@ export function LocationFooter() {
                     href={BUSINESS.wazeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#111111] px-4 py-3 text-sm font-bold text-white transition-all hover:border-white hover:bg-white/10"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-carbon px-4 py-3 text-sm font-bold text-white transition-all hover:border-white hover:bg-white/10"
                   >
-                    <ExternalLink className="h-4 w-4 text-[#EB0A1E]" />
+                    <ExternalLink className="h-4 w-4 text-toyota-red" />
                     <span>Ir con Waze</span>
                   </a>
                 </div>
@@ -133,8 +133,8 @@ export function LocationFooter() {
             </div>
 
             {/* Embedded Interactive Map */}
-            <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#1E2229] shadow-2xl lg:col-span-7">
-              <div className="relative h-[380px] w-full sm:h-[440px] lg:h-full lg:min-h-[460px]">
+            <div className="overflow-hidden rounded-3xl border border-white/10 bg-metallic shadow-2xl lg:col-span-7">
+              <div className="relative h-95 w-full sm:h-110 lg:h-full lg:min-h-115">
                 <iframe
                   title="Ubicación de AUTO REPUESTOS TOYOTA - TOYOROOSELVELT, C.A. en Av. Roosevelt, Caracas"
                   src={BUSINESS.mapEmbedUrl}
@@ -144,8 +144,8 @@ export function LocationFooter() {
                   allowFullScreen
                 />
                 <div className="pointer-events-none absolute right-4 bottom-4 left-4 flex justify-start sm:right-auto">
-                  <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#111111]/92 px-4 py-2.5 text-xs text-white shadow-xl backdrop-blur-md">
-                    <ShieldCheck className="h-4 w-4 shrink-0 text-[#EB0A1E]" />
+                  <div className="pointer-events-auto inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-carbon/92 px-4 py-2.5 text-xs text-white shadow-xl backdrop-blur-md">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-toyota-red" />
                     <span>
                       <strong>{BUSINESS.shortName}</strong> · Av. Roosevelt, Caracas 1040
                     </span>
@@ -158,7 +158,7 @@ export function LocationFooter() {
       </section>
 
       {/* Final Conversion CTA Band */}
-      <section className="bg-[#EB0A1E] py-12 text-white">
+      <section className="bg-toyota-red py-12 text-white">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 text-center sm:px-6 lg:flex-row lg:px-8 lg:text-left">
           <div>
             <p className="text-xs font-extrabold tracking-widest text-white/85 uppercase">
@@ -177,7 +177,7 @@ export function LocationFooter() {
               href={urgentWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-2.5 rounded-xl bg-white px-6 py-4 font-display text-sm font-black text-[#111111] shadow-xl transition-all hover:-translate-y-0.5 hover:bg-neutral-100 sm:text-base"
+              className="group inline-flex items-center gap-2.5 rounded-xl bg-white px-6 py-4 font-display text-sm font-black text-carbon shadow-xl transition-all hover:-translate-y-0.5 hover:bg-neutral-100 sm:text-base"
             >
               <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
               <span>Cotizar por WhatsApp</span>
@@ -185,7 +185,7 @@ export function LocationFooter() {
             </a>
             <a
               href={`tel:${BUSINESS.phoneTel}`}
-              className="inline-flex items-center gap-2 rounded-xl border-2 border-white/40 bg-[#111111]/20 px-5 py-4 font-display text-sm font-bold text-white transition-colors hover:border-white hover:bg-[#111111]/35 sm:text-base"
+              className="inline-flex items-center gap-2 rounded-xl border-2 border-white/40 bg-carbon/20 px-5 py-4 font-display text-sm font-bold text-white transition-colors hover:border-white hover:bg-carbon/35 sm:text-base"
             >
               <Phone className="h-4 w-4" />
               <span>{BUSINESS.phoneDisplay}</span>
@@ -204,7 +204,7 @@ export function LocationFooter() {
                 <BrandMark className="h-11 w-11 shrink-0" />
                 <div>
                   <p className="font-display text-base font-black tracking-tight text-white">
-                    TOYOROOSELVELT<span className="text-[#EB0A1E]">, C.A.</span>
+                    TOYOROOSELVELT<span className="text-toyota-red">, C.A.</span>
                   </p>
                   <p className="text-xs font-semibold tracking-wider text-neutral-400 uppercase">
                     “{BUSINESS.slogan}”
@@ -228,14 +228,14 @@ export function LocationFooter() {
                   <li key={link.href}>
                     <a
                       href={link.href}
-                      className="transition-colors hover:text-[#EB0A1E]"
+                      className="transition-colors hover:text-toyota-red"
                     >
                       {link.label}
                     </a>
                   </li>
                 ))}
                 <li>
-                  <a href="#cotizar" className="transition-colors hover:text-[#EB0A1E]">
+                  <a href="#cotizar" className="transition-colors hover:text-toyota-red">
                     Cotizar / Agendar Taller
                   </a>
                 </li>
@@ -249,14 +249,14 @@ export function LocationFooter() {
               </h3>
               <ul className="mt-4 space-y-3 text-sm">
                 <li className="flex items-start gap-2.5">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#EB0A1E]" />
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-toyota-red" />
                   <span>{BUSINESS.address}</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 shrink-0 text-[#EB0A1E]" />
+                  <Phone className="h-4 w-4 shrink-0 text-toyota-red" />
                   <a
                     href={`tel:${BUSINESS.phoneTel}`}
-                    className="font-semibold text-white hover:text-[#EB0A1E]"
+                    className="font-semibold text-white hover:text-toyota-red"
                   >
                     {BUSINESS.phoneDisplay}
                   </a>

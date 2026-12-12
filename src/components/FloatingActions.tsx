@@ -35,14 +35,14 @@ export function FloatingActions() {
       <div
         role="region"
         aria-label="Acciones rápidas de contacto"
-        className="fixed right-0 bottom-0 left-0 z-50 border-t border-white/15 bg-[#111111]/95 px-3 py-2.5 shadow-2xl backdrop-blur-md sm:hidden"
+        className="fixed right-0 bottom-0 left-0 z-50 border-t border-white/15 bg-carbon/95 px-3 py-2.5 shadow-2xl backdrop-blur-md sm:hidden"
       >
         <div className="grid grid-cols-2 gap-2.5">
           <a
             href={`tel:${BUSINESS.phoneTel}`}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#1E2229] px-3 py-3 text-xs font-extrabold text-white active:scale-[0.99]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-metallic px-3 py-3 text-xs font-extrabold text-white active:scale-[0.99]"
           >
-            <Phone className="h-4 w-4 text-[#EB0A1E]" />
+            <Phone className="h-4 w-4 text-toyota-red" />
             <span>Llamar {BUSINESS.phoneDisplay}</span>
           </a>
           <a

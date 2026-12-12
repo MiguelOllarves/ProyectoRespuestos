@@ -27,7 +27,7 @@ export function Header() {
               href="#ubicacion"
               className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
             >
-              <MapPin className="h-3.5 w-3.5 text-[#EB0A1E]" />
+              <MapPin className="h-3.5 w-3.5 text-toyota-red" />
               <span>{BUSINESS.shortAddress}</span>
             </a>
             <span className="hidden text-white/20 sm:inline">|</span>
@@ -43,9 +43,9 @@ export function Header() {
 
           <a
             href={`tel:${BUSINESS.phoneTel}`}
-            className="inline-flex items-center gap-1.5 font-semibold text-white transition-colors hover:text-[#EB0A1E]"
+            className="inline-flex items-center gap-1.5 font-semibold text-white transition-colors hover:text-toyota-red"
           >
-            <Phone className="h-3.5 w-3.5 text-[#EB0A1E]" />
+            <Phone className="h-3.5 w-3.5 text-toyota-red" />
             <span>{BUSINESS.phoneDisplay}</span>
           </a>
         </div>
@@ -56,8 +56,8 @@ export function Header() {
         aria-label="Navegación principal"
         className={`transition-all duration-300 ${
           scrolled
-            ? 'border-b border-white/10 bg-[#111111]/95 shadow-2xl shadow-black/40 backdrop-blur-md'
-            : 'border-b border-white/5 bg-[#111111]/90 backdrop-blur-sm'
+            ? 'border-b border-white/10 bg-carbon/95 shadow-2xl shadow-black/40 backdrop-blur-md'
+            : 'border-b border-white/5 bg-carbon/90 backdrop-blur-sm'
         }`}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
@@ -66,7 +66,7 @@ export function Header() {
             <BrandMark className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105" />
             <div className="leading-tight">
               <span className="block font-display text-sm font-extrabold tracking-tight text-white sm:text-base">
-                TOYOROOSELVELT<span className="text-[#EB0A1E]">, C.A.</span>
+                TOYOROOSELVELT<span className="text-toyota-red">, C.A.</span>
               </span>
               <span className="block text-[11px] font-medium tracking-wider text-neutral-400 uppercase">
                 Auto Repuestos Toyota · <span className="text-neutral-200">{BUSINESS.slogan}</span>
@@ -89,7 +89,7 @@ export function Header() {
               href={quickWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#EB0A1E] px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[#EB0A1E]/25 transition-all hover:-translate-y-0.5 hover:bg-[#c90819] active:translate-y-0"
+              className="inline-flex items-center gap-2 rounded-lg bg-toyota-red px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-toyota-red/25 transition-all hover:-translate-y-0.5 hover:bg-[#c90819] active:translate-y-0"
             >
               <WhatsAppIcon className="h-4 w-4" />
               <span>Cotizar por WhatsApp</span>
@@ -102,7 +102,7 @@ export function Header() {
               href={quickWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#EB0A1E] px-3 py-2 text-xs font-bold text-white shadow-md shadow-[#EB0A1E]/25 sm:px-4 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-toyota-red px-3 py-2 text-xs font-bold text-white shadow-md shadow-toyota-red/25 sm:px-4 sm:text-sm"
             >
               <WhatsAppIcon className="h-4 w-4" />
               <span>Cotizar</span>
@@ -112,7 +112,7 @@ export function Header() {
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-expanded={mobileOpen}
               aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-[#1E2229] text-white transition-colors hover:border-white/30"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-metallic text-white transition-colors hover:border-white/30"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -137,16 +137,16 @@ export function Header() {
             <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-4">
               <a
                 href={`tel:${BUSINESS.phoneTel}`}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#1E2229] px-3 py-2.5 text-xs font-semibold text-white"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-metallic px-3 py-2.5 text-xs font-semibold text-white"
               >
-                <Phone className="h-4 w-4 text-[#EB0A1E]" />
+                <Phone className="h-4 w-4 text-toyota-red" />
                 <span>Llamar Ahora</span>
               </a>
               <a
                 href={quickWhatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#EB0A1E] px-3 py-2.5 text-xs font-bold text-white"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-toyota-red px-3 py-2.5 text-xs font-bold text-white"
               >
                 <WhatsAppIcon className="h-4 w-4" />
                 <span>WhatsApp</span>

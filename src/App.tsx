@@ -30,7 +30,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#111111] text-white">
+    <div className="min-h-screen bg-carbon text-white">
       <Header />
       <main>
         <Hero onSelectQuotePreset={handleSelectQuotePreset} />

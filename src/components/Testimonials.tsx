@@ -11,7 +11,7 @@ function InitialsAvatar({ name }: { name: string }) {
     .toUpperCase();
 
   return (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#111111] font-display text-sm font-extrabold text-white ring-2 ring-[#EB0A1E]/25">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carbon font-display text-sm font-extrabold text-white ring-2 ring-toyota-red/25">
       {initials}
     </div>
   );
@@ -19,21 +19,21 @@ function InitialsAvatar({ name }: { name: string }) {
 
 export function Testimonials() {
   return (
-    <section id="opiniones" className="bg-white py-20 text-[#111111] sm:py-24">
+    <section id="opiniones" className="bg-white py-20 text-carbon sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header + Verified Google Rating Summary */}
         <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#EB0A1E]/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#EB0A1E] uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full bg-toyota-red/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-toyota-red uppercase">
               Prueba Social Verificada
             </span>
-            <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-[#111111] sm:text-4xl">
+            <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-carbon sm:text-4xl">
               Lo que dicen los conductores de Caracas sobre nosotros
             </h2>
             <p className="mt-3 text-base leading-relaxed text-neutral-600">
               Reseñas reales de clientes en Google Maps que destacan una y otra vez nuestra{' '}
-              <strong className="font-semibold text-[#111111]">Calidad</strong>,{' '}
-              <strong className="font-semibold text-[#111111]">Precios competitivos</strong> y
+              <strong className="font-semibold text-carbon">Calidad</strong>,{' '}
+              <strong className="font-semibold text-carbon">Precios competitivos</strong> y
               respaldo técnico en taller.
             </p>
           </div>
@@ -45,7 +45,7 @@ export function Testimonials() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-display text-2xl font-black text-[#111111]">
+                <span className="font-display text-2xl font-black text-carbon">
                   {BUSINESS.googleRating}
                 </span>
                 <div className="flex items-center gap-0.5" aria-label="5 de 5 estrellas en Google">
@@ -70,9 +70,9 @@ export function Testimonials() {
             (keyword) => (
               <span
                 key={keyword}
-                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-[#F9FAFB] px-3.5 py-1.5 text-xs font-bold text-[#111111]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-[#F9FAFB] px-3.5 py-1.5 text-xs font-bold text-carbon"
               >
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#EB0A1E]" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-toyota-red" />
                 <span>{keyword}</span>
               </span>
             )
@@ -86,7 +86,7 @@ export function Testimonials() {
               key={review.id}
               className={`flex flex-col justify-between rounded-2xl border p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/5 ${
                 review.featured
-                  ? 'border-[#EB0A1E]/35 bg-gradient-to-b from-[#FFF8F8] to-white shadow-md md:col-span-2 lg:col-span-1'
+                  ? 'border-toyota-red/35 bg-linear-to-b from-[#FFF8F8] to-white shadow-md md:col-span-2 lg:col-span-1'
                   : 'border-neutral-200 bg-[#FAFAFB] hover:bg-white'
               }`}
             >
@@ -111,8 +111,8 @@ export function Testimonials() {
 
                 {/* Owner Reply Block (Raúl Díaz) */}
                 {review.ownerReply && (
-                  <div className="mt-4 rounded-xl border-l-3 border-[#EB0A1E] bg-[#111111] p-3.5 text-white">
-                    <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[#EB0A1E] uppercase">
+                  <div className="mt-4 rounded-xl border-l-3 border-toyota-red bg-carbon p-3.5 text-white">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-toyota-red uppercase">
                       <MessageSquareQuote className="h-3.5 w-3.5" />
                       <span>Respuesta del propietario</span>
                     </div>
@@ -129,7 +129,7 @@ export function Testimonials() {
                   {review.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md bg-[#1E2229]/6 px-2.5 py-0.5 text-[11px] font-bold text-[#1E2229]"
+                      className="rounded-md bg-metallic/6 px-2.5 py-0.5 text-[11px] font-bold text-metallic"
                     >
                       {tag}
                     </span>
@@ -141,7 +141,7 @@ export function Testimonials() {
                   <InitialsAvatar name={review.author} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <h3 className="truncate font-display text-sm font-extrabold text-[#111111]">
+                      <h3 className="truncate font-display text-sm font-extrabold text-carbon">
                         {review.author}
                       </h3>
                       <BadgeCheck className="h-4 w-4 shrink-0 text-blue-500" />

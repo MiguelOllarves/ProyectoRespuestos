@@ -76,27 +76,27 @@ export function About() {
     <section
       id="nosotros"
       ref={sectionRef}
-      className="relative overflow-hidden bg-[#111111] py-20 text-white sm:py-24"
+      className="relative overflow-hidden bg-carbon py-20 text-white sm:py-24"
     >
       {/* Subtle Background Accent */}
-      <div className="pointer-events-none absolute right-0 bottom-0 h-96 w-96 rounded-full bg-[#EB0A1E]/10 blur-3xl" />
+      <div className="pointer-events-none absolute right-0 bottom-0 h-96 w-96 rounded-full bg-toyota-red/10 blur-3xl" />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           {/* Left Column: Authentic Workshop Photography + Owner Promise Quote */}
           <div className="lg:col-span-6">
             <div className="relative">
-              <div className="overflow-hidden rounded-3xl border border-white/15 bg-[#1E2229] shadow-2xl">
+              <div className="overflow-hidden rounded-3xl border border-white/15 bg-metallic shadow-2xl">
                 <img
                   src="./images/workshop-toyota.jpg"
                   alt="Taller mecánico propio y mostrador de repuestos originales Toyota en TOYOROOSELVELT, C.A."
-                  className="aspect-[4/3] w-full object-cover"
+                  className="aspect-4/3 w-full object-cover"
                   loading="lazy"
                 />
               </div>
 
               {/* 20 Years Emblem Overlay */}
-              <div className="absolute -top-4 -left-3 rounded-2xl border border-white/15 bg-[#EB0A1E] px-4 py-3 text-white shadow-xl sm:-left-5">
+              <div className="absolute -top-4 -left-3 rounded-2xl border border-white/15 bg-toyota-red px-4 py-3 text-white shadow-xl sm:-left-5">
                 <div className="flex items-center gap-2.5">
                   <Award className="h-6 w-6 shrink-0" />
                   <div className="leading-tight">
@@ -109,9 +109,9 @@ export function About() {
               </div>
 
               {/* Floating Real Owner Philosophy Quote */}
-              <div className="relative z-10 mx-3 -mt-10 rounded-2xl border border-white/15 bg-[#1E2229]/95 p-5 shadow-2xl backdrop-blur-md sm:mx-6">
+              <div className="relative z-10 mx-3 -mt-10 rounded-2xl border border-white/15 bg-metallic/95 p-5 shadow-2xl backdrop-blur-md sm:mx-6">
                 <div className="flex items-start gap-3">
-                  <Quote className="mt-0.5 h-6 w-6 shrink-0 text-[#EB0A1E]" />
+                  <Quote className="mt-0.5 h-6 w-6 shrink-0 text-toyota-red" />
                   <div>
                     <p className="text-sm leading-relaxed font-medium text-neutral-100 italic">
                       “Tendrá siempre las puertas abiertas; recuerde que aquí tiene su alianza de
@@ -128,13 +128,13 @@ export function About() {
 
           {/* Right Column: 20-Year Trajectory Story & Animated Counters */}
           <div className="lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#EB0A1E]/40 bg-[#EB0A1E]/15 px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#EB0A1E] uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full border border-toyota-red/40 bg-toyota-red/15 px-4 py-1.5 text-xs font-extrabold tracking-widest text-toyota-red uppercase">
               <HeartHandshake className="h-4 w-4" />
               <span>Sobre Nosotros · 20 Años de Trayectoria</span>
             </span>
 
             <h2 className="mt-5 font-display text-3xl leading-tight font-black tracking-tight text-white sm:text-4xl">
-              20 años siendo <span className="text-[#EB0A1E]">“Tu mejor Alianza”</span> en la Av.
+              20 años siendo <span className="text-toyota-red">“Tu mejor Alianza”</span> en la Av.
               Roosevelt.
             </h2>
 
@@ -166,7 +166,7 @@ export function About() {
                 'Atención cercana y horario extendido hasta las 4:00 a.m.',
               ].map((point) => (
                 <div key={point} className="flex items-start gap-2.5 text-sm text-neutral-200">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#EB0A1E]" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-toyota-red" />
                   <span>{point}</span>
                 </div>
               ))}
@@ -177,9 +177,9 @@ export function About() {
               {ABOUT_STATS.map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-white/10 bg-[#1E2229] p-5 transition-colors hover:border-[#EB0A1E]/50"
+                  className="rounded-2xl border border-white/10 bg-metallic p-5 transition-colors hover:border-toyota-red/50"
                 >
-                  <p className="font-display text-3xl font-black tracking-tight text-[#EB0A1E] sm:text-4xl">
+                  <p className="font-display text-3xl font-black tracking-tight text-toyota-red sm:text-4xl">
                     <AnimatedStat
                       value={stat.value}
                       numericTarget={stat.numericTarget}
