@@ -736,7 +736,7 @@ export function CoronaDentalLanding({
                   <img
                     src={detailService.image}
                     alt={detailService.imageAlt}
-                    className="aspect-16/9 w-full object-cover"
+                    className="aspect-video w-full object-cover"
                   />
                   <button
                     type="button"
