@@ -33,10 +33,13 @@ export interface ParseResult {
 }
 
 const NOISE_LINE_RE =
-  /^(patrocinado|resultados?|ordenar|todas|guardar|compartir|cerca|enviar al tel[eé]fono|indicaciones|c[oó]mo llegar|sitio web|agregar|descripci[oó]n general|opiniones|acerca de|fotos|videos|todo|interior|del propietario|llamada|reservar|en la tienda|retiros en la puerta|entrega a domicilio|no hay opiniones|sin opiniones|·|\u00b7|\s*)$/i;
+  /^(patrocinado|resultados?|ordenar|todas|guardar|compartir|cerca|enviar al tel[eé]fono|indicaciones|c[oó]mo llegar|sitio web|agregar|descripci[oó]n general|opiniones|acerca de|fotos|videos|todo|interior|del propietario|llamada|reservar|en la tienda|compras en tienda|retiros? en (?:la puerta|tienda)|entrega a domicilio|no hay opiniones|sin opiniones|no hay m[aá]s resultados\.?|·|\u00b7|\s*)$/i;
 
 const WEBSITE_BLOCK_RE =
   /\bsitio\s+web\b|https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com\.ve|com|net|org|ve|io)\b/i;
+
+const MAPS_OR_SOCIAL_URL_RE =
+  /https?:\/\/(?:www\.)?(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[^\s]+|maps\b[^\s]*|instagram\.com[^\s]*|facebook\.com[^\s]*|tiktok\.com[^\s]*|wa\.me[^\s]*|api\.whatsapp\.com[^\s]*)|\bapp\.goo\.gl\/[^\s]+/gi;
 
 const MOBILE_PHONE_RE =
   /(?:\+?58[\s.-]?)?\(?0?(4(?:12|14|16|22|24|26))\)?[\s.-]?(\d{3})[\s.-]?(\d{2})[\s.-]?(\d{2})\b/;
@@ -48,9 +51,10 @@ const REVIEWS_ONLY_RE = /^\(([\d.,]+)\)$/;
 const RATING_SPLIT_MARKER_RE =
   /^(?:[1-5][.,]\d(?:\s*\([\d.,]+\))?|no hay opiniones|sin opiniones|no reviews)$/i;
 const HOURS_RE = /(?:abierto|cerrado|abre\s+a\s+las|cierra\s+a\s+las|\b(?:lun|mar|mi[eé]|jue|vie|s[aá]b|dom)\b|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?))/i;
-const PURE_CATEGORY_RE = /^(?:cl[ií]nica\s+dental|consultorio\s+dental|dentista|odont[oó]logo|centro\s+odontol[oó]gico|tienda\s+de\s+repuestos(?:\s+para\s+autom[oó]viles)?|taller\s+mec[aá]nico|barber[ií]a|peluquer[ií]a|restaurante)$/i;
+const PURE_CATEGORY_RE =
+  /^(?:cl[ií]nica\s+dental|consultorio\s+dental|dentista|odont[oó]logo|centro\s+odontol[oó]gico|proveedor\s+de\s+repuestos[^·•]*|tienda\s+de\s+(?:piezas|repuestos)[^·•]*|taller\s+de\s+reparaci[oó]n[^·•]*|taller\s+mec[aá]nico|mercado\s+de\s+autom[oó]viles|automoci[oó]n|importador|tienda\s+de\s+electr[oó]nica|barber[ií]a|peluquer[ií]a|restaurante)$/i;
 const ADDRESS_HINT_RE =
-  /(?:av\.?|avenida|calle|carrera|vereda|cc\.?|c\.c\.|centro\s+comercial|torre|edif\.?|edificio|local|piso|pb|planta\s+baja|urb\.?|urbanizaci[oó]n|sector|zona|pl\.|plaza|chacao|las\s+mercedes|altamira|caracas|miranda|distrito\s+capital|maracay|valencia|barquisimeto|maracaibo|lecher[ií]a|puerto\s+la\s+cruz|fuerte\s+tiuna|los\s+palos\s+grandes|sabana\s+grande|la\s+candelaria|el\s+rosal|bole[ií]ta)/i;
+  /(?:av\.?|avenida|calle|\bc\.\s*\d|\bc\.\s+[a-záéíóú]|carrera|vereda|cc\.?|c\.c\.|centro\s+comercial|torre|edif\.?|edificio|local|piso|pb|planta\s+baja|urb\.?|urbanizaci[oó]n|sector|zona|pl\.|plaza|chacao|las\s+mercedes|altamira|caracas|miranda|distrito\s+capital|maracay|valencia|barquisimeto|maracaibo|lecher[ií]a|puerto\s+la\s+cruz|fuerte\s+tiuna|los\s+palos\s+grandes|sabana\s+grande|la\s+candelaria|el\s+rosal|bole[ií]ta)/i;
 
 export function normalizeBusinessName(name: string): string {
   return name
@@ -82,6 +86,36 @@ function isLikelyCategoryOrNoise(line: string): boolean {
   return false;
 }
 
+function blockHasRealWebsite(block: string, businessName: string): boolean {
+  if (/\bsitio\s+web\b/i.test(block)) return true;
+
+  const normalizedTitle = normalizeBusinessName(businessName);
+  const rawLines = block.split(/\r?\n/).map(cleanLine).filter(Boolean);
+
+  for (const line of rawLines) {
+    if (/^"/.test(line)) continue;
+    if (normalizedTitle && normalizeBusinessName(line) === normalizedTitle) continue;
+    const withoutMapsOrSocial = line.replace(MAPS_OR_SOCIAL_URL_RE, ' ');
+    if (WEBSITE_BLOCK_RE.test(withoutMapsOrSocial)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function findCardStartIndex(rawLines: string[], ratingIdx: number, minIndex: number): number {
+  let startIdx = Math.max(minIndex, ratingIdx - 1);
+  if (ratingIdx >= 2 && ratingIdx - 2 >= minIndex) {
+    const normPrev = normalizeBusinessName(rawLines[ratingIdx - 2]);
+    const normCurr = normalizeBusinessName(rawLines[ratingIdx - 1]);
+    if (normPrev && normPrev === normCurr) {
+      startIdx = ratingIdx - 2;
+    }
+  }
+  return startIdx;
+}
+
 function splitIntoBusinessBlocks(rawText: string): string[] {
   const initialChunks = rawText
     .split(/\bIndicaciones\b/i)
@@ -102,31 +136,34 @@ function splitIntoBusinessBlocks(rawText: string): string[] {
     for (let i = 0; i < rawLines.length; i += 1) {
       if (RATING_SPLIT_MARKER_RE.test(rawLines[i])) {
         const lastAnchor = ratingAnchors[ratingAnchors.length - 1];
-        if (lastAnchor === undefined || i - lastAnchor >= 3) {
+        if (lastAnchor === undefined || i - lastAnchor >= 2) {
           ratingAnchors.push(i);
         }
       }
     }
 
-    if (ratingAnchors.length <= 1) {
+    if (ratingAnchors.length === 0) {
       subBlocks.push(chunk);
       continue;
     }
 
-    const starts: number[] = [0];
-    for (let k = 1; k < ratingAnchors.length; k += 1) {
-      const ratingIdx = ratingAnchors[k];
-      const prevRatingIdx = ratingAnchors[k - 1];
-      let startIdx = Math.max(prevRatingIdx + 1, ratingIdx - 1);
-
-      if (ratingIdx >= 2 && ratingIdx - 2 > prevRatingIdx) {
-        const normPrev = normalizeBusinessName(rawLines[ratingIdx - 2]);
-        const normCurr = normalizeBusinessName(rawLines[ratingIdx - 1]);
-        if (normPrev && normPrev === normCurr) {
-          startIdx = ratingIdx - 2;
-        }
+    if (ratingAnchors.length === 1) {
+      const startIdx = findCardStartIndex(rawLines, ratingAnchors[0], 0);
+      const trimmedSlice = rawLines.slice(startIdx).join('\n').trim();
+      if (trimmedSlice.length > 6) {
+        subBlocks.push(trimmedSlice);
       }
+      continue;
+    }
 
+    const firstStart = findCardStartIndex(rawLines, ratingAnchors[0], 0);
+    const starts: number[] = [firstStart];
+    for (let k = 1; k < ratingAnchors.length; k += 1) {
+      const startIdx = findCardStartIndex(
+        rawLines,
+        ratingAnchors[k],
+        ratingAnchors[k - 1] + 1
+      );
       if (startIdx > starts[starts.length - 1]) {
         starts.push(startIdx);
       }
@@ -170,8 +207,6 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
   let duplicatesRemoved = 0;
 
   for (const block of rawChunks) {
-    const hasWebsite = WEBSITE_BLOCK_RE.test(block);
-
     const lines = block
       .split(/\r?\n/)
       .map(cleanLine)
@@ -272,6 +307,7 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
 
     // Fallback name / address / hours
     if (!name) continue;
+    const hasWebsite = blockHasRealWebsite(block, name);
     const normalizedTargetName = normalizeBusinessName(name);
     if (!address) {
       const fallbackLine = lines.find(
