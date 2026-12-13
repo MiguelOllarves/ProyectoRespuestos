@@ -6,11 +6,11 @@ export const coronaOdontologiaDemo: DemoConfig = {
   nicheTagline:
     'Clínica dental 5.0★ en Fuerte Tiuna · Atención cálida sin miedo y 7 especialidades',
   theme: {
-    accent: '#0284C7',
-    accentHover: '#0369A1',
-    bg: '#0E2439',
-    surface: '#16344F',
-    surfaceDeep: '#091A2B',
+    accent: '#0EA5E9',
+    accentHover: '#0284C7',
+    bg: '#0C4A6E',
+    surface: '#075985',
+    surfaceDeep: '#082F49',
   },
   seo: {
     title: 'Corona Clínica Odontológica | ¡Expertos en Sonrisas Perfectas! — Caracas',

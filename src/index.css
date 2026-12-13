@@ -46,9 +46,9 @@
   }
 
   .corona-input {
-    border: 1px solid #cbd5e1;
+    border: 1px solid #e2e8f0;
     background-color: #f8fafc;
-    color: #0e2439;
+    color: #0f2942;
     transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
   }
 
@@ -57,9 +57,9 @@
   }
 
   .corona-input:focus {
-    border-color: #0284c7;
+    border-color: #0ea5e9;
     background-color: #ffffff;
-    box-shadow: 0 0 0 4px rgb(2 132 199 / 0.16);
+    box-shadow: 0 0 0 4px rgb(14 165 233 / 0.16);
     outline: none;
   }
 }
