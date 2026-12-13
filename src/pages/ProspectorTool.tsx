@@ -785,9 +785,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
             <button
               type="button"
-              disabled={parsed.whatsappLeads.length + parsed.otherLeads.length === 0}
+              disabled={allLeads.length === 0}
               onClick={handleExportCsv}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-[#1C222D] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:border-white/35 disabled:cursor-not-allowed disabled:opacity-40"
+              className={`inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#1C222D] px-3.5 py-2 text-xs font-bold text-white transition-colors ${
+                allLeads.length === 0
+                  ? 'cursor-not-allowed opacity-40'
+                  : 'cursor-pointer hover:border-white/35'
+              }`}
             >
               <Download className="h-3.5 w-3.5" />
               <span>Exportar CSV</span>
