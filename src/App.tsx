@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AgencyCatalog } from './components/AgencyCatalog';
 import { LandingPage } from './components/LandingPage';
-import { DEFAULT_DEMO_SLUG, DEMOS, getDemoBySlug } from './data/demos';
+import { DEMOS, getDemoBySlug } from './data/demos';
 
 type RouteState =
   | { view: 'catalog' }
@@ -10,7 +10,12 @@ type RouteState =
 function resolveRoute(pathname: string, search: string): RouteState {
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
 
-  if (cleanPath === '/catalogo' || cleanPath === '/demos') {
+  if (cleanPath === '/' || cleanPath === '/catalogo' || cleanPath === '/demos') {
+    const params = new URLSearchParams(search);
+    const queryDemo = params.get('demo');
+    if (queryDemo && getDemoBySlug(queryDemo)) {
+      return { view: 'demo', slug: queryDemo };
+    }
     return { view: 'catalog' };
   }
 
@@ -20,13 +25,7 @@ function resolveRoute(pathname: string, search: string): RouteState {
     return getDemoBySlug(slug) ? { view: 'demo', slug } : { view: 'catalog' };
   }
 
-  const params = new URLSearchParams(search);
-  const queryDemo = params.get('demo');
-  if (queryDemo && getDemoBySlug(queryDemo)) {
-    return { view: 'demo', slug: queryDemo };
-  }
-
-  return { view: 'demo', slug: DEFAULT_DEMO_SLUG };
+  return { view: 'catalog' };
 }
 
 export function App() {

@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { DEMOS } from './src/data/demos/index.ts';
 
-const SITE_ORIGIN = 'https://rooselve.vercel.app';
+const SITE_ORIGIN = 'https://demos-para-ti.vercel.app';
 
 function escapeAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -124,24 +124,24 @@ function multiDemoStaticPagesPlugin(): Plugin {
         fs.writeFileSync(path.join(demoOutDir, `${demo.slug}.html`), html, 'utf-8');
       }
 
-      // Generate static HTML for /catalogo (Agency Hub)
+      // Generate static HTML for /catalogo (Agency Hub alias)
       const catalogHtml = renderCustomMetaHtml(baseHtml, {
         url: `${SITE_ORIGIN}/catalogo`,
-        title: 'Catálogo Multi-Demo CRO | Plantillas Web para Negocios Locales',
+        title: 'DEMOS PARA TI | Landing Pages de Alta Conversión para Negocios Locales',
         description:
           'Portafolio de landing pages de alta conversión diseñadas para negocios locales en Caracas y Latinoamérica: Automotriz, Odontología, Barberías, Aire Acondicionado y Gastronomía.',
         keywords:
-          'paginas web caracas, landing page alta conversion, diseno web negocios locales venezuela, paginas web whatsapp',
-        siteName: 'Miguel Ollarves · Catálogo Web CRO',
-        ogTitle: 'Catálogo Multi-Demo CRO | Plantillas Web para Negocios Locales',
+          'demos para ti, paginas web caracas, landing page alta conversion, diseno web negocios locales venezuela, paginas web whatsapp',
+        siteName: 'DEMOS PARA TI · Miguel Ollarves',
+        ogTitle: 'DEMOS PARA TI | Plantillas Web de Alta Conversión (CRO)',
         ogDescription:
-          '5 nichos listos para convertir visitas en clientes por WhatsApp: Automotriz, Odontología, Barbería VIP, Servicios Técnicos y Gastronomía.',
+          'Demos listas para vender más por WhatsApp: Automotriz, Odontología, Barbería VIP, Servicios Técnicos y Gastronomía · Diseño Mobile-First.',
         ogImage: '/og/catalogo.jpg',
         themeColor: '#0B0D11',
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
-          name: 'Catálogo Multi-Demo CRO para Negocios Locales',
+          name: 'DEMOS PARA TI — Catálogo Multi-Demo CRO para Negocios Locales',
           url: `${SITE_ORIGIN}/catalogo`,
           image: `${SITE_ORIGIN}/og/catalogo.jpg`,
         },

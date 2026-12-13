@@ -39,14 +39,14 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'Catálogo Multi-Demo CRO | Plantillas Web para Negocios Locales';
+    document.title = 'DEMOS PARA TI | Catálogo Multi-Demo CRO para Negocios Locales';
   }, []);
 
   const filteredDemos =
     activeNiche === 'Todos' ? DEMOS : DEMOS.filter((demo) => demo.niche === activeNiche);
 
   const origin =
-    typeof window !== 'undefined' ? window.location.origin : 'https://rooselve.vercel.app';
+    typeof window !== 'undefined' ? window.location.origin : 'https://demos-para-ti.vercel.app';
 
   const copyText = async (id: string, text: string) => {
     try {
@@ -69,10 +69,10 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
             </div>
             <div>
               <p className="font-display text-sm font-black tracking-tight text-white sm:text-base">
-                CATÁLOGO MULTI-DEMO <span className="text-[#EB0A1E]">CRO</span>
+                DEMOS PARA <span className="text-[#EB0A1E]">TI</span>
               </p>
               <p className="text-[11px] font-medium text-neutral-400">
-                Portafolio comercial · Landing pages listas para vender por WhatsApp
+                Catálogo Multi-Demo CRO · Landing pages listas para vender por WhatsApp
               </p>
             </div>
           </div>
@@ -295,10 +295,10 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('/')}
+              onClick={() => onNavigate('/demo/toyorooselvelt')}
               className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-white transition-colors hover:border-[#EB0A1E] hover:bg-[#EB0A1E]"
             >
-              <span>Ver Demo Principal (/)</span>
+              <span>Ver Demo Destacada (Automotriz)</span>
               <ArrowUpRight className="h-4 w-4" />
             </button>
           </div>

@@ -81,24 +81,24 @@ La dirección visual combina autoridad mecánica, precisión y alto contraste WC
 
 ---
 
-## 🚀 Arquitectura Multi-Demo / Multi-Nicho (Fábrica de Plantillas CRO)
+## 🚀 Arquitectura Multi-Demo / Multi-Nicho (`demos-para-ti.vercel.app`)
 
-Además de la landing principal de **TOYOROOSELVELT, C.A.** en `/`, el proyecto funciona como un **motor Multi-Demo White-Label** donde cada negocio tiene:
-- **Su propia URL limpia:** `/demo/<slug>` (sin mezclar nombres ni marcas de otros clientes).
+El proyecto funciona como un **motor Multi-Demo White-Label** desplegado en **https://demos-para-ti.vercel.app/** donde la portada (`/`) muestra el **Catálogo Multi-Nicho ("Demos Para Ti")** y cada cliente recibe su propia URL independiente `/demo/<slug>` con:
+- **Su propia URL limpia:** `https://demos-para-ti.vercel.app/demo/<slug>` (sin mezclar nombres ni marcas de otros clientes).
 - **Su propia paleta de colores dinámica** vía variables CSS en Tailwind v4 (`--brand-accent`, `--brand-bg`, `--brand-surface`).
 - **Su propia vista previa en WhatsApp (Open Graph 1200×630)** generada automáticamente como HTML estático por demo durante `npm run build` (`dist/demo/<slug>.html`).
-- **Panel Comercial en `/catalogo`:** filtra por nicho, abre cada demo y copia con 1 clic tanto el **enlace limpio** como un **mensaje de venta personalizado para WhatsApp**.
+- **Panel Comercial en `/` y `/catalogo`:** filtra por nicho, abre cada demo y copia con 1 clic tanto el **enlace limpio** como un **mensaje de venta personalizado para WhatsApp**.
 
-### Demos incluidos listos para mostrar
+### Demos incluidos en vivo
 
-| Nicho | Negocio Demo | Ruta en Vivo | Paleta Principal |
+| Nicho | Negocio Demo | Enlace en Vivo | Paleta Principal |
 | :--- | :--- | :--- | :--- |
-| **Automotriz** | Auto Repuestos Toyota — TOYOROOSELVELT, C.A. | `/` y `/demo/toyorooselvelt` | `#EB0A1E` + `#111111` |
-| **Salud y Clínicas** | Clínica Dental Sonrisa Caracas (Chacao) | `/demo/sonrisa-caracas` | `#0284C7` + `#0B1320` |
-| **Belleza y Barbería** | Barbería Imperial VIP (Las Mercedes) | `/demo/barberia-imperial` | `#D97706` + `#0E0C0A` |
-| **Servicios Técnicos** | Frío Express Venezuela (A/A a domicilio) | `/demo/frio-express` | `#0EA5E9` + `#0A1420` |
-| **Gastronomía** | La Brasa Urbana Grill & Delivery (Altamira) | `/demo/brasa-urbana` | `#EA580C` + `#140E0B` |
-| **Catálogo Comercial** | Hub Multi-Demo + Copiador de Mensajes de Venta | `/catalogo` | Multi-nicho |
+| **Catálogo Comercial** | Hub Multi-Demo **Demos Para Ti** + Copiador de Mensajes | `https://demos-para-ti.vercel.app/` | Multi-nicho |
+| **Automotriz** | Auto Repuestos Toyota — TOYOROOSELVELT, C.A. | `https://demos-para-ti.vercel.app/demo/toyorooselvelt` | `#EB0A1E` + `#111111` |
+| **Salud y Clínicas** | Clínica Dental Sonrisa Caracas (Chacao) | `https://demos-para-ti.vercel.app/demo/sonrisa-caracas` | `#0284C7` + `#0B1320` |
+| **Belleza y Barbería** | Barbería Imperial VIP (Las Mercedes) | `https://demos-para-ti.vercel.app/demo/barberia-imperial` | `#D97706` + `#0E0C0A` |
+| **Servicios Técnicos** | Frío Express Venezuela (A/A a domicilio) | `https://demos-para-ti.vercel.app/demo/frio-express` | `#0EA5E9` + `#0A1420` |
+| **Gastronomía** | La Brasa Urbana Grill & Delivery (Altamira) | `https://demos-para-ti.vercel.app/demo/brasa-urbana` | `#EA580C` + `#140E0B` |
 
 ### Cómo crear una nueva demo para un cliente en 3 minutos
 
