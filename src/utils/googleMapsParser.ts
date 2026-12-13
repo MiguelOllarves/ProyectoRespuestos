@@ -1,7 +1,14 @@
-import { buildPreviewUrl, normalizeVenezuelanPhone, type PreviewNiche } from './previewBuilder.ts';
+import {
+  buildPreviewUrl,
+  buildShortPreviewUrl,
+  normalizeVenezuelanPhone,
+  slugifyBusinessName,
+  type PreviewNiche,
+} from './previewBuilder.ts';
 
 export interface ParsedProspect {
   id: string;
+  slug: string;
   normalizedName: string;
   name: string;
   rating: string;
@@ -84,6 +91,7 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
   const otherLeads: ParsedProspect[] = [];
   const seenNames = new Set<string>();
   const seenPhones = new Set<string>();
+  const seenSlugs = new Set<string>();
 
   let discardedWithWebsite = 0;
   let duplicatesRemoved = 0;
@@ -213,9 +221,21 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
     if (normalizedName) seenNames.add(normalizedName);
     if (phoneKey) seenPhones.add(phoneKey);
 
+    const baseSlug = slugifyBusinessName(name);
+    let slug = baseSlug;
+    if (seenSlugs.has(slug)) {
+      let suffix = 2;
+      while (seenSlugs.has(`${baseSlug}-${suffix}`)) {
+        suffix += 1;
+      }
+      slug = `${baseSlug}-${suffix}`;
+    }
+    seenSlugs.add(slug);
+
     const id = `${normalizedName || 'lead'}-${phoneKey || whatsappLeads.length + otherLeads.length}`;
     const prospect: ParsedProspect = {
       id,
+      slug,
       normalizedName: normalizedName || id,
       name,
       rating,
@@ -282,7 +302,8 @@ export function exportLeadsToCsv(
   priceUsd: number,
   contactedMap: Record<string, boolean>,
   includeClosingHook: boolean,
-  closingHookText: string
+  closingHookText: string,
+  shortSlugsMap?: Record<string, string>
 ): string {
   const headers = [
     'Nombre',
@@ -299,15 +320,18 @@ export function exportLeadsToCsv(
   ];
 
   const rows = leads.map((lead) => {
-    const previewUrl = buildPreviewUrl(origin, {
-      n: lead.name,
-      t: lead.phoneDisplay,
-      d: lead.address,
-      r: lead.rating,
-      c: lead.reviewsCount,
-      h: lead.hours,
-      nicho: niche,
-    });
+    const publishedSlug = shortSlugsMap?.[lead.id];
+    const previewUrl = publishedSlug
+      ? buildShortPreviewUrl(origin, publishedSlug)
+      : buildPreviewUrl(origin, {
+          n: lead.name,
+          t: lead.phoneDisplay,
+          d: lead.address,
+          r: lead.rating,
+          c: lead.reviewsCount,
+          h: lead.hours,
+          nicho: niche,
+        });
     const pitch = buildProspectWhatsAppPitch({
       prospect: lead,
       previewUrl,

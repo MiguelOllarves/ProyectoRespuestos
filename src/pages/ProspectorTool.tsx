@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   CheckCircle2,
+  Cloud,
+  CloudOff,
   Copy,
   Download,
   ExternalLink,
   Filter,
   Layers,
+  Link2,
   MapPin,
   Phone,
+  RefreshCw,
   RotateCcw,
   Search,
   Sparkles,
@@ -28,10 +33,16 @@ import {
 import {
   NICHE_TEMPLATES,
   buildPreviewUrl,
+  buildShortPreviewUrl,
+  sanitizeSlug,
+  saveLocalPreviewCache,
   type PreviewNiche,
 } from '../utils/previewBuilder';
 
 const STORAGE_CONTACTED_KEY = 'maom_prospector_contacted_v1';
+
+type StorageHealthStatus = 'checking' | 'ready' | 'unconfigured';
+type StorageProvider = 'redis' | 'blob' | 'none';
 
 function loadContactedMap(): Record<string, boolean> {
   try {
@@ -66,9 +77,36 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     loadContactedMap()
   );
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [storageStatus, setStorageStatus] = useState<StorageHealthStatus>('checking');
+  const [storageProvider, setStorageProvider] = useState<StorageProvider>('none');
+  const [customSlugs, setCustomSlugs] = useState<Record<string, string>>({});
+  const [publishedSlugs, setPublishedSlugs] = useState<Record<string, string>>({});
+  const [isSyncingShortLinks, setIsSyncingShortLinks] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [showStorageGuide, setShowStorageGuide] = useState(true);
 
   useEffect(() => {
     document.title = 'Prospector Masivo Google Maps | DEMOS PARA TI';
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/preview?health=1', { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as {
+          configured?: boolean;
+          provider?: StorageProvider;
+        };
+        setStorageProvider(json.provider ?? 'none');
+        setStorageStatus(json.configured ? 'ready' : 'unconfigured');
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setStorageProvider('none');
+        setStorageStatus('unconfigured');
+      });
+    return () => controller.abort();
   }, []);
 
   const persistContacted = (next: Record<string, boolean>) => {
@@ -88,6 +126,113 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://demos-para-ti.vercel.app';
+
+  const getEffectiveSlug = useCallback(
+    (lead: ParsedProspect) => sanitizeSlug(customSlugs[lead.id] ?? lead.slug),
+    [customSlugs]
+  );
+
+  const getPublishKey = useCallback(
+    (lead: ParsedProspect, slugOverride?: string) =>
+      `${lead.id}:${niche}:${slugOverride ?? getEffectiveSlug(lead)}`,
+    [getEffectiveSlug, niche]
+  );
+
+  const allLeads = useMemo(
+    () => [...parsed.whatsappLeads, ...parsed.otherLeads],
+    [parsed.whatsappLeads, parsed.otherLeads]
+  );
+
+  const publishLeadsBatch = useCallback(
+    async (leads: ParsedProspect[]): Promise<Record<string, string>> => {
+      if (leads.length === 0) return {};
+
+      for (const lead of leads) {
+        const slug = getEffectiveSlug(lead);
+        saveLocalPreviewCache(slug, {
+          n: lead.name,
+          t: lead.phoneDisplay,
+          d: lead.address,
+          r: lead.rating,
+          c: lead.reviewsCount,
+          h: lead.hours,
+          nicho: niche,
+        });
+      }
+
+      if (storageStatus !== 'ready') return {};
+
+      setIsSyncingShortLinks(true);
+      setSyncError(null);
+      const newlyPublished: Record<string, string> = {};
+
+      try {
+        for (let i = 0; i < leads.length; i += 100) {
+          const chunk = leads.slice(i, i + 100);
+          const payload = {
+            items: chunk.map((lead) => ({
+              id: lead.id,
+              slug: getEffectiveSlug(lead),
+              n: lead.name,
+              t: lead.phoneDisplay,
+              d: lead.address,
+              r: lead.rating,
+              c: lead.reviewsCount,
+              h: lead.hours,
+              nicho: niche,
+            })),
+          };
+
+          const res = await fetch('/api/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+
+          const json = (await res.json()) as {
+            ok?: boolean;
+            results?: Array<{ id?: string; slug: string }>;
+          };
+
+          if (json?.ok && Array.isArray(json.results)) {
+            for (const item of json.results) {
+              if (!item.id) continue;
+              const shortUrl = buildShortPreviewUrl(origin, item.slug);
+              const key = `${item.id}:${niche}:${item.slug}`;
+              newlyPublished[key] = shortUrl;
+            }
+          }
+        }
+
+        if (Object.keys(newlyPublished).length > 0) {
+          setPublishedSlugs((prev) => ({ ...prev, ...newlyPublished }));
+        }
+      } catch {
+        setSyncError('No se pudo sincronizar con Storage; usando enlace completo de respaldo.');
+      } finally {
+        setIsSyncingShortLinks(false);
+      }
+
+      return newlyPublished;
+    },
+    [getEffectiveSlug, niche, origin, storageStatus]
+  );
+
+  useEffect(() => {
+    if (storageStatus !== 'ready' || allLeads.length === 0) return;
+    const pendingLeads = allLeads.filter((lead) => !publishedSlugs[getPublishKey(lead)]);
+    if (pendingLeads.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      void publishLeadsBatch(pendingLeads);
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [allLeads, getPublishKey, publishLeadsBatch, publishedSlugs, storageStatus]);
 
   const currentList = activeTab === 'whatsapp' ? parsed.whatsappLeads : parsed.otherLeads;
 
@@ -111,8 +256,12 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     (l) => contactedMap[l.id]
   ).length;
 
-  const getPreviewLink = (lead: ParsedProspect) =>
-    buildPreviewUrl(origin, {
+  const getPreviewLink = (lead: ParsedProspect, extraPublished?: Record<string, string>) => {
+    const pubKey = getPublishKey(lead);
+    const shortUrl = extraPublished?.[pubKey] ?? publishedSlugs[pubKey];
+    if (shortUrl) return shortUrl;
+
+    return buildPreviewUrl(origin, {
       n: lead.name,
       t: lead.phoneDisplay,
       d: lead.address,
@@ -121,9 +270,16 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       h: lead.hours,
       nicho: niche,
     });
+  };
 
-  const handleSendWhatsApp = (lead: ParsedProspect) => {
-    const previewUrl = getPreviewLink(lead);
+  const handleSendWhatsApp = async (lead: ParsedProspect) => {
+    const pubKey = getPublishKey(lead);
+    let extraPublished: Record<string, string> | undefined;
+    if (storageStatus === 'ready' && !publishedSlugs[pubKey]) {
+      extraPublished = await publishLeadsBatch([lead]);
+    }
+
+    const previewUrl = getPreviewLink(lead, extraPublished);
     const pitch = buildProspectWhatsAppPitch({
       prospect: lead,
       previewUrl,
@@ -137,7 +293,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   };
 
   const handleCopyPitch = async (lead: ParsedProspect) => {
-    const previewUrl = getPreviewLink(lead);
+    const pubKey = getPublishKey(lead);
+    let extraPublished: Record<string, string> | undefined;
+    if (storageStatus === 'ready' && !publishedSlugs[pubKey]) {
+      extraPublished = await publishLeadsBatch([lead]);
+    }
+
+    const previewUrl = getPreviewLink(lead, extraPublished);
     const pitch = buildProspectWhatsAppPitch({
       prospect: lead,
       previewUrl,
@@ -158,6 +320,14 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     const allFiltered = [...parsed.whatsappLeads, ...parsed.otherLeads];
     if (allFiltered.length === 0) return;
 
+    const shortSlugsMap: Record<string, string> = {};
+    for (const lead of allFiltered) {
+      const pubKey = getPublishKey(lead);
+      if (publishedSlugs[pubKey]) {
+        shortSlugsMap[lead.id] = getEffectiveSlug(lead);
+      }
+    }
+
     const csvContent = exportLeadsToCsv(
       allFiltered,
       niche,
@@ -165,7 +335,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       priceUsd,
       contactedMap,
       includeClosingHook,
-      closingHookText
+      closingHookText,
+      shortSlugsMap
     );
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -209,7 +380,42 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {storageStatus === 'ready' ? (
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/12 px-3 py-1.5 text-xs font-extrabold text-sky-300">
+                  <Cloud className="h-3.5 w-3.5" />
+                  <span>
+                    Links Cortos Activos ({storageProvider === 'redis' ? 'Redis' : 'Blob'})
+                  </span>
+                </span>
+                {allLeads.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={isSyncingShortLinks}
+                    onClick={() => {
+                      void publishLeadsBatch(allLeads);
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-[#141820] px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:border-white/30 hover:text-white disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${isSyncingShortLinks ? 'animate-spin text-sky-400' : ''}`}
+                    />
+                    <span>{isSyncingShortLinks ? 'Publicando...' : 'Sincronizar links'}</span>
+                  </button>
+                )}
+              </div>
+            ) : storageStatus === 'unconfigured' ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/12 px-3 py-1.5 text-xs font-extrabold text-amber-300">
+                <CloudOff className="h-3.5 w-3.5" />
+                <span>Links Cortos: falta activar Storage</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-300">
+                <span>Verificando Storage...</span>
+              </span>
+            )}
+
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-1.5 text-xs font-extrabold text-emerald-400">
               <Users className="h-3.5 w-3.5" />
               <span>
@@ -404,6 +610,42 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           </div>
         </section>
 
+        {/* Storage Setup Guide / Sync Notice */}
+        {(storageStatus === 'unconfigured' && showStorageGuide) || syncError ? (
+          <section className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <div>
+                  <p className="font-display text-sm font-black text-amber-300">
+                    {syncError
+                      ? syncError
+                      : 'Activa Vercel Storage en 3 clics para enviar enlaces cortos (/preview/odontoya)'}
+                  </p>
+                  {!syncError && (
+                    <p className="mt-1 leading-relaxed text-amber-100/85">
+                      Mientras no esté conectado Storage, los botones envían el enlace largo seguro para no dar error 404. Para activar links cortos en producción:{' '}
+                      <strong className="text-white">
+                        Vercel Dashboard → Tu proyecto → Storage → Create Database → Upstash Redis (recomendado, plan gratis 500K/mes) o Vercel Blob → Connect &amp; Redeploy
+                      </strong>
+                      .
+                    </p>
+                  )}
+                </div>
+              </div>
+              {!syncError && (
+                <button
+                  type="button"
+                  onClick={() => setShowStorageGuide(false)}
+                  className="shrink-0 cursor-pointer rounded-lg border border-amber-400/30 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400/15"
+                >
+                  Ocultar
+                </button>
+              )}
+            </div>
+          </section>
+        ) : null}
+
         {/* Action Toolbar */}
         <section className="mt-8 flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[#141820] p-4 sm:flex-row sm:items-center">
           {/* Tabs */}
@@ -509,6 +751,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
               {filteredList.map((lead) => {
                 const isContacted = Boolean(contactedMap[lead.id]);
+                const effectiveSlug = getEffectiveSlug(lead);
+                const pubKey = getPublishKey(lead, effectiveSlug);
+                const isShortPublished = Boolean(publishedSlugs[pubKey]);
                 const previewHref = getPreviewLink(lead);
                 const igSearchHref = `https://www.google.com/search?q=${encodeURIComponent(
                   `site:instagram.com "${lead.name}" Caracas`
@@ -566,6 +811,48 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           <span className="font-bold text-white">{lead.phoneDisplay}</span>
                         </p>
                         <p className="text-[11px] text-slate-400">{lead.hours}</p>
+                      </div>
+
+                      {/* Short Link Slug Editor */}
+                      <div className="mt-4 rounded-xl border border-white/10 bg-[#0E1219] p-2.5">
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 text-slate-400 uppercase">
+                            <Link2 className="h-3 w-3 text-sky-400" />
+                            <span>Link personalizado</span>
+                          </span>
+                          <span
+                            className={
+                              isShortPublished
+                                ? 'text-emerald-400'
+                                : storageStatus === 'ready'
+                                  ? 'text-sky-300'
+                                  : 'text-amber-300'
+                            }
+                          >
+                            {isShortPublished
+                              ? '✓ Corto listo'
+                              : storageStatus === 'ready'
+                                ? 'Sincronizando...'
+                                : 'Respaldo largo'}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-1 text-[11px]">
+                          <span className="shrink-0 font-mono text-slate-500">/preview/</span>
+                          <input
+                            type="text"
+                            aria-label={`Slug personalizado para ${lead.name}`}
+                            value={customSlugs[lead.id] ?? lead.slug}
+                            onChange={(e) => {
+                              const rawVal = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+                              setCustomSlugs((prev) => ({ ...prev, [lead.id]: rawVal }));
+                            }}
+                            onBlur={() => {
+                              const clean = getEffectiveSlug(lead);
+                              setCustomSlugs((prev) => ({ ...prev, [lead.id]: clean }));
+                            }}
+                            className="prospector-input min-w-0 flex-1 rounded-lg px-2 py-1 font-mono text-[11px] font-bold text-sky-300"
+                          />
+                        </div>
                       </div>
                     </div>
 

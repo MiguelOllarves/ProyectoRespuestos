@@ -18,6 +18,86 @@ export interface PreviewQueryParams {
   nicho: PreviewNiche;
 }
 
+export interface PreviewRecord extends PreviewQueryParams {
+  slug: string;
+  updatedAt?: string;
+}
+
+const SLUG_LEGAL_STOPWORDS = new Set(['ca', 'c', 'a', 'sa', 's', 'srl', 'ltda', 'inc', 'llc']);
+const SLUG_GENERIC_STOPWORDS = new Set([
+  'clinica',
+  'consultorio',
+  'centro',
+  'instituto',
+  'unidad',
+  'odontologica',
+  'odontologico',
+  'odontologia',
+  'dental',
+  'auto',
+  'repuestos',
+  'autorepuestos',
+  'taller',
+  'mecanico',
+  'barberia',
+  'barber',
+  'peluqueria',
+  'restaurante',
+  'restaurant',
+  'servicios',
+  'tecnicos',
+  'integral',
+  'de',
+  'del',
+  'la',
+  'las',
+  'el',
+  'los',
+  'y',
+]);
+const LOCAL_PREVIEW_CACHE_KEY = 'maom_preview_cache_v1';
+
+export function sanitizeSlug(raw: string): string {
+  const cleaned = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+    .replace(/-+$/g, '');
+  return cleaned || 'demo';
+}
+
+export function slugifyBusinessName(name: string): string {
+  const ascii = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .trim();
+
+  if (!ascii) return 'demo';
+
+  const rawTokens = ascii.split(/\s+/).filter(Boolean);
+  const withoutLegal = rawTokens.filter((tok) => !SLUG_LEGAL_STOPWORDS.has(tok));
+  const baseTokens = withoutLegal.length > 0 ? withoutLegal : rawTokens;
+
+  const brandTokens = baseTokens.filter((tok) => !SLUG_GENERIC_STOPWORDS.has(tok));
+  const hasMeaningfulBrand = brandTokens.some((tok) => tok.length >= 2);
+  const chosenTokens = hasMeaningfulBrand ? brandTokens : baseTokens;
+
+  const joined = chosenTokens
+    .join('-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 36)
+    .replace(/-+$/g, '');
+
+  return joined || 'demo';
+}
+
 export interface NormalizedPhone {
   display: string;
   tel: string;
@@ -138,20 +218,34 @@ export function normalizeNicheParam(raw: string | null): PreviewNiche {
   return 'salud';
 }
 
-export function parsePreviewSearchParams(search: string): PreviewQueryParams {
-  const params = new URLSearchParams(search);
-  const nicho = normalizeNicheParam(params.get('nicho'));
+export function normalizePreviewRecord(
+  input: Omit<Partial<PreviewQueryParams>, 'nicho'> & { nicho?: string | null }
+): PreviewQueryParams {
+  const nicho = normalizeNicheParam(input.nicho ?? null);
   const meta = NICHE_TEMPLATES[nicho];
 
   return {
-    n: (params.get('n') ?? '').trim() || meta.defaultBusinessName,
-    t: (params.get('t') ?? '').trim() || '0412-0000000',
-    d: (params.get('d') ?? '').trim() || meta.defaultAddress,
-    r: (params.get('r') ?? '').trim() || '5.0',
-    c: (params.get('c') ?? '').trim() || '45',
-    h: (params.get('h') ?? '').trim() || meta.defaultHours,
+    n: (input.n ?? '').trim() || meta.defaultBusinessName,
+    t: (input.t ?? '').trim() || '0412-0000000',
+    d: (input.d ?? '').trim() || meta.defaultAddress,
+    r: (input.r ?? '').trim() || '5.0',
+    c: (input.c ?? '').trim() || '45',
+    h: (input.h ?? '').trim() || meta.defaultHours,
     nicho,
   };
+}
+
+export function parsePreviewSearchParams(search: string): PreviewQueryParams {
+  const params = new URLSearchParams(search);
+  return normalizePreviewRecord({
+    n: params.get('n') ?? undefined,
+    t: params.get('t') ?? undefined,
+    d: params.get('d') ?? undefined,
+    r: params.get('r') ?? undefined,
+    c: params.get('c') ?? undefined,
+    h: params.get('h') ?? undefined,
+    nicho: params.get('nicho'),
+  });
 }
 
 function computeMonogram(name: string): string {
@@ -432,4 +526,52 @@ export function buildPreviewUrl(origin: string, params: PreviewQueryParams): str
     nicho: params.nicho,
   });
   return `${origin.replace(/\/+$/, '')}/preview?${qs.toString()}`;
+}
+
+export function buildShortPreviewUrl(origin: string, slug: string): string {
+  return `${origin.replace(/\/+$/, '')}/preview/${encodeURIComponent(sanitizeSlug(slug))}`;
+}
+
+export function saveLocalPreviewCache(slug: string, data: PreviewQueryParams): void {
+  if (typeof window === 'undefined') return;
+  const cleanSlug = sanitizeSlug(slug);
+  try {
+    const raw = window.localStorage.getItem(LOCAL_PREVIEW_CACHE_KEY);
+    const parsed: Record<string, PreviewRecord> =
+      raw && typeof JSON.parse(raw) === 'object' ? (JSON.parse(raw) as Record<string, PreviewRecord>) : {};
+
+    parsed[cleanSlug] = {
+      ...normalizePreviewRecord(data),
+      slug: cleanSlug,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const keys = Object.keys(parsed);
+    if (keys.length > 200) {
+      keys.sort((a, b) => (parsed[b].updatedAt ?? '').localeCompare(parsed[a].updatedAt ?? ''));
+      const trimmed: Record<string, PreviewRecord> = {};
+      for (const k of keys.slice(0, 200)) {
+        trimmed[k] = parsed[k];
+      }
+      window.localStorage.setItem(LOCAL_PREVIEW_CACHE_KEY, JSON.stringify(trimmed));
+      return;
+    }
+
+    window.localStorage.setItem(LOCAL_PREVIEW_CACHE_KEY, JSON.stringify(parsed));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadLocalPreviewCache(slug: string): PreviewRecord | null {
+  if (typeof window === 'undefined') return null;
+  const cleanSlug = sanitizeSlug(slug);
+  try {
+    const raw = window.localStorage.getItem(LOCAL_PREVIEW_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, PreviewRecord>;
+    return parsed && typeof parsed === 'object' ? (parsed[cleanSlug] ?? null) : null;
+  } catch {
+    return null;
+  }
 }

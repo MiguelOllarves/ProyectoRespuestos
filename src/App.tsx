@@ -1,20 +1,16 @@
 import { useEffect, useState } from 'react';
 import { AgencyCatalog } from './components/AgencyCatalog';
 import { CoronaDentalLanding } from './components/CoronaDentalLanding';
+import { DynamicPreviewPage } from './components/DynamicPreviewPage';
 import { LandingPage } from './components/LandingPage';
-import { PreviewBanner } from './components/PreviewBanner';
 import { SuperShaiLanding } from './components/SuperShaiLanding';
 import { DEMOS, getDemoBySlug } from './data/demos';
 import { ProspectorTool } from './pages/ProspectorTool';
-import {
-  buildDynamicDemoConfig,
-  parsePreviewSearchParams,
-} from './utils/previewBuilder';
 
 type RouteState =
   | { view: 'catalog' }
   | { view: 'prospector' }
-  | { view: 'preview'; search: string }
+  | { view: 'preview'; search: string; slug?: string }
   | { view: 'demo'; slug: string };
 
 function resolveRoute(pathname: string, search: string): RouteState {
@@ -26,6 +22,15 @@ function resolveRoute(pathname: string, search: string): RouteState {
 
   if (cleanPath === '/preview' || cleanPath === '/demo-express') {
     return { view: 'preview', search };
+  }
+
+  const previewSlugMatch = cleanPath.match(/^\/(?:preview|demo-express)\/([^/]+)$/);
+  if (previewSlugMatch) {
+    return {
+      view: 'preview',
+      search,
+      slug: decodeURIComponent(previewSlugMatch[1]),
+    };
   }
 
   if (cleanPath === '/' || cleanPath === '/catalogo' || cleanPath === '/demos') {
@@ -75,31 +80,13 @@ export function App() {
   }
 
   if (route.view === 'preview') {
-    const parsedParams = parsePreviewSearchParams(route.search);
-    const { demo, renderer, reviewCount } = buildDynamicDemoConfig(parsedParams);
-    const previewKey = `preview-${demo.identity.brandName}-${demo.identity.whatsappNumber}-${renderer}`;
-
     return (
-      <>
-        <PreviewBanner businessName={demo.identity.brandName} />
-        {renderer === 'corona' ? (
-          <CoronaDentalLanding
-            key={previewKey}
-            demo={demo}
-            isPreview
-            reviewCountLabel={reviewCount}
-          />
-        ) : renderer === 'shai' ? (
-          <SuperShaiLanding
-            key={previewKey}
-            demo={demo}
-            isPreview
-            reviewCountLabel={reviewCount}
-          />
-        ) : (
-          <LandingPage key={previewKey} demo={demo} />
-        )}
-      </>
+      <DynamicPreviewPage
+        key={route.slug ?? route.search}
+        slug={route.slug}
+        search={route.search}
+        onNavigate={navigate}
+      />
     );
   }
 

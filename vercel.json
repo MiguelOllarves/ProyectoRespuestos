@@ -8,7 +8,15 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/preview/:slug",
+      "destination": "/api/preview-page?slug=:slug"
+    },
+    {
+      "source": "/demo-express/:slug",
+      "destination": "/api/preview-page?slug=:slug"
+    },
+    {
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ],
