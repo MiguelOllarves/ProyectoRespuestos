@@ -161,7 +161,7 @@ function multiDemoStaticPagesPlugin(): Plugin {
         ogTitle: 'Vista Previa Exclusiva — Propuesta Web Personalizada | Maom IA',
         ogDescription:
           'Propuesta web funcional lista para recibir clientes y citas directo en tu WhatsApp.',
-        ogImage: '/og/catalogo.jpg',
+        ogImage: '/og/preview-exclusiva.jpg',
         themeColor: '#0B0D11',
         robots: 'noindex, nofollow',
         jsonLd: {
@@ -169,7 +169,7 @@ function multiDemoStaticPagesPlugin(): Plugin {
           '@type': 'WebPage',
           name: 'Vista Previa Exclusiva — Maom IA',
           url: `${SITE_ORIGIN}/preview`,
-          image: `${SITE_ORIGIN}/og/catalogo.jpg`,
+          image: `${SITE_ORIGIN}/og/preview-exclusiva.jpg`,
         },
       });
       fs.writeFileSync(path.join(distDir, 'preview.html'), previewHtml, 'utf-8');

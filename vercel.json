@@ -6,11 +6,6 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
-  "functions": {
-    "api/og.ts": {
-      "includeFiles": "api/_fonts/**"
-    }
-  },
   "rewrites": [
     {
       "source": "/preview/:slug",

@@ -284,14 +284,30 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
 export function buildProspectWhatsAppPitch(opts: {
   prospect: ParsedProspect;
   previewUrl: string;
-  priceUsd: number;
+  priceUsd?: number;
+  includePrice?: boolean;
   includeClosingHook: boolean;
   closingHookText: string;
 }): string {
-  const { prospect, previewUrl, priceUsd, includeClosingHook, closingHookText } = opts;
-  const hookLine = includeClosingHook
-    ? `Si les gusta cómo quedó, podemos activarla con ${closingHookText.trim()} por una inversión única de *$${priceUsd} USD*.`
-    : `Si les gusta cómo quedó, podemos activarla lista para recibir clientes por una inversión única de *$${priceUsd} USD*.`;
+  const {
+    prospect,
+    previewUrl,
+    priceUsd = 170,
+    includePrice = false,
+    includeClosingHook,
+    closingHookText,
+  } = opts;
+
+  let hookLine: string;
+  if (includePrice) {
+    hookLine = includeClosingHook
+      ? `Si les gusta cómo quedó, podemos activarla con ${closingHookText.trim()} por una inversión única de *$${priceUsd} USD*.\n¿Qué les parece?`
+      : `Si les gusta cómo quedó, podemos activarla lista para recibir clientes por una inversión única de *$${priceUsd} USD*.\n¿Qué les parece?`;
+  } else {
+    hookLine = includeClosingHook
+      ? `Si les gusta cómo quedó, podemos activarla con ${closingHookText.trim()}. ¿Les gustaría que les pase los detalles?`
+      : `Si les gusta cómo quedó, podemos activarla lista para recibir clientes directo en su WhatsApp. ¿Les gustaría que les pase los detalles?`;
+  }
 
   return [
     `Buenas tardes, equipo de *${prospect.name}* 👋`,
@@ -302,7 +318,6 @@ export function buildProspectWhatsAppPitch(opts: {
     `👉 ${previewUrl}`,
     ``,
     hookLine,
-    `¿Qué les parece?`,
   ].join('\n');
 }
 
@@ -319,7 +334,8 @@ export function exportLeadsToCsv(
   contactedMap: Record<string, boolean>,
   includeClosingHook: boolean,
   closingHookText: string,
-  shortSlugsMap?: Record<string, string>
+  shortSlugsMap?: Record<string, string>,
+  includePrice = false
 ): string {
   const headers = [
     'Nombre',
@@ -352,6 +368,7 @@ export function exportLeadsToCsv(
       prospect: lead,
       previewUrl,
       priceUsd,
+      includePrice,
       includeClosingHook,
       closingHookText,
     });

@@ -15,6 +15,14 @@ export interface StoredPreviewRecord {
   updatedAt: string;
 }
 
+export const PREVIEW_OG_IMAGES: Record<PreviewNicheKey, string> = {
+  salud: '/og/preview-salud.jpg',
+  automotriz: '/og/preview-automotriz.jpg',
+  barberia: '/og/preview-exclusiva.jpg',
+  tecnico: '/og/preview-exclusiva.jpg',
+  gastronomia: '/og/preview-exclusiva.jpg',
+};
+
 const VALID_NICHES = new Set<PreviewNicheKey>([
   'salud',
   'automotriz',

@@ -94,6 +94,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [rawText, setRawText] = useState('');
   const [niche, setNiche] = useState<PreviewNiche>('salud');
   const [priceUsd, setPriceUsd] = useState<number>(170);
+  const [includePrice, setIncludePrice] = useState<boolean>(false);
   const [includeClosingHook, setIncludeClosingHook] = useState<boolean>(true);
   const [closingHookText, setClosingHookText] = useState<string>(
     'su dominio propio (.com / .com.ve), sus fotos reales y cualquier cambio a medida'
@@ -322,6 +323,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       prospect: lead,
       previewUrl,
       priceUsd,
+      includePrice,
       includeClosingHook,
       closingHookText,
     });
@@ -354,7 +356,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       contactedMap,
       includeClosingHook,
       closingHookText,
-      shortSlugsMap
+      shortSlugsMap,
+      includePrice
     );
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -531,8 +534,60 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 </select>
               </div>
 
-              {/* Price Input */}
-              <div className="grid gap-4 sm:grid-cols-2">
+              {/* Price & Closing Hook Toggles */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includePrice}
+                  onClick={() => setIncludePrice((prev) => !prev)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                    includePrice
+                      ? 'border-sky-500/40 bg-sky-500/12 text-sky-300'
+                      : 'border-white/15 bg-[#0E1219] text-slate-400'
+                  }`}
+                >
+                  <span>Mostrar precio en mensaje</span>
+                  <span
+                    className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                      includePrice ? 'bg-sky-500' : 'bg-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`h-4 w-4 rounded-full bg-white transition-transform ${
+                        includePrice ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includeClosingHook}
+                  onClick={() => setIncludeClosingHook((prev) => !prev)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                    includeClosingHook
+                      ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
+                      : 'border-white/15 bg-[#0E1219] text-slate-400'
+                  }`}
+                >
+                  <span>Gancho de cierre</span>
+                  <span
+                    className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                      includeClosingHook ? 'bg-emerald-500' : 'bg-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`h-4 w-4 rounded-full bg-white transition-transform ${
+                        includeClosingHook ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                </button>
+              </div>
+
+              {includePrice && (
                 <div>
                   <label
                     htmlFor="prospector-price"
@@ -549,34 +604,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     className="prospector-input mt-1.5 w-full rounded-xl px-4 py-2.5 text-sm font-bold"
                   />
                 </div>
-
-                <div className="flex items-end">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={includeClosingHook}
-                    onClick={() => setIncludeClosingHook((prev) => !prev)}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
-                      includeClosingHook
-                        ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
-                        : 'border-white/15 bg-[#0E1219] text-slate-400'
-                    }`}
-                  >
-                    <span>Gancho de cierre</span>
-                    <span
-                      className={`inline-flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${
-                        includeClosingHook ? 'bg-emerald-500' : 'bg-slate-600'
-                      }`}
-                    >
-                      <span
-                        className={`h-4 w-4 rounded-full bg-white transition-transform ${
-                          includeClosingHook ? 'translate-x-4' : 'translate-x-0'
-                        }`}
-                      />
-                    </span>
-                  </button>
-                </div>
-              </div>
+              )}
 
               {/* Editable Closing Hook */}
               {includeClosingHook && (
@@ -838,6 +866,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   prospect: lead,
                   previewUrl: previewHref,
                   priceUsd,
+                  includePrice,
                   includeClosingHook,
                   closingHookText,
                 });
@@ -1004,9 +1033,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                         >
                           <WhatsAppIcon className="h-4 w-4" />
                           <span>
-                            {isContacted
-                              ? `Reenviar WhatsApp ($${priceUsd}) ✅`
-                              : `Enviar WhatsApp ($${priceUsd})`}
+                            {includePrice
+                              ? isContacted
+                                ? `Reenviar WhatsApp ($${priceUsd}) ✅`
+                                : `Enviar WhatsApp ($${priceUsd})`
+                              : isContacted
+                                ? 'Reenviar WhatsApp ✅'
+                                : 'Enviar WhatsApp'}
                           </span>
                         </a>
                       ) : lead.phoneTel ? (
