@@ -386,6 +386,14 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
   };
 }
 
+export function computeLeadVariantIndex(seed: string): number {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return hash % 5;
+}
+
 export function buildProspectWhatsAppPitch(opts: {
   prospect: ParsedProspect;
   previewUrl: string;
@@ -393,15 +401,42 @@ export function buildProspectWhatsAppPitch(opts: {
   includePrice?: boolean;
   includeClosingHook: boolean;
   closingHookText: string;
+  variantIndex?: number;
 }): string {
   const {
     prospect,
     previewUrl,
-    priceUsd = 170,
+    priceUsd = 150,
     includePrice = false,
     includeClosingHook,
     closingHookText,
+    variantIndex = 0,
   } = opts;
+
+  const idx = Math.abs(variantIndex) % 5;
+  const greetings = [
+    `Buenas tardes, equipo de *${prospect.name}* 👋`,
+    `Saludos cordiales, equipo de *${prospect.name}* 👋`,
+    `Hola, ¿cómo están? Equipo de *${prospect.name}* 👋`,
+    `Qué tal, amigos de *${prospect.name}* 👋`,
+    `Un saludo al equipo de *${prospect.name}* 👋`,
+  ];
+
+  const reputationLines = [
+    `Vi su excelente reputación en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} opiniones), pero noté que aún no cuentan con una página web propia para captar más clientes directos desde el teléfono.`,
+    `Estaba revisando negocios destacados en Google Maps (${prospect.rating}⭐ y ${prospect.reviewsCount} reseñas) y vi que todavía no tienen una página web propia conectada directo a su WhatsApp.`,
+    `Noté que tienen muy buenas referencias en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} opiniones), pero aún les falta su propia página web para convertir esas búsquedas en clientes diarios.`,
+    `Me encontré con su ficha en Google Maps (${prospect.rating}⭐ · ${prospect.reviewsCount} reseñas) y quise hacerles una muestra visual para que aprovechen mejor todo ese tráfico hacia su WhatsApp.`,
+    `Vi las excelentes reseñas que tienen en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} comentarios) y preparé una muestra rápida de cómo se vería su propia página web profesional.`,
+  ];
+
+  const introLines = [
+    `Les diseñé sin compromiso esta vista previa funcional ya personalizada con su nombre, dirección y botón directo a su WhatsApp:`,
+    `Sin compromiso alguno, les armé esta vista previa funcional lista para móvil con su nombre, dirección y contacto directo:`,
+    `Les dejo sin compromiso esta propuesta funcional pensada para su negocio y lista para abrir en cualquier teléfono:`,
+    `Aquí pueden ver cómo quedaría su página web funcional con su nombre, ubicación y contacto directo por WhatsApp:`,
+    `Les comparto esta vista previa ya adaptada a su negocio para que la prueben desde su propio teléfono:`,
+  ];
 
   let hookLine: string;
   if (includePrice) {
@@ -409,17 +444,32 @@ export function buildProspectWhatsAppPitch(opts: {
       ? `Si les gusta cómo quedó, podemos activarla con ${closingHookText.trim()} por una inversión única de *$${priceUsd} USD*.\n¿Qué les parece?`
       : `Si les gusta cómo quedó, podemos activarla lista para recibir clientes por una inversión única de *$${priceUsd} USD*.\n¿Qué les parece?`;
   } else {
-    hookLine = includeClosingHook
-      ? `Si les gusta cómo quedó, podemos activarla con ${closingHookText.trim()}. ¿Les gustaría que les pase los detalles?`
-      : `Si les gusta cómo quedó, podemos activarla lista para recibir clientes directo en su WhatsApp. ¿Les gustaría que les pase los detalles?`;
+    const softCtas = [
+      includeClosingHook
+        ? `Si les gusta cómo quedó, podemos activarla con ${closingHookText.trim()}. ¿Les gustaría que les pase los detalles?`
+        : `Si les gusta cómo quedó, podemos activarla lista para recibir clientes directo en su WhatsApp. ¿Les gustaría que les pase los detalles?`,
+      includeClosingHook
+        ? `Si les gusta la idea, podemos activarla con ${closingHookText.trim()}. Con gusto les explico cómo funciona.`
+        : `Si les gusta la idea, con gusto les explico cómo activarla para que empiecen a recibir consultas por aquí.`,
+      includeClosingHook
+        ? `Podemos dejarla lista con ${closingHookText.trim()}. ¿Me avisan qué les pareció?`
+        : `Podemos adaptarla al 100% para su negocio. ¿Me avisan qué les pareció?`,
+      includeClosingHook
+        ? `Si desean ajustarle algo o activarla con ${closingHookText.trim()}, me escriben por aquí sin problema.`
+        : `Si quieren ajustarle cualquier detalle o ver cómo activarla, me escriben por aquí con confianza.`,
+      includeClosingHook
+        ? `¿Les interesa ver cómo quedaría ya con ${closingHookText.trim()}?`
+        : `¿Les gustaría ver cómo quedaría personalizada con sus fotos reales y su dominio propio?`,
+    ];
+    hookLine = softCtas[idx];
   }
 
   return [
-    `Buenas tardes, equipo de *${prospect.name}* 👋`,
+    greetings[idx],
     ``,
-    `Vi su excelente reputación en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} opiniones), pero noté que aún no cuentan con una página web propia para captar más clientes directos desde el teléfono.`,
+    reputationLines[idx],
     ``,
-    `Les diseñé sin compromiso esta vista previa funcional ya personalizada con su nombre, dirección y botón directo a su WhatsApp:`,
+    introLines[idx],
     `👉 ${previewUrl}`,
     ``,
     hookLine,

@@ -148,7 +148,10 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
 
   return (
     <>
-      <PreviewBanner businessName={demo.identity.brandName} />
+      <PreviewBanner
+        businessName={demo.identity.brandName}
+        sellerWhatsApp={effectiveParams.s}
+      />
       <Suspense fallback={<PreviewTemplateLoader />}>
         {renderer === 'corona' ? (
           <CoronaDentalLanding

@@ -27,14 +27,17 @@ import { WhatsAppIcon } from '../components/Icons';
 import {
   SAMPLE_GOOGLE_MAPS_DUMP,
   buildProspectWhatsAppPitch,
+  computeLeadVariantIndex,
   exportLeadsToCsv,
   parseGoogleMapsText,
   type ParsedProspect,
 } from '../utils/googleMapsParser';
 import {
+  DEFAULT_SELLER_LINES,
   NICHE_TEMPLATES,
   buildPreviewUrl,
   buildShortPreviewUrl,
+  normalizeVenezuelanPhone,
   sanitizeSlug,
   saveLocalPreviewCache,
   type PreviewNiche,
@@ -42,10 +45,54 @@ import {
 
 const STORAGE_CONTACTED_KEY = 'maom_prospector_contacted_v1';
 const STORAGE_WA_MODE_KEY = 'maom_prospector_wa_mode_v2';
+const STORAGE_ACTIVE_SELLER_KEY = 'maom_prospector_active_seller_v1';
+const STORAGE_CUSTOM_SELLER_KEY = 'maom_prospector_custom_seller_v1';
+const STORAGE_DAILY_SENDS_KEY = 'maom_prospector_daily_sends_v1';
 
 type StorageHealthStatus = 'checking' | 'ready' | 'unconfigured';
 type StorageProvider = 'redis' | 'none';
 type WhatsAppLaunchMode = 'desktop' | 'web' | 'mobile';
+type ActiveSellerId = 'linea-1' | 'linea-2' | 'custom';
+
+function getTodayDateKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function loadActiveSellerId(): ActiveSellerId {
+  if (typeof window === 'undefined') return 'linea-1';
+  try {
+    const val = window.localStorage.getItem(STORAGE_ACTIVE_SELLER_KEY);
+    if (val === 'linea-1' || val === 'linea-2' || val === 'custom') return val;
+  } catch {
+    // ignore storage errors
+  }
+  return 'linea-1';
+}
+
+function loadCustomSellerRaw(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(STORAGE_CUSTOM_SELLER_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function loadDailySendsMap(): Record<string, number> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(STORAGE_DAILY_SENDS_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
 
 function loadDefaultWaMode(): WhatsAppLaunchMode {
   if (typeof window === 'undefined') return 'desktop';
@@ -94,14 +141,16 @@ interface ProspectorToolProps {
 export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [rawText, setRawText] = useState('');
   const [niche, setNiche] = useState<PreviewNiche>('salud');
-  const [priceUsd, setPriceUsd] = useState<number>(170);
+  const [priceUsd, setPriceUsd] = useState<number>(150);
   const [includePrice, setIncludePrice] = useState<boolean>(false);
   const [includeClosingHook, setIncludeClosingHook] = useState<boolean>(true);
+  const [rotateCopy, setRotateCopy] = useState<boolean>(true);
   const [closingHookText, setClosingHookText] = useState<string>(
     'su dominio propio (.com / .com.ve), sus fotos reales y cualquier cambio a medida'
   );
   const [activeTab, setActiveTab] = useState<'whatsapp' | 'other' | 'website'>('whatsapp');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'contacted'>('all');
+  const [onlyHighRated, setOnlyHighRated] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [contactedMap, setContactedMap] = useState<Record<string, boolean>>(() =>
     loadContactedMap()
@@ -115,6 +164,86 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [showStorageGuide, setShowStorageGuide] = useState(true);
   const [waMode, setWaMode] = useState<WhatsAppLaunchMode>(() => loadDefaultWaMode());
+  const [activeSellerId, setActiveSellerId] = useState<ActiveSellerId>(() =>
+    loadActiveSellerId()
+  );
+  const [customSellerRaw, setCustomSellerRaw] = useState<string>(() => loadCustomSellerRaw());
+  const [dailySendsMap, setDailySendsMap] = useState<Record<string, number>>(() =>
+    loadDailySendsMap()
+  );
+  const [lastSendTimestamp, setLastSendTimestamp] = useState<number | null>(null);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+
+  const activeSeller = useMemo(() => {
+    if (activeSellerId === 'linea-2') return DEFAULT_SELLER_LINES[1];
+    if (activeSellerId === 'custom') {
+      const normalized = normalizeVenezuelanPhone(customSellerRaw);
+      if (normalized.whatsapp.length >= 10 && customSellerRaw.replace(/\D/g, '').length >= 7) {
+        return {
+          id: 'custom',
+          label: 'Respaldo',
+          display: normalized.display,
+          whatsapp: normalized.whatsapp,
+        };
+      }
+    }
+    return DEFAULT_SELLER_LINES[0];
+  }, [activeSellerId, customSellerRaw]);
+
+  const changeSellerLine = (nextId: ActiveSellerId) => {
+    setActiveSellerId(nextId);
+    try {
+      window.localStorage.setItem(STORAGE_ACTIVE_SELLER_KEY, nextId);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const changeCustomSellerRaw = (raw: string) => {
+    setCustomSellerRaw(raw);
+    try {
+      window.localStorage.setItem(STORAGE_CUSTOM_SELLER_KEY, raw);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const todayKey = getTodayDateKey();
+  const activeDailyKey = `${todayKey}:${activeSeller.whatsapp}`;
+  const sentTodayOnActive = dailySendsMap[activeDailyKey] ?? 0;
+
+  const recordSendForActiveLine = () => {
+    const now = Date.now();
+    setNowTick(now);
+    setLastSendTimestamp(now);
+    const nextMap = {
+      ...dailySendsMap,
+      [activeDailyKey]: (dailySendsMap[activeDailyKey] ?? 0) + 1,
+    };
+    setDailySendsMap(nextMap);
+    try {
+      window.localStorage.setItem(STORAGE_DAILY_SENDS_KEY, JSON.stringify(nextMap));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    if (!lastSendTimestamp) return;
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNowTick(current);
+      if (current - lastSendTimestamp >= 45_000) {
+        window.clearInterval(timer);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [lastSendTimestamp]);
+
+  const cooldownSecondsLeft =
+    lastSendTimestamp !== null
+      ? Math.max(0, Math.ceil((lastSendTimestamp + 45_000 - nowTick) / 1000))
+      : 0;
 
   const changeWaMode = (nextMode: WhatsAppLaunchMode) => {
     setWaMode(nextMode);
@@ -174,8 +303,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
   const getPublishKey = useCallback(
     (lead: ParsedProspect, slugOverride?: string) =>
-      `${lead.id}:${niche}:${slugOverride ?? getEffectiveSlug(lead)}`,
-    [getEffectiveSlug, niche]
+      `${lead.id}:${niche}:${slugOverride ?? getEffectiveSlug(lead)}:${activeSeller.whatsapp}`,
+    [activeSeller.whatsapp, getEffectiveSlug, niche]
   );
 
   const allLeads = useMemo(
@@ -200,6 +329,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           c: lead.reviewsCount,
           h: lead.hours,
           nicho: niche,
+          s: activeSeller.whatsapp,
         });
       }
 
@@ -223,6 +353,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               c: lead.reviewsCount,
               h: lead.hours,
               nicho: niche,
+              s: activeSeller.whatsapp,
             })),
           };
 
@@ -245,7 +376,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             for (const item of json.results) {
               if (!item.id) continue;
               const shortUrl = buildShortPreviewUrl(origin, item.slug);
-              const key = `${item.id}:${niche}:${item.slug}`;
+              const key = `${item.id}:${niche}:${item.slug}:${activeSeller.whatsapp}`;
               newlyPublished[key] = shortUrl;
             }
           }
@@ -262,7 +393,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
       return newlyPublished;
     },
-    [getEffectiveSlug, niche, origin, storageStatus]
+    [activeSeller.whatsapp, getEffectiveSlug, niche, origin, storageStatus]
   );
 
   useEffect(() => {
@@ -290,6 +421,10 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       const isDone = Boolean(contactedMap[lead.id]);
       if (statusFilter === 'pending' && isDone) return false;
       if (statusFilter === 'contacted' && !isDone) return false;
+      if (onlyHighRated) {
+        const numericRating = Number.parseFloat(lead.rating.replace(',', '.'));
+        if (!Number.isFinite(numericRating) || numericRating < 4.5) return false;
+      }
       if (!query) return true;
       return (
         lead.name.toLowerCase().includes(query) ||
@@ -297,7 +432,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
         lead.phoneDisplay.toLowerCase().includes(query)
       );
     });
-  }, [currentList, contactedMap, statusFilter, searchTerm]);
+  }, [currentList, contactedMap, statusFilter, onlyHighRated, searchTerm]);
 
   const readyPendingCount = parsed.whatsappLeads.filter((l) => !contactedMap[l.id]).length;
   const contactedTotalCount = [
@@ -319,6 +454,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       c: lead.reviewsCount,
       h: lead.hours,
       nicho: niche,
+      s: activeSeller.whatsapp,
     });
   };
 
@@ -337,6 +473,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       includePrice,
       includeClosingHook,
       closingHookText,
+      variantIndex: rotateCopy ? computeLeadVariantIndex(lead.id) : 0,
     });
     try {
       await navigator.clipboard.writeText(pitch);
@@ -545,20 +682,20 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 </select>
               </div>
 
-              {/* Price & Closing Hook Toggles */}
-              <div className="grid gap-3 sm:grid-cols-2">
+              {/* Price, Closing Hook & Variant Toggles */}
+              <div className="grid gap-2.5 sm:grid-cols-3">
                 <button
                   type="button"
                   role="switch"
                   aria-checked={includePrice}
                   onClick={() => setIncludePrice((prev) => !prev)}
-                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold transition-all ${
                     includePrice
                       ? 'border-sky-500/40 bg-sky-500/12 text-sky-300'
                       : 'border-white/15 bg-[#0E1219] text-slate-400'
                   }`}
                 >
-                  <span>Mostrar precio en mensaje</span>
+                  <span>Precio</span>
                   <span
                     className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
                       includePrice ? 'bg-sky-500' : 'bg-slate-600'
@@ -577,13 +714,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   role="switch"
                   aria-checked={includeClosingHook}
                   onClick={() => setIncludeClosingHook((prev) => !prev)}
-                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition-all ${
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold transition-all ${
                     includeClosingHook
                       ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
                       : 'border-white/15 bg-[#0E1219] text-slate-400'
                   }`}
                 >
-                  <span>Gancho de cierre</span>
+                  <span>Gancho</span>
                   <span
                     className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
                       includeClosingHook ? 'bg-emerald-500' : 'bg-slate-600'
@@ -592,6 +729,31 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     <span
                       className={`h-4 w-4 rounded-full bg-white transition-transform ${
                         includeClosingHook ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={rotateCopy}
+                  onClick={() => setRotateCopy((prev) => !prev)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold transition-all ${
+                    rotateCopy
+                      ? 'border-amber-500/40 bg-amber-500/12 text-amber-300'
+                      : 'border-white/15 bg-[#0E1219] text-slate-400'
+                  }`}
+                >
+                  <span>5 estilos</span>
+                  <span
+                    className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                      rotateCopy ? 'bg-amber-500' : 'bg-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`h-4 w-4 rounded-full bg-white transition-transform ${
+                        rotateCopy ? 'translate-x-4' : 'translate-x-0'
                       }`}
                     />
                   </span>
@@ -611,11 +773,99 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     type="number"
                     min={1}
                     value={priceUsd}
-                    onChange={(e) => setPriceUsd(Math.max(1, Number(e.target.value) || 170))}
+                    onChange={(e) => setPriceUsd(Math.max(1, Number(e.target.value) || 150))}
                     className="prospector-input mt-1.5 w-full rounded-xl px-4 py-2.5 text-sm font-bold"
                   />
                 </div>
               )}
+
+              {/* Multi-line Sales Selector + Safe Daily Pacing */}
+              <div className="rounded-2xl border border-white/10 bg-[#0E1219] p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold tracking-wide text-slate-300 uppercase">
+                    Tu línea activa de ventas
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                      sentTodayOnActive >= 25
+                        ? 'bg-red-500/20 text-red-300'
+                        : sentTodayOnActive >= 15
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'bg-emerald-500/15 text-emerald-300'
+                    }`}
+                  >
+                    Hoy {activeSeller.display}: {sentTodayOnActive} / 15 seguros
+                  </span>
+                </div>
+
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => changeSellerLine('linea-1')}
+                    className={`cursor-pointer rounded-xl border px-2 py-2 text-[11px] font-extrabold transition-all ${
+                      activeSellerId === 'linea-1'
+                        ? 'border-sky-400/60 bg-sky-500/15 text-sky-300'
+                        : 'border-white/10 bg-[#141820] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    0416-0695955
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => changeSellerLine('linea-2')}
+                    className={`cursor-pointer rounded-xl border px-2 py-2 text-[11px] font-extrabold transition-all ${
+                      activeSellerId === 'linea-2'
+                        ? 'border-sky-400/60 bg-sky-500/15 text-sky-300'
+                        : 'border-white/10 bg-[#141820] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    0414-5176772
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => changeSellerLine('custom')}
+                    className={`cursor-pointer rounded-xl border px-2 py-2 text-[11px] font-extrabold transition-all ${
+                      activeSellerId === 'custom'
+                        ? 'border-sky-400/60 bg-sky-500/15 text-sky-300'
+                        : 'border-white/10 bg-[#141820] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Otra línea
+                  </button>
+                </div>
+
+                {activeSellerId === 'custom' && (
+                  <input
+                    type="tel"
+                    aria-label="Número WhatsApp de respaldo"
+                    value={customSellerRaw}
+                    onChange={(e) => changeCustomSellerRaw(e.target.value)}
+                    placeholder="Ej: 0412-1234567"
+                    className="prospector-input mt-2 w-full rounded-xl px-3 py-2 text-xs font-bold"
+                  />
+                )}
+
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                  <span>
+                    Actualiza el botón <strong className="text-slate-200">Activar web</strong> de tus demos.
+                  </span>
+                  {cooldownSecondsLeft > 0 ? (
+                    <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-300">
+                      Pausa recomendada: {cooldownSecondsLeft}s
+                    </span>
+                  ) : sentTodayOnActive >= 15 ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        changeSellerLine(activeSellerId === 'linea-1' ? 'linea-2' : 'linea-1')
+                      }
+                      className="cursor-pointer font-bold text-sky-300 underline hover:text-sky-200"
+                    >
+                      Cambiar a {activeSellerId === 'linea-1' ? '0414-5176772' : '0416-0695955'}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
 
               {/* Editable Closing Hook */}
               {includeClosingHook && (
@@ -687,7 +937,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     </>
                   ) : (
                     <>
-                      Abre directo el chat en la app móvil de WhatsApp (<strong className="text-slate-200">0416-0695955</strong>) con el mensaje ya escrito; solo presiona Enviar.
+                      Abre directo el chat en la app móvil de WhatsApp (<strong className="text-slate-200">{activeSeller.display}</strong>) con el mensaje ya escrito; solo presiona Enviar.
                     </>
                   )}
                 </p>
@@ -861,6 +1111,19 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
             <button
               type="button"
+              onClick={() => setOnlyHighRated((prev) => !prev)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
+                onlyHighRated
+                  ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
+                  : 'border-white/10 bg-[#0E1219] text-slate-300 hover:border-white/25 hover:text-white'
+              }`}
+            >
+              <Star className={`h-3.5 w-3.5 ${onlyHighRated ? 'fill-amber-400 text-amber-400' : 'text-amber-400'}`} />
+              <span>Solo 4.5★+</span>
+            </button>
+
+            <button
+              type="button"
               disabled={allLeads.length === 0}
               onClick={handleExportCsv}
               className={`inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#1C222D] px-3.5 py-2 text-xs font-bold text-white transition-colors ${
@@ -949,6 +1212,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   includePrice,
                   includeClosingHook,
                   closingHookText,
+                  variantIndex: rotateCopy ? computeLeadVariantIndex(lead.id) : 0,
                 });
                 const waHref = buildWhatsAppDirectHref(lead.whatsappNumber, pitchText, waMode);
                 const igSearchHref = `https://www.google.com/search?q=${encodeURIComponent(
@@ -1107,6 +1371,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           rel={waMode === 'desktop' ? undefined : 'noopener noreferrer'}
                           onClick={() => {
                             markContacted(lead.id, true);
+                            recordSendForActiveLine();
                             if (storageStatus === 'ready' && !isShortPublished) {
                               void publishLeadsBatch([lead]);
                             }

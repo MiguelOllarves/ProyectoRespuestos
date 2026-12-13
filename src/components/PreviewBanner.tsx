@@ -1,14 +1,17 @@
 import { Sparkles } from 'lucide-react';
+import { normalizeVenezuelanPhone } from '../utils/previewBuilder';
 import { WhatsAppIcon } from './Icons';
 
-const SELLER_WHATSAPP = '584160695955';
+const DEFAULT_SELLER_WHATSAPP = '584160695955';
 
 interface PreviewBannerProps {
   businessName: string;
+  sellerWhatsApp?: string;
 }
 
-export function PreviewBanner({ businessName }: PreviewBannerProps) {
-  const activateHref = `https://api.whatsapp.com/send?phone=${SELLER_WHATSAPP}&text=${encodeURIComponent(
+export function PreviewBanner({ businessName, sellerWhatsApp }: PreviewBannerProps) {
+  const seller = normalizeVenezuelanPhone(sellerWhatsApp || DEFAULT_SELLER_WHATSAPP);
+  const activateHref = `https://api.whatsapp.com/send?phone=${seller.whatsapp}&text=${encodeURIComponent(
     `Hola Maom IA 👋 Vi la propuesta web de ${businessName} y quiero activarla.`
   )}`;
 
@@ -37,7 +40,7 @@ export function PreviewBanner({ businessName }: PreviewBannerProps) {
           className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1 text-[11px] font-extrabold text-white shadow-sm transition-colors hover:bg-[#1ebe5b]"
         >
           <WhatsAppIcon className="h-3 w-3 shrink-0" />
-          <span>Activar esta web (0416-0695955)</span>
+          <span>Activar esta web ({seller.display})</span>
         </a>
       </div>
     </div>

@@ -8,6 +8,18 @@ import type { DemoConfig, DemoTestimonial } from '../types/demo.ts';
 export type PreviewNiche = 'salud' | 'automotriz' | 'barberia' | 'tecnico' | 'gastronomia';
 export type PreviewRenderer = 'corona' | 'shai' | 'default';
 
+export interface SellerLineConfig {
+  id: string;
+  label: string;
+  display: string;
+  whatsapp: string;
+}
+
+export const DEFAULT_SELLER_LINES: readonly SellerLineConfig[] = [
+  { id: 'linea-1', label: 'Línea 1', display: '0416-0695955', whatsapp: '584160695955' },
+  { id: 'linea-2', label: 'Línea 2', display: '0414-5176772', whatsapp: '584145176772' },
+];
+
 export interface PreviewQueryParams {
   n: string;
   t: string;
@@ -16,6 +28,7 @@ export interface PreviewQueryParams {
   c: string;
   h: string;
   nicho: PreviewNiche;
+  s?: string;
 }
 
 export interface PreviewRecord extends PreviewQueryParams {
@@ -223,6 +236,7 @@ export function normalizePreviewRecord(
 ): PreviewQueryParams {
   const nicho = normalizeNicheParam(input.nicho ?? null);
   const meta = NICHE_TEMPLATES[nicho];
+  const cleanSeller = (input.s ?? '').replace(/\D/g, '').slice(0, 20);
 
   return {
     n: (input.n ?? '').trim() || meta.defaultBusinessName,
@@ -232,6 +246,7 @@ export function normalizePreviewRecord(
     c: (input.c ?? '').trim() || '45',
     h: (input.h ?? '').trim() || meta.defaultHours,
     nicho,
+    ...(cleanSeller.length >= 10 ? { s: cleanSeller } : {}),
   };
 }
 
@@ -245,6 +260,7 @@ export function parsePreviewSearchParams(search: string): PreviewQueryParams {
     c: params.get('c') ?? undefined,
     h: params.get('h') ?? undefined,
     nicho: params.get('nicho'),
+    s: params.get('s') ?? undefined,
   });
 }
 
@@ -525,6 +541,10 @@ export function buildPreviewUrl(origin: string, params: PreviewQueryParams): str
     h: params.h,
     nicho: params.nicho,
   });
+  const cleanSeller = (params.s ?? '').replace(/\D/g, '');
+  if (cleanSeller.length >= 10) {
+    qs.set('s', cleanSeller);
+  }
   return `${origin.replace(/\/+$/, '')}/preview?${qs.toString()}`;
 }
 

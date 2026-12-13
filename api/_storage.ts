@@ -12,6 +12,7 @@ export interface StoredPreviewRecord {
   c: string;
   h: string;
   nicho: PreviewNicheKey;
+  s?: string;
   updatedAt: string;
 }
 
@@ -145,6 +146,8 @@ export function sanitizePreviewPayload(
   const slug = sanitizePreviewSlug(rawSlug) || smartSlugifyBusinessName(n);
   if (!slug) return null;
 
+  const rawSeller = asTrimmedString(input.s, 20).replace(/\D/g, '');
+
   return {
     slug,
     n,
@@ -154,6 +157,7 @@ export function sanitizePreviewPayload(
     c: asTrimmedString(input.c, 12) || '45',
     h: asTrimmedString(input.h, 100) || 'Lun a Sáb · Horario comercial',
     nicho: normalizeNicheKey(input.nicho),
+    ...(rawSeller.length >= 10 ? { s: rawSeller } : {}),
     updatedAt: new Date().toISOString(),
   };
 }
