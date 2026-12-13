@@ -2,15 +2,31 @@ import { useEffect, useState } from 'react';
 import { AgencyCatalog } from './components/AgencyCatalog';
 import { CoronaDentalLanding } from './components/CoronaDentalLanding';
 import { LandingPage } from './components/LandingPage';
+import { PreviewBanner } from './components/PreviewBanner';
 import { SuperShaiLanding } from './components/SuperShaiLanding';
 import { DEMOS, getDemoBySlug } from './data/demos';
+import { ProspectorTool } from './pages/ProspectorTool';
+import {
+  buildDynamicDemoConfig,
+  parsePreviewSearchParams,
+} from './utils/previewBuilder';
 
 type RouteState =
   | { view: 'catalog' }
+  | { view: 'prospector' }
+  | { view: 'preview'; search: string }
   | { view: 'demo'; slug: string };
 
 function resolveRoute(pathname: string, search: string): RouteState {
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
+
+  if (cleanPath === '/prospector') {
+    return { view: 'prospector' };
+  }
+
+  if (cleanPath === '/preview' || cleanPath === '/demo-express') {
+    return { view: 'preview', search };
+  }
 
   if (cleanPath === '/' || cleanPath === '/catalogo' || cleanPath === '/demos') {
     const params = new URLSearchParams(search);
@@ -52,6 +68,39 @@ export function App() {
 
   if (route.view === 'catalog') {
     return <AgencyCatalog onNavigate={navigate} />;
+  }
+
+  if (route.view === 'prospector') {
+    return <ProspectorTool onNavigate={navigate} />;
+  }
+
+  if (route.view === 'preview') {
+    const parsedParams = parsePreviewSearchParams(route.search);
+    const { demo, renderer, reviewCount } = buildDynamicDemoConfig(parsedParams);
+    const previewKey = `preview-${demo.identity.brandName}-${demo.identity.whatsappNumber}-${renderer}`;
+
+    return (
+      <>
+        <PreviewBanner businessName={demo.identity.brandName} />
+        {renderer === 'corona' ? (
+          <CoronaDentalLanding
+            key={previewKey}
+            demo={demo}
+            isPreview
+            reviewCountLabel={reviewCount}
+          />
+        ) : renderer === 'shai' ? (
+          <SuperShaiLanding
+            key={previewKey}
+            demo={demo}
+            isPreview
+            reviewCountLabel={reviewCount}
+          />
+        ) : (
+          <LandingPage key={previewKey} demo={demo} />
+        )}
+      </>
+    );
   }
 
   const activeDemo = getDemoBySlug(route.slug) ?? DEMOS[0];

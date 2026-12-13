@@ -62,4 +62,22 @@
     box-shadow: 0 0 0 4px rgb(14 165 233 / 0.16);
     outline: none;
   }
+
+  .prospector-input {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background-color: #0e1219;
+    color: #f8fafc;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .prospector-input::placeholder {
+    color: #64748b;
+  }
+
+  .prospector-input:focus {
+    border-color: #eb0a1e;
+    background-color: #131822;
+    box-shadow: 0 0 0 4px rgb(235 10 30 / 0.16);
+    outline: none;
+  }
 }

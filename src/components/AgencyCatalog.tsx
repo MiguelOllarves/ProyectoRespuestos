@@ -6,6 +6,7 @@ import {
   Layers,
   MapPin,
   MessageSquareText,
+  Radar,
   Sparkles,
   Star,
 } from 'lucide-react';
@@ -77,9 +78,19 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
             </div>
           </div>
 
-          <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-bold text-emerald-400 sm:inline-flex">
-            {DEMOS.length} Plantillas Activas · WhatsApp OG Propio
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-bold text-emerald-400 md:inline-flex">
+              {DEMOS.length} Plantillas Activas · WhatsApp OG Propio
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('/prospector')}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#EB0A1E] px-3.5 py-2 text-xs font-extrabold text-white shadow-lg shadow-[#EB0A1E]/25 transition hover:bg-[#c80818] sm:px-4 sm:text-sm"
+            >
+              <Radar className="h-4 w-4" />
+              <span>Prospector Masivo</span>
+            </button>
+          </div>
         </div>
       </header>
 

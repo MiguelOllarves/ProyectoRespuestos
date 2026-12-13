@@ -23,6 +23,7 @@ function renderCustomMetaHtml(
     ogDescription: string;
     ogImage: string;
     themeColor: string;
+    robots?: string;
     jsonLd: Record<string, unknown>;
   }
 ): string {
@@ -33,7 +34,7 @@ function renderCustomMetaHtml(
   const seoBlock = `<title>${escapeAttr(meta.title)}</title>
     <meta name="description" content="${escapeAttr(meta.description)}" />
     <meta name="keywords" content="${escapeAttr(meta.keywords)}" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content="${escapeAttr(meta.robots ?? 'index, follow, max-image-preview:large')}" />
     <meta name="author" content="${escapeAttr(meta.siteName)}" />
     <link rel="canonical" href="${escapeAttr(meta.url)}" />
     <meta name="theme-color" content="${escapeAttr(meta.themeColor)}" />
@@ -147,6 +148,55 @@ function multiDemoStaticPagesPlugin(): Plugin {
         },
       });
       fs.writeFileSync(path.join(distDir, 'catalogo.html'), catalogHtml, 'utf-8');
+
+      // Generate static HTML for /preview & /demo-express (WhatsApp OG tags for dynamic previews)
+      const previewHtml = renderCustomMetaHtml(baseHtml, {
+        url: `${SITE_ORIGIN}/preview`,
+        title: 'Vista Previa Exclusiva — Propuesta Web Personalizada | Maom IA',
+        description:
+          'Propuesta web de alta conversión diseñada a medida para tu negocio: botón directo a WhatsApp, reseñas verificadas de Google, catálogo de servicios y ubicación.',
+        keywords:
+          'propuesta web, vista previa exclusiva, landing page alta conversion, maom ia, pagina web whatsapp',
+        siteName: 'Maom IA · Demos Para Ti',
+        ogTitle: 'Vista Previa Exclusiva — Propuesta Web Personalizada | Maom IA',
+        ogDescription:
+          'Propuesta web funcional lista para recibir clientes y citas directo en tu WhatsApp.',
+        ogImage: '/og/catalogo.jpg',
+        themeColor: '#0B0D11',
+        robots: 'noindex, nofollow',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: 'Vista Previa Exclusiva — Maom IA',
+          url: `${SITE_ORIGIN}/preview`,
+          image: `${SITE_ORIGIN}/og/catalogo.jpg`,
+        },
+      });
+      fs.writeFileSync(path.join(distDir, 'preview.html'), previewHtml, 'utf-8');
+      fs.writeFileSync(path.join(distDir, 'demo-express.html'), previewHtml, 'utf-8');
+
+      // Generate static HTML for /prospector (internal mass outreach dashboard, noindex)
+      const prospectorHtml = renderCustomMetaHtml(baseHtml, {
+        url: `${SITE_ORIGIN}/prospector`,
+        title: 'Prospector Masivo Google Maps | Maom IA',
+        description:
+          'Herramienta interna de prospección masiva para generar vistas previas personalizadas y contactar negocios locales por WhatsApp en 1 clic.',
+        keywords: 'prospector google maps, maom ia, demos para ti',
+        siteName: 'Maom IA · Prospector',
+        ogTitle: 'Prospector Masivo Google Maps | Maom IA',
+        ogDescription:
+          'Motor de limpieza de Google Maps y generación instantánea de demos personalizadas.',
+        ogImage: '/og/catalogo.jpg',
+        themeColor: '#0B0D11',
+        robots: 'noindex, nofollow',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'WebApplication',
+          name: 'Prospector Masivo Google Maps — Maom IA',
+          url: `${SITE_ORIGIN}/prospector`,
+        },
+      });
+      fs.writeFileSync(path.join(distDir, 'prospector.html'), prospectorHtml, 'utf-8');
 
       // Generate updated sitemap.xml with all demos
       const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls

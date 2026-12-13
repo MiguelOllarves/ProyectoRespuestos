@@ -235,9 +235,15 @@ function CoronaSkyMark({ className = 'h-10 w-10' }: { className?: string }) {
 
 interface CoronaDentalLandingProps {
   demo: DemoConfig;
+  isPreview?: boolean;
+  reviewCountLabel?: string;
 }
 
-export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
+export function CoronaDentalLanding({
+  demo,
+  isPreview = false,
+  reviewCountLabel,
+}: CoronaDentalLandingProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [detailService, setDetailService] = useState<ServiceCardData | null>(null);
@@ -286,7 +292,7 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
     }
 
     const lines = [
-      `Hola *Corona Clínica Odontológica* 🦷✨`,
+      `Hola *${demo.identity.brandName}* 🦷✨`,
       `Solicito agendar una cita de valoración desde su página web:`,
       ``,
       `👤 *Paciente:* ${firstName.trim()} ${lastName.trim()}`,
@@ -300,7 +306,7 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
       }`,
       `📝 *Mensaje:* ${notes.trim() || 'Sin mensaje adicional'}`,
       ``,
-      `📍 Sede: Av. Principal de Fuerte Tiuna, Torre A11, Local L2.`,
+      `📍 Sede: ${demo.identity.postalAddress}.`,
     ];
 
     const message = lines.join('\n');
@@ -327,6 +333,71 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
     demo.identity.whatsappNumber,
     demo.nav.quickWhatsAppMessage
   );
+
+  const heroImageSrc = isPreview
+    ? '/images/corona-odontologia/atencion.jpg'
+    : '/images/corona-odontologia/equipo.jpg';
+
+  const serviceCards = isPreview
+    ? SERVICES_LIST.map((srv) =>
+        srv.id === 'odontopediatria'
+          ? { ...srv, image: '/images/corona-odontologia/atencion.jpg' }
+          : srv
+      )
+    : SERVICES_LIST;
+
+  const teamCards = isPreview
+    ? TEAM_HIGHLIGHTS.map((card, idx) =>
+        idx === 0
+          ? {
+              ...card,
+              title: `Especialistas en ${demo.identity.shortAddress}`,
+              image: '/images/corona-odontologia/atencion.jpg',
+              alt: `Atención especializada en ${demo.identity.brandName}`,
+            }
+          : idx === 3
+            ? { ...card, subtitle: `${demo.identity.shortAddress} · ${demo.identity.hoursBadge}` }
+            : card
+      )
+    : TEAM_HIGHLIGHTS;
+
+  const dentalTips = isPreview
+    ? DENTAL_TIPS.map((tip) =>
+        tip.id === 'sin-miedo'
+          ? {
+              ...tip,
+              detail: `Avisar desde que agendas que sientes nervios hace toda la diferencia: en ${demo.identity.brandName} explicamos cada paso antes de empezar, aplicamos anestesia gentil y avanzamos a tu propio ritmo.`,
+              image: '/images/corona-odontologia/cirugia.jpg',
+              alt: `Equipo cálido de ${demo.identity.brandName}`,
+            }
+          : tip
+      )
+    : DENTAL_TIPS;
+
+  const faqsList = isPreview
+    ? [
+        {
+          q: '¿Cómo puedo agendar mi cita de valoración?',
+          a: `Puedes completar el formulario de abajo en 1 minuto o escribirnos directo al WhatsApp ${demo.identity.phoneDisplay}. Te confirmamos disponibilidad el mismo día.`,
+        },
+        FAQS[1],
+        FAQS[2],
+        {
+          q: '¿Dónde están ubicados y cuál es su horario de atención?',
+          a: `Estamos ubicados en ${demo.identity.address}. Horario: ${demo.identity.hoursDetail}.`,
+        },
+        {
+          q: '¿Atienden emergencias dentales el mismo día?',
+          a: `Sí. Si presentas dolor agudo, inflamación o una pieza fracturada, escríbenos directo al WhatsApp ${demo.identity.phoneDisplay} para darte prioridad.`,
+        },
+      ]
+    : FAQS;
+
+  const callHref = isPreview ? `tel:${demo.identity.phoneTel}` : 'tel:+582126830229';
+  const callDisplay = isPreview ? demo.identity.phoneDisplay : '0212-6830229';
+  const ratingBadgeText = reviewCountLabel
+    ? `${demo.identity.googleRating}★ EN GOOGLE (${reviewCountLabel}) · ${demo.identity.shortAddress.toUpperCase()}`
+    : `${demo.identity.googleRating}★ EN GOOGLE · FUERTE TIUNA, CARACAS`;
 
   const navLinks = [
     { label: 'Inicio', href: '#inicio' },
@@ -357,16 +428,22 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
             <CoronaSkyMark className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105" />
             <div className="min-w-0 leading-tight">
               <span className="block truncate whitespace-nowrap text-base font-extrabold tracking-tight text-[#0F2942]">
-                Corona{' '}
-                <span
-                  style={{ fontFamily: 'var(--font-editorial)' }}
-                  className="font-bold text-[#0284C7]"
-                >
-                  Clínica
-                </span>
+                {isPreview ? (
+                  demo.identity.brandName
+                ) : (
+                  <>
+                    Corona{' '}
+                    <span
+                      style={{ fontFamily: 'var(--font-editorial)' }}
+                      className="font-bold text-[#0284C7]"
+                    >
+                      Clínica
+                    </span>
+                  </>
+                )}
               </span>
               <span className="block truncate text-[11px] font-semibold text-[#64748B]">
-                Odontológica · Fuerte Tiuna
+                {isPreview ? demo.identity.shortAddress : 'Odontológica · Fuerte Tiuna'}
               </span>
             </div>
           </a>
@@ -480,7 +557,7 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
               <div className="lg:col-span-6">
                 <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-[#E0F2FE] px-4 py-1.5 text-xs font-extrabold tracking-wide text-[#0369A1]">
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                  <span>5.0★ EN GOOGLE · FUERTE TIUNA, CARACAS</span>
+                  <span>{ratingBadgeText}</span>
                 </div>
 
                 <h1 className="mt-5 text-4xl leading-[1.08] font-extrabold tracking-tight text-[#0F2942] sm:text-5xl lg:text-[3.4rem]">
@@ -490,9 +567,9 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
 
                 <p className="mt-5 max-w-xl text-base leading-relaxed text-[#4B637A] sm:text-lg">
                   Atención odontológica honesta, cercana y sin miedo. En{' '}
-                  <strong className="font-bold text-[#0F2942]">Corona Clínica Odontológica</strong>{' '}
-                  te explicamos tu diagnóstico con total claridad y reunimos 7 especialidades en
-                  Torre A11, Local L2.
+                  <strong className="font-bold text-[#0F2942]">{demo.identity.brandName}</strong> te
+                  explicamos tu diagnóstico con total claridad y reunimos 7 especialidades en{' '}
+                  {demo.identity.shortAddress}.
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -508,11 +585,11 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                   </button>
 
                   <a
-                    href="tel:+584264042305"
+                    href={`tel:${demo.identity.phoneTel}`}
                     className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-6 py-3.5 text-sm font-bold text-[#0284C7] shadow-sm transition-all hover:border-[#0EA5E9] hover:bg-[#F2F9FF]"
                   >
                     <Phone className="h-4 w-4" />
-                    <span>Emergencias: 0426-4042305</span>
+                    <span>Emergencias: {demo.identity.phoneDisplay}</span>
                   </a>
                 </div>
 
@@ -529,8 +606,10 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                     ))}
                   </div>
                   <p className="text-xs leading-snug text-[#4B637A] sm:text-sm">
-                    <strong className="font-bold text-[#0284C7]">5.0★ en Google Maps</strong> ·
-                    Pacientes que perdieron el pánico al odontólogo con trato amoroso.
+                    <strong className="font-bold text-[#0284C7]">
+                      {demo.identity.googleRating}★ en Google Maps
+                    </strong>{' '}
+                    · Pacientes que perdieron el pánico al odontólogo con trato amoroso.
                   </p>
                 </div>
               </div>
@@ -543,22 +622,22 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
 
                   <div className="relative overflow-hidden rounded-4xl border-4 border-white bg-white shadow-2xl shadow-sky-900/12">
                     <img
-                      src="/images/corona-odontologia/equipo.jpg"
-                      alt="Equipo de doctores de Corona Clínica Odontológica en Fuerte Tiuna, Caracas"
+                      src={heroImageSrc}
+                      alt={`Equipo de doctores de ${demo.identity.brandName}`}
                       className="aspect-square w-full object-cover object-top"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2 bg-linear-to-r from-[#F2F9FF] to-white px-5 py-4">
                       <div>
                         <p className="text-sm font-extrabold text-[#0F2942]">
-                          “¡Expertos en Sonrisas Perfectas!”
+                          {isPreview ? demo.identity.brandName : '“¡Expertos en Sonrisas Perfectas!”'}
                         </p>
                         <p className="text-xs font-semibold text-[#0284C7]">
-                          Lun a Sáb · 8:00 a.m. a 6:00 p.m.
+                          {demo.identity.hoursBadge}
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#E0F2FE] px-3 py-1 text-xs font-extrabold text-[#0369A1]">
                         <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                        <span>5.0 Google</span>
+                        <span>{demo.identity.googleRating} Google</span>
                       </span>
                     </div>
                   </div>
@@ -579,14 +658,14 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                 Todo para Tu Sonrisa
               </h2>
               <p className="mt-3 text-base text-[#4B637A]">
-                Tratamientos modernos y completos con las 7 especialidades de nuestra clínica en
-                Fuerte Tiuna.
+                Tratamientos modernos y completos con las 7 especialidades de nuestra clínica en{' '}
+                {demo.identity.shortAddress}.
               </p>
             </div>
 
             {/* Clean White Cards Grid */}
             <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {SERVICES_LIST.map((srv) => (
+              {serviceCards.map((srv) => (
                 <article
                   key={srv.id}
                   className={`flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-lg shadow-sky-900/5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-sky-900/10 ${
@@ -723,12 +802,12 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
               </h2>
               <p className="mt-3 text-base text-[#4B637A]">
                 Un equipo cercano, amable y dedicado a brindarte atención moderna para perder el
-                miedo al odontólogo en Fuerte Tiuna.
+                miedo al odontólogo en {demo.identity.shortAddress}.
               </p>
             </div>
 
             <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {TEAM_HIGHLIGHTS.map((card) => (
+              {teamCards.map((card) => (
                 <article
                   key={card.title}
                   className={`overflow-hidden rounded-3xl border bg-white p-3 shadow-lg shadow-sky-900/5 transition-all hover:-translate-y-1 ${
@@ -769,12 +848,14 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                 Lo Que Dicen Nuestros Pacientes
               </h2>
               <p className="mt-3 text-base text-[#4B637A]">
-                Opiniones reales de pacientes atendidos en nuestra sede de Fuerte Tiuna, Torre A11.
+                Opiniones reales de pacientes atendidos en nuestra sede de {demo.identity.shortAddress}.
               </p>
 
-              {/* Floating White Google 5.0 Card */}
+              {/* Floating White Google Rating Card */}
               <div className="mt-7 inline-flex items-center gap-4 rounded-2xl border border-sky-100 bg-white px-6 py-3.5 shadow-md shadow-sky-900/5">
-                <span className="text-3xl font-extrabold text-[#0F2942]">5.0</span>
+                <span className="text-3xl font-extrabold text-[#0F2942]">
+                  {demo.identity.googleRating}
+                </span>
                 <div className="text-left">
                   <div className="flex items-center gap-0.5">
                     {Array.from({ length: 5 }).map((_, i) => (
@@ -783,7 +864,10 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-[#4B637A]">
                     <GoogleGIcon className="h-3.5 w-3.5" />
-                    <span>Google Maps · 5.0 estrellas</span>
+                    <span>
+                      Google Maps · {demo.identity.googleRating} estrellas
+                      {reviewCountLabel ? ` (${reviewCountLabel})` : ''}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -876,7 +960,7 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
             </div>
 
             <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {DENTAL_TIPS.map((tip) => {
+              {dentalTips.map((tip) => {
                 const isOpen = expandedTipId === tip.id;
                 return (
                   <article
@@ -949,12 +1033,12 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                 ¿Tienes Preguntas? Tenemos Respuestas.
               </h2>
               <p className="mt-3 text-base text-[#4B637A]">
-                Todo lo que necesitas saber antes de tu visita a Corona Clínica Odontológica.
+                Todo lo que necesitas saber antes de tu visita a {demo.identity.brandName}.
               </p>
             </div>
 
             <div className="mt-10 space-y-3.5">
-              {FAQS.map((faq, idx) => {
+              {faqsList.map((faq, idx) => {
                 const isOpen = openFaqIndex === idx;
                 return (
                   <div
@@ -998,13 +1082,13 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                 </span>
 
                 <h2 className="mt-4 text-3xl leading-tight font-extrabold tracking-tight text-[#0F2942] sm:text-4xl">
-                  Agenda tu Valoración en Corona Clínica
+                  Agenda tu Valoración en {isPreview ? demo.identity.brandName : 'Corona Clínica'}
                 </h2>
 
                 <p className="mt-3 text-base leading-relaxed text-[#4B637A]">
                   Da el primer paso hacia una sonrisa sana y tranquila. Déjanos tus datos y te
                   confirmaremos horario directo en nuestra sede de{' '}
-                  <strong className="text-[#0F2942]">Fuerte Tiuna, Torre A11, Local L2</strong>.
+                  <strong className="text-[#0F2942]">{demo.identity.postalAddress}</strong>.
                 </p>
 
                 <ul className="mt-7 space-y-5">
@@ -1019,7 +1103,7 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                     },
                     {
                       title: '7 Especialidades + Emergencias',
-                      desc: 'Lun a Sáb de 8:00 am a 6:00 pm · WhatsApp 0426-4042305 · Fijo 0212-6830229.',
+                      desc: `${demo.identity.hoursDetail} · WhatsApp ${demo.identity.phoneDisplay}${isPreview ? '' : ' · Fijo 0212-6830229'}.`,
                     },
                   ].map((item) => (
                     <li key={item.title} className="flex items-start gap-3.5">
@@ -1037,41 +1121,45 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                 {/* Light Contact & Social Pills */}
                 <div className="mt-8 rounded-3xl border border-sky-100 bg-[#F2F9FF] p-5">
                   <p className="text-xs font-extrabold tracking-wider text-[#0369A1] uppercase">
-                    Canales Directos y Redes
+                    {isPreview ? 'Canal Directo de Citas' : 'Canales Directos y Redes'}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <a
-                      href="tel:+584264042305"
+                      href={`tel:${demo.identity.phoneTel}`}
                       className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#0F2942] shadow-xs hover:text-[#0284C7]"
                     >
                       <Phone className="h-3.5 w-3.5 text-[#0EA5E9]" />
-                      <span>0426-4042305</span>
+                      <span>{demo.identity.phoneDisplay}</span>
                     </a>
-                    <a
-                      href="tel:+582126830229"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#0F2942] shadow-xs hover:text-[#0284C7]"
-                    >
-                      <Phone className="h-3.5 w-3.5 text-[#0EA5E9]" />
-                      <span>0212-6830229</span>
-                    </a>
-                    <a
-                      href="https://www.instagram.com/clinica_corona/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#0F2942] shadow-xs hover:text-[#0284C7]"
-                    >
-                      <InstagramIcon className="h-3.5 w-3.5 text-[#0EA5E9]" />
-                      <span>@clinica_corona</span>
-                    </a>
-                    <a
-                      href="https://www.facebook.com/p/Corona-Clinica-Odontol%C3%B3gica-100041266706221/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#0F2942] shadow-xs hover:text-[#0284C7]"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5 text-[#0EA5E9]" />
-                      <span>Facebook</span>
-                    </a>
+                    {!isPreview && (
+                      <>
+                        <a
+                          href="tel:+582126830229"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#0F2942] shadow-xs hover:text-[#0284C7]"
+                        >
+                          <Phone className="h-3.5 w-3.5 text-[#0EA5E9]" />
+                          <span>0212-6830229</span>
+                        </a>
+                        <a
+                          href="https://www.instagram.com/clinica_corona/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#0F2942] shadow-xs hover:text-[#0284C7]"
+                        >
+                          <InstagramIcon className="h-3.5 w-3.5 text-[#0EA5E9]" />
+                          <span>@clinica_corona</span>
+                        </a>
+                        <a
+                          href="https://www.facebook.com/p/Corona-Clinica-Odontol%C3%B3gica-100041266706221/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#0F2942] shadow-xs hover:text-[#0284C7]"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 text-[#0EA5E9]" />
+                          <span>Facebook</span>
+                        </a>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1280,7 +1368,7 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                           <div className="flex-1">
                             <p className="text-sm font-extrabold">
-                              ¡Solicitud lista para enviar a Corona Clínica Odontológica!
+                              ¡Solicitud lista para enviar a {demo.identity.brandName}!
                             </p>
                             <div className="mt-3 flex flex-wrap gap-2">
                               <a
@@ -1316,14 +1404,15 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                 <div className="space-y-3 lg:col-span-4">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-[#0284C7] shadow-xs">
                     <MapPin className="h-3.5 w-3.5" />
-                    <span>Sede Fuerte Tiuna, Caracas</span>
+                    <span>{demo.identity.shortAddress}</span>
                   </span>
                   <h3 className="text-xl font-extrabold text-[#0F2942]">
-                    Av. Principal de Fuerte Tiuna, Torre A11, Local L2
+                    {demo.identity.postalAddress}
                   </h3>
                   <p className="text-xs leading-relaxed text-[#4B637A]">
                     <Clock className="mr-1 inline h-3.5 w-3.5 text-[#0EA5E9]" />
-                    Lunes a Sábado de 8:00 a.m. a 6:00 p.m. · Teléfonos: 0426-4042305 / 0212-6830229
+                    {demo.identity.hoursDetail} · Teléfono: {demo.identity.phoneDisplay}
+                    {isPreview ? '' : ' / 0212-6830229'}
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <a
@@ -1348,7 +1437,7 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
                 </div>
                 <div className="overflow-hidden rounded-2xl border border-sky-100 bg-white lg:col-span-8">
                   <iframe
-                    title="Mapa de Corona Clínica Odontológica en Fuerte Tiuna, Caracas"
+                    title={`Mapa de ${demo.identity.brandName}`}
                     src={demo.identity.mapEmbedUrl}
                     className="h-64 w-full border-0 sm:h-72"
                     loading="lazy"
@@ -1368,10 +1457,15 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
           <div className="flex items-center gap-2.5">
             <CoronaSkyMark className="h-8 w-8" />
             <span className="font-bold text-[#0F2942]">
-              © {CURRENT_YEAR} Corona Clínica Odontológica — “¡Expertos en Sonrisas Perfectas!”
+              © {CURRENT_YEAR} {demo.identity.brandName}
+              {isPreview ? '' : ' — “¡Expertos en Sonrisas Perfectas!”'}
             </span>
           </div>
-          <p>Av. Principal de Fuerte Tiuna, Torre A11, Local L2 · @clinica_corona</p>
+          <p>
+            {isPreview
+              ? `${demo.identity.postalAddress} · WhatsApp ${demo.identity.phoneDisplay}`
+              : 'Av. Principal de Fuerte Tiuna, Torre A11, Local L2 · @clinica_corona'}
+          </p>
         </div>
       </footer>
 
@@ -1380,7 +1474,7 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
         href={quickWhatsAppUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Agenda por WhatsApp con Corona Clínica Odontológica"
+        aria-label={`Agenda por WhatsApp con ${demo.identity.brandName}`}
         className="fixed right-5 bottom-5 z-50 hidden items-center gap-2 rounded-full bg-[#22C55E] px-5 py-3 text-sm font-bold text-white shadow-xl shadow-emerald-600/25 transition-all hover:-translate-y-0.5 hover:bg-[#16A34A] sm:inline-flex"
       >
         <WhatsAppIcon className="h-4 w-4" />
@@ -1391,11 +1485,11 @@ export function CoronaDentalLanding({ demo }: CoronaDentalLandingProps) {
       <div className="fixed right-0 bottom-0 left-0 z-50 border-t border-sky-100 bg-white/95 px-3 py-2.5 shadow-xl backdrop-blur-md sm:hidden">
         <div className="grid grid-cols-2 gap-2.5">
           <a
-            href="tel:+582126830229"
+            href={callHref}
             className="inline-flex items-center justify-center gap-2 rounded-full border border-sky-200 bg-[#F2F9FF] px-3 py-3 text-xs font-extrabold text-[#0F2942]"
           >
             <Phone className="h-4 w-4 text-[#0284C7]" />
-            <span>0212-6830229</span>
+            <span>{callDisplay}</span>
           </a>
           <a
             href={quickWhatsAppUrl}

@@ -132,9 +132,15 @@ const DIRECT_PHONES = [
 
 interface SuperShaiLandingProps {
   demo: DemoConfig;
+  isPreview?: boolean;
+  reviewCountLabel?: string;
 }
 
-export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
+export function SuperShaiLanding({
+  demo,
+  isPreview = false,
+  reviewCountLabel,
+}: SuperShaiLandingProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeTab, setActiveTab] = useState<FleetTabKey>('camiones');
@@ -189,7 +195,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
     }
 
     const lines = [
-      `Hola *REPUESTOS SÚPER SHAI, C.A. — El Gigante del Centro* 👋`,
+      `Hola *${demo.identity.brandName}* 👋`,
       `Solicito cotización desde su página web:`,
       ``,
       `👤 *Nombre:* ${fullName.trim()}`,
@@ -199,7 +205,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
       `📦 *Modalidad:* ${modality}`,
       `🔧 *Pieza o Servicio:* ${details.trim() || 'Por confirmar con el asesor'}`,
       ``,
-      `📍 Sede: Av. Sur 11 (zona Av. Lecuna), Caracas.`,
+      `📍 Sede: ${demo.identity.address}.`,
     ];
 
     const message = lines.join('\n');
@@ -227,6 +233,14 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
     demo.nav.quickWhatsAppMessage
   );
 
+  const heroImgSrc =
+    isPreview && demo.hero.heroImage ? demo.hero.heroImage : '/images/super-shai/fachada.jpg';
+  const aboutImgSrc =
+    isPreview && demo.about.workshopImage
+      ? demo.about.workshopImage
+      : '/images/super-shai/mostrador.jpg';
+  const reviewsCountText = reviewCountLabel ?? '78';
+
   const navLinks = [
     { label: 'Inicio', href: '#inicio' },
     { label: 'Camiones y Autos', href: '#servicios' },
@@ -249,7 +263,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                 className="inline-flex items-center gap-1.5 transition-colors hover:text-[#FACC15]"
               >
                 <MapPin className="h-3.5 w-3.5 text-[#FACC15]" />
-                <span>Av. Sur 11 · Centro / Av. Lecuna</span>
+                <span>{demo.identity.shortAddress}</span>
               </a>
               <span className="hidden text-white/20 sm:inline">|</span>
               <span className="inline-flex items-center gap-1.5 font-medium text-white">
@@ -258,20 +272,22 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
                 </span>
                 <Clock className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Lun–Vie 8am–6pm · Sáb 4pm · Dom 1pm</span>
+                <span>{demo.identity.hoursBadge}</span>
               </span>
             </div>
 
             <div className="flex items-center gap-4">
-              <a
-                href="https://www.instagram.com/repuestossupershai/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden items-center gap-1.5 font-semibold text-slate-200 transition-colors hover:text-[#FACC15] md:inline-flex"
-              >
-                <InstagramIcon className="h-3.5 w-3.5 text-[#FACC15]" />
-                <span>@repuestossupershai (9.3K+)</span>
-              </a>
+              {!isPreview && (
+                <a
+                  href="https://www.instagram.com/repuestossupershai/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hidden items-center gap-1.5 font-semibold text-slate-200 transition-colors hover:text-[#FACC15] md:inline-flex"
+                >
+                  <InstagramIcon className="h-3.5 w-3.5 text-[#FACC15]" />
+                  <span>@repuestossupershai (9.3K+)</span>
+                </a>
+              )}
               <a
                 href={`tel:${demo.identity.phoneTel}`}
                 className="inline-flex items-center gap-1.5 font-bold text-white transition-colors hover:text-[#FACC15]"
@@ -295,19 +311,22 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
             {/* Brand */}
             <a href="#inicio" className="group flex min-w-0 shrink items-center gap-3">
               <BrandMark
-                monogram="SS"
+                monogram={demo.identity.monogram}
                 accent="#FACC15"
                 className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105"
               />
               <div className="min-w-0 leading-tight">
                 <span className="block truncate whitespace-nowrap font-display text-sm font-black tracking-tight text-white sm:text-base">
-                  SÚPER SHAI<span className="text-[#FACC15]">, C.A.</span>
+                  {demo.identity.shortName}
+                  {demo.identity.shortNameAccentSuffix && (
+                    <span className="text-[#FACC15]">{demo.identity.shortNameAccentSuffix}</span>
+                  )}
                 </span>
                 <span className="block truncate text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                  El Gigante del Centro
+                  {isPreview ? demo.identity.shortAddress : 'El Gigante del Centro'}
                   <span className="hidden 2xl:inline">
                     {' '}
-                    · <span className="text-slate-200">Camiones JAC, Autos y Motos</span>
+                    · <span className="text-slate-200">Camiones, Autos y Motos</span>
                   </span>
                 </span>
               </div>
@@ -423,32 +442,38 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FACC15]/40 bg-[#FACC15]/10 px-3.5 py-1 text-xs font-extrabold text-[#FACC15]">
                     <Star className="h-3.5 w-3.5 fill-[#FACC15] text-[#FACC15]" />
-                    <span>4.5 en Google (78 reseñas)</span>
+                    <span>
+                      {demo.identity.googleRating} en Google ({reviewsCountText} reseñas)
+                    </span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#131A26] px-3.5 py-1 text-xs font-bold text-slate-200">
-                    <InstagramIcon className="h-3.5 w-3.5 text-[#FACC15]" />
-                    <span>9.3K+ Seguidores</span>
-                  </span>
+                  {!isPreview && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#131A26] px-3.5 py-1 text-xs font-bold text-slate-200">
+                      <InstagramIcon className="h-3.5 w-3.5 text-[#FACC15]" />
+                      <span>9.3K+ Seguidores</span>
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-400">
                     <Clock className="h-3.5 w-3.5" />
-                    <span>Domingo a Domingo</span>
+                    <span>{isPreview ? demo.identity.hoursBadge : 'Domingo a Domingo'}</span>
                   </span>
                 </div>
 
                 {/* Bold Display H1 */}
                 <h1 className="mt-6 font-display text-3xl leading-[1.08] font-black tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
-                  <span className="text-[#FACC15]">EL GIGANTE DEL CENTRO:</span> Repuestos para
-                  Camiones, Autos y Motos
+                  <span className="text-[#FACC15]">
+                    {isPreview ? `${demo.identity.brandName}:` : 'EL GIGANTE DEL CENTRO:'}
+                  </span>{' '}
+                  Repuestos para Camiones, Autos y Motos
                 </h1>
 
                 <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                  Especialistas en camiones <strong className="text-white">JAC</strong> pesados y
-                  ligeros, autos multimarca, motos y taller en Caracas. En{' '}
-                  <strong className="text-white">Repuestos Súper Shai, C.A.</strong> consigues la
-                  pieza —o la ubicamos en nuestra{' '}
-                  <strong className="text-[#FACC15]">red de tiendas hermanas</strong>— con
-                  estacionamiento frente al local y delivery en la{' '}
-                  <strong className="text-white">Av. Sur 11</strong>.
+                  Especialistas en repuestos automotrices, flotas ligeras y pesadas, motos y
+                  asesoría técnica en{' '}
+                  <strong className="text-white">{demo.identity.shortAddress}</strong>. En{' '}
+                  <strong className="text-white">{demo.identity.brandName}</strong> cotizas al
+                  instante directo por WhatsApp al{' '}
+                  <strong className="text-[#FACC15]">{demo.identity.phoneDisplay}</strong> sin
+                  perder tiempo dando vueltas.
                 </p>
 
                 {/* Primary & Secondary CTAs */}
@@ -525,12 +550,12 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                 </div>
               </div>
 
-              {/* Right 5 Cols: Framed Real Storefront Photo + SÚPER Horarios Card */}
+              {/* Right 5 Cols: Framed Real Storefront / Studio Photo + Horarios Card */}
               <div className="lg:col-span-5">
                 <div className="relative overflow-hidden rounded-3xl border border-[#FACC15]/30 bg-[#131A26] shadow-2xl shadow-black/70">
                   <img
-                    src="/images/super-shai/fachada.jpg"
-                    alt="Fachada oficial de Repuestos Súper Shai, C.A. — El Gigante del Centro en Av. Sur 11, Caracas"
+                    src={heroImgSrc}
+                    alt={demo.hero.heroImageAlt}
                     className="aspect-square max-h-125 w-full object-cover object-top"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-[#0B0F17] via-[#0B0F17]/30 to-transparent" />
@@ -539,43 +564,52 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                   <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#0B0F17]/90 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-md">
                       <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                      <span>8 Asesores en Línea</span>
+                      <span>
+                        {isPreview ? 'Atención Directa WhatsApp' : '8 Asesores en Línea'}
+                      </span>
                     </span>
                     <span className="rounded-full bg-[#FACC15] px-3 py-1 text-[11px] font-black text-[#0B0F17] uppercase">
-                      RIF J-50047071-1
+                      {isPreview ? `${demo.identity.googleRating} ★ Google` : 'RIF J-50047071-1'}
                     </span>
                   </div>
 
-                  {/* SÚPER Horarios Overlay Card */}
+                  {/* Horarios Overlay Card */}
                   <div className="relative z-10 mx-4 -mt-20 mb-4 rounded-2xl border border-white/15 bg-[#0B0F17]/92 p-4 backdrop-blur-xl sm:p-5">
                     <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                       <p className="font-display text-xs font-black tracking-widest text-[#FACC15] uppercase">
-                        SÚPER Horarios · Av. Sur 11
+                        {isPreview ? demo.identity.shortAddress : 'SÚPER Horarios · Av. Sur 11'}
                       </p>
                       <span className="text-[11px] font-semibold text-emerald-400">
-                        Estacionamiento en local
+                        {isPreview ? demo.identity.phoneDisplay : 'Estacionamiento en local'}
                       </span>
                     </div>
-                    <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
-                      <div className="rounded-xl bg-[#131A26] px-2 py-2">
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase">
-                          Lun – Vie
-                        </span>
-                        <span className="mt-0.5 block font-bold text-white">8am – 6pm</span>
+                    {isPreview ? (
+                      <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#131A26] px-3.5 py-2.5 text-xs">
+                        <span className="font-semibold text-slate-300">Horario:</span>
+                        <span className="font-extrabold text-white">{demo.identity.hoursDetail}</span>
                       </div>
-                      <div className="rounded-xl bg-[#131A26] px-2 py-2">
-                        <span className="block text-[10px] font-bold text-slate-400 uppercase">
-                          Sábados
-                        </span>
-                        <span className="mt-0.5 block font-bold text-white">8am – 4pm</span>
+                    ) : (
+                      <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+                        <div className="rounded-xl bg-[#131A26] px-2 py-2">
+                          <span className="block text-[10px] font-bold text-slate-400 uppercase">
+                            Lun – Vie
+                          </span>
+                          <span className="mt-0.5 block font-bold text-white">8am – 6pm</span>
+                        </div>
+                        <div className="rounded-xl bg-[#131A26] px-2 py-2">
+                          <span className="block text-[10px] font-bold text-slate-400 uppercase">
+                            Sábados
+                          </span>
+                          <span className="mt-0.5 block font-bold text-white">8am – 4pm</span>
+                        </div>
+                        <div className="rounded-xl border border-[#FACC15]/35 bg-[#FACC15]/10 px-2 py-2">
+                          <span className="block text-[10px] font-bold text-[#FACC15] uppercase">
+                            Domingos
+                          </span>
+                          <span className="mt-0.5 block font-extrabold text-white">9am – 1pm</span>
+                        </div>
                       </div>
-                      <div className="rounded-xl border border-[#FACC15]/35 bg-[#FACC15]/10 px-2 py-2">
-                        <span className="block text-[10px] font-bold text-[#FACC15] uppercase">
-                          Domingos
-                        </span>
-                        <span className="mt-0.5 block font-extrabold text-white">9am – 1pm</span>
-                      </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -588,15 +622,15 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
           <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-3xl text-center">
               <span className="inline-flex items-center gap-2 rounded-full bg-[#0B0F17] px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#FACC15] uppercase">
-                ¿Por qué Súper Shai?
+                ¿Por qué {isPreview ? demo.identity.brandName : 'Súper Shai'}?
               </span>
               <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-[#0B0F17] sm:text-4xl">
-                De camiones pesados JAC a autos multimarca,{' '}
-                <span className="text-[#B45309]">todo en el centro</span>
+                De camiones pesados a autos multimarca,{' '}
+                <span className="text-[#B45309]">todo en {demo.identity.shortAddress}</span>
               </h2>
               <p className="mt-3 text-base leading-relaxed text-slate-600 sm:text-lg">
-                Combinamos especialidad en transporte de carga con el catálogo multimarca más
-                completo de la Av. Sur 11, respaldo de tiendas hermanas y entregas a domicilio.
+                Combinamos especialidad en transporte de carga y vehículos particulares con atención
+                ágil por WhatsApp, asesoría técnica real y despacho rápido.
               </p>
             </div>
 
@@ -706,11 +740,11 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                   <MapPin className="h-5 w-5" />
                 </div>
                 <h3 className="mt-4 font-display text-lg font-black text-[#0B0F17]">
-                  Estacionamiento Frente al Local + Delivery
+                  Ubicación Cómoda y Delivery
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  Visítanos tranquilo con estacionamiento frente al local en la Av. Sur 11 o solicita
-                  entrega a domicilio directa a tu casa o taller.
+                  Visítanos directo en {demo.identity.shortAddress} o consulta disponibilidad de
+                  entrega a domicilio para tu casa o taller.
                 </p>
               </article>
 
@@ -719,22 +753,29 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                   <Clock className="h-5 w-5" />
                 </div>
                 <h3 className="mt-4 font-display text-lg font-black">
-                  SÚPER Horarios (Dom a Dom)
+                  {isPreview ? 'Horario y Atención Directa' : 'SÚPER Horarios (Dom a Dom)'}
                 </h3>
-                <div className="mt-3 space-y-1.5 text-sm font-bold">
-                  <p className="flex justify-between">
-                    <span>Lun – Vie:</span>
-                    <span>8:00 a.m. – 6:00 p.m.</span>
-                  </p>
-                  <p className="flex justify-between">
-                    <span>Sábados:</span>
-                    <span>8:00 a.m. – 4:00 p.m.</span>
-                  </p>
-                  <p className="flex justify-between">
-                    <span>Domingos:</span>
-                    <span>9:00 a.m. – 1:00 p.m.</span>
-                  </p>
-                </div>
+                {isPreview ? (
+                  <div className="mt-3 space-y-2 text-sm font-bold">
+                    <p>{demo.identity.hoursDetail}</p>
+                    <p className="text-xs font-extrabold">WhatsApp: {demo.identity.phoneDisplay}</p>
+                  </div>
+                ) : (
+                  <div className="mt-3 space-y-1.5 text-sm font-bold">
+                    <p className="flex justify-between">
+                      <span>Lun – Vie:</span>
+                      <span>8:00 a.m. – 6:00 p.m.</span>
+                    </p>
+                    <p className="flex justify-between">
+                      <span>Sábados:</span>
+                      <span>8:00 a.m. – 4:00 p.m.</span>
+                    </p>
+                    <p className="flex justify-between">
+                      <span>Domingos:</span>
+                      <span>9:00 a.m. – 1:00 p.m.</span>
+                    </p>
+                  </div>
+                )}
               </article>
             </div>
           </div>
@@ -805,7 +846,10 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                     Líneas Directas de Atención
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {DIRECT_PHONES.map((p) => (
+                    {(isPreview
+                      ? [{ display: demo.identity.phoneDisplay, tel: demo.identity.phoneTel }]
+                      : DIRECT_PHONES
+                    ).map((p) => (
                       <a
                         key={p.display}
                         href={`tel:${p.tel}`}
@@ -1009,7 +1053,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                           <div className="flex-1">
                             <p className="font-display text-sm font-extrabold">
-                              ¡Ficha lista para enviar a Súper Shai!
+                              ¡Ficha lista para enviar a {demo.identity.shortName}!
                             </p>
                             <div className="mt-3 flex flex-wrap gap-2">
                               <a
@@ -1048,8 +1092,8 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
               <div className="lg:col-span-6">
                 <div className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0F17] shadow-2xl">
                   <img
-                    src="/images/super-shai/mostrador.jpg"
-                    alt="Mostrador real de Repuestos Súper Shai, C.A. en la Av. Sur 11, Caracas"
+                    src={aboutImgSrc}
+                    alt={demo.about.workshopImageAlt}
                     className="aspect-16/10 w-full object-cover"
                     loading="lazy"
                   />
@@ -1058,26 +1102,49 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
 
               <div className="lg:col-span-6">
                 <span className="inline-flex items-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#FACC15] uppercase">
-                  Sobre Nosotros · RIF J-50047071-1
+                  {isPreview
+                    ? `Sobre Nosotros · ${demo.identity.shortAddress}`
+                    : 'Sobre Nosotros · RIF J-50047071-1'}
                 </span>
                 <h2 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight sm:text-4xl">
-                  Por qué nos llaman <span className="text-[#FACC15]">“El Gigante del Centro”</span>
+                  {isPreview ? (
+                    <>
+                      Tu aliado automotriz de confianza en{' '}
+                      <span className="text-[#FACC15]">{demo.identity.shortAddress}</span>
+                    </>
+                  ) : (
+                    <>
+                      Por qué nos llaman <span className="text-[#FACC15]">“El Gigante del Centro”</span>
+                    </>
+                  )}
                 </h2>
                 <p className="mt-4 text-base leading-relaxed text-slate-300">
-                  En <strong className="text-white">REPUESTOS SÚPER SHAI, C.A.</strong> reunimos
-                  atención directa, precios competitivos e inventario multimarca para camiones JAC,
-                  autos Chery, Toyota, Mitsubishi, Jeep, Kia, Hyundai, Chevrolet, Ford, motos y
-                  servicios de taller — respaldados por una sólida red de tiendas hermanas.
+                  En <strong className="text-white">{demo.identity.brandName}</strong> reunimos
+                  atención directa, precios competitivos e inventario multimarca para camiones,
+                  autos, motos y asesoría técnica — con respuesta rápida directo al{' '}
+                  <strong className="text-[#FACC15]">{demo.identity.phoneDisplay}</strong>.
                 </p>
 
                 {/* 4 Verified Stat Tiles */}
                 <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  {[
-                    { value: '4.5★', label: 'Google Maps', sub: '78 opiniones' },
-                    { value: '9.3K+', label: 'Instagram', sub: '@repuestossupershai' },
-                    { value: '8', label: 'Asesores', sub: 'Atención directa' },
-                    { value: '7 Días', label: 'Dom a Dom', sub: 'SÚPER Horarios' },
-                  ].map((stat) => (
+                  {(isPreview
+                    ? [
+                        {
+                          value: `${demo.identity.googleRating}★`,
+                          label: 'Google Maps',
+                          sub: `${reviewsCountText} opiniones`,
+                        },
+                        { value: '100%', label: 'Asesoría Real', sub: 'Cero errores' },
+                        { value: 'WA', label: 'Directo', sub: demo.identity.phoneDisplay },
+                        { value: 'Stock', label: 'Multimarca', sub: 'Autos y flotas' },
+                      ]
+                    : [
+                        { value: '4.5★', label: 'Google Maps', sub: '78 opiniones' },
+                        { value: '9.3K+', label: 'Instagram', sub: '@repuestossupershai' },
+                        { value: '8', label: 'Asesores', sub: 'Atención directa' },
+                        { value: '7 Días', label: 'Dom a Dom', sub: 'SÚPER Horarios' },
+                      ]
+                  ).map((stat) => (
                     <div
                       key={stat.label}
                       className="rounded-2xl border border-white/10 bg-[#0B0F17] p-4"
@@ -1120,14 +1187,18 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-display text-2xl font-black text-[#0B0F17]">4.5</span>
+                    <span className="font-display text-2xl font-black text-[#0B0F17]">
+                      {demo.identity.googleRating}
+                    </span>
                     <div className="flex items-center gap-0.5">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
                       ))}
                     </div>
                   </div>
-                  <p className="text-xs font-semibold text-slate-600">78 reseñas en Google Maps</p>
+                  <p className="text-xs font-semibold text-slate-600">
+                    {reviewsCountText} reseñas en Google Maps
+                  </p>
                 </div>
               </div>
             </div>
@@ -1204,45 +1275,57 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                 <div className="space-y-5">
                   <span className="inline-flex items-center gap-2 text-xs font-extrabold tracking-widest text-[#FACC15] uppercase">
                     <MapPin className="h-4 w-4" />
-                    <span>Sede Principal · Caracas</span>
+                    <span>{isPreview ? demo.identity.shortAddress : 'Sede Principal · Caracas'}</span>
                   </span>
                   <h2 className="font-display text-2xl font-black sm:text-3xl">
-                    Visítanos en la <span className="text-[#FACC15]">Av. Sur 11</span>
+                    Visítanos en{' '}
+                    <span className="text-[#FACC15]">{demo.identity.shortAddress}</span>
                   </h2>
                   <p className="text-sm leading-relaxed text-slate-300">
-                    Zona Av. Lecuna, San Agustín del Norte, Caracas 1014. Contamos con{' '}
-                    <strong className="text-white">estacionamiento frente al local</strong> y
-                    entregas a domicilio.
+                    {demo.identity.address} · Horario:{' '}
+                    <strong className="text-white">{demo.identity.hoursDetail}</strong>.
                   </p>
 
-                  {/* Socials + Email */}
-                  <div className="space-y-2.5 border-t border-white/10 pt-4 text-sm">
-                    <a
-                      href="https://www.instagram.com/repuestossupershai/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2.5 text-slate-200 hover:text-[#FACC15]"
-                    >
-                      <InstagramIcon className="h-4 w-4 text-[#FACC15]" />
-                      <span>Instagram: @repuestossupershai (9.3K+ seguidores)</span>
-                    </a>
-                    <a
-                      href="https://www.tiktok.com/@repuestossupershaii"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2.5 text-slate-200 hover:text-[#FACC15]"
-                    >
-                      <ExternalLink className="h-4 w-4 text-[#FACC15]" />
-                      <span>TikTok: @repuestossupershaii</span>
-                    </a>
-                    <a
-                      href="mailto:repuestossupershaii@gmail.com"
-                      className="flex items-center gap-2.5 text-slate-200 hover:text-[#FACC15]"
-                    >
-                      <Mail className="h-4 w-4 text-[#FACC15]" />
-                      <span>repuestossupershaii@gmail.com</span>
-                    </a>
-                  </div>
+                  {/* Contact / Socials */}
+                  {isPreview ? (
+                    <div className="space-y-2.5 border-t border-white/10 pt-4 text-sm">
+                      <a
+                        href={`tel:${demo.identity.phoneTel}`}
+                        className="flex items-center gap-2.5 font-bold text-slate-200 hover:text-[#FACC15]"
+                      >
+                        <Phone className="h-4 w-4 text-[#FACC15]" />
+                        <span>Teléfono / WhatsApp: {demo.identity.phoneDisplay}</span>
+                      </a>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5 border-t border-white/10 pt-4 text-sm">
+                      <a
+                        href="https://www.instagram.com/repuestossupershai/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2.5 text-slate-200 hover:text-[#FACC15]"
+                      >
+                        <InstagramIcon className="h-4 w-4 text-[#FACC15]" />
+                        <span>Instagram: @repuestossupershai (9.3K+ seguidores)</span>
+                      </a>
+                      <a
+                        href="https://www.tiktok.com/@repuestossupershaii"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2.5 text-slate-200 hover:text-[#FACC15]"
+                      >
+                        <ExternalLink className="h-4 w-4 text-[#FACC15]" />
+                        <span>TikTok: @repuestossupershaii</span>
+                      </a>
+                      <a
+                        href="mailto:repuestossupershaii@gmail.com"
+                        className="flex items-center gap-2.5 text-slate-200 hover:text-[#FACC15]"
+                      >
+                        <Mail className="h-4 w-4 text-[#FACC15]" />
+                        <span>repuestossupershaii@gmail.com</span>
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-7 grid gap-3 sm:grid-cols-2">
@@ -1270,7 +1353,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
               <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#131A26] shadow-2xl lg:col-span-7">
                 <div className="relative h-95 w-full sm:h-110 lg:h-full lg:min-h-115">
                   <iframe
-                    title="Ubicación de Repuestos Súper Shai, C.A. en Av. Sur 11, Caracas"
+                    title={`Ubicación de ${demo.identity.brandName}`}
                     src={demo.identity.mapEmbedUrl}
                     className="h-full w-full border-0"
                     loading="lazy"
@@ -1281,7 +1364,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                     <div className="pointer-events-auto inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#0B0F17]/95 px-4 py-2.5 text-xs text-white shadow-xl backdrop-blur-md">
                       <ShieldCheck className="h-4 w-4 text-[#FACC15]" />
                       <span>
-                        <strong>SÚPER SHAI, C.A.</strong> · Av. Sur 11, Caracas
+                        <strong>{demo.identity.shortName}</strong> · {demo.identity.shortAddress}
                       </span>
                     </div>
                   </div>
@@ -1296,7 +1379,9 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
           <div className="mx-auto flex max-w-screen-2xl flex-col items-center justify-between gap-6 px-4 text-center sm:px-6 lg:flex-row lg:px-8 lg:text-left">
             <div>
               <p className="text-xs font-black tracking-widest uppercase">
-                El Gigante del Centro · @repuestossupershai
+                {isPreview
+                  ? `${demo.identity.brandName} · ${demo.identity.shortAddress}`
+                  : 'El Gigante del Centro · @repuestossupershai'}
               </p>
               <h2 className="mt-1 font-display text-2xl font-black tracking-tight sm:text-3xl">
                 ¿Necesitas repuestos de camiones, autos o motos hoy?
@@ -1328,9 +1413,14 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
       <footer className="border-t border-white/10 bg-[#06090F] pt-12 pb-28 text-slate-400 sm:pb-10">
         <div className="mx-auto flex max-w-screen-2xl flex-col items-center justify-between gap-4 px-4 text-xs sm:flex-row sm:px-6 lg:px-8">
           <p>
-            © {CURRENT_YEAR} REPUESTOS SÚPER SHAI, C.A. — “El Gigante del Centro” · RIF J-50047071-1.
+            © {CURRENT_YEAR} {demo.identity.brandName}
+            {isPreview ? '' : ' — “El Gigante del Centro” · RIF J-50047071-1.'}
           </p>
-          <p>Av. Sur 11 (zona Av. Lecuna), Caracas 1014 · Estacionamiento y Delivery.</p>
+          <p>
+            {isPreview
+              ? `${demo.identity.address} · WhatsApp ${demo.identity.phoneDisplay}`
+              : 'Av. Sur 11 (zona Av. Lecuna), Caracas 1014 · Estacionamiento y Delivery.'}
+          </p>
         </div>
       </footer>
 
@@ -1339,13 +1429,13 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
         href={quickWhatsAppUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Cotizar por WhatsApp con Repuestos Súper Shai, C.A."
+        aria-label={`Cotizar por WhatsApp con ${demo.identity.brandName}`}
         className="fixed right-5 bottom-6 z-50 hidden items-center gap-3 rounded-full bg-[#25D366] py-3 pr-5 pl-4 text-white shadow-2xl shadow-black/50 ring-4 ring-[#25D366]/25 transition-all hover:-translate-y-1 hover:bg-[#1ebe5b] sm:inline-flex"
       >
         <WhatsAppIcon className="h-5 w-5" />
         <div className="leading-tight">
           <span className="block text-[10px] font-bold tracking-wider uppercase">
-            8 Asesores · Dom a Dom
+            {isPreview ? `${demo.identity.googleRating}★ · WhatsApp Directo` : '8 Asesores · Dom a Dom'}
           </span>
           <span className="block font-display text-sm font-extrabold">Cotizar por WhatsApp</span>
         </div>
