@@ -14,12 +14,12 @@ export const superJunin1212Demo: DemoConfig = {
   seo: {
     title: 'REPUESTOS SÚPER JUNÍN 1212, C.A. | Autos, Chery y Motos en Caracas',
     description:
-      '20 años en repuestos para autos y motos en Av. Sur 11, San Agustín del Norte, Caracas. Especialistas en Chery, Kia, Hyundai, Chevrolet, Dongfeng y Ford. Domingo a domingo, retiro en puerta y delivery. Tel: 0212-5754922 / 0412-2464832.',
+      'Repuestos para autos y motos en Av. Sur 11, San Agustín del Norte, Caracas. Especialistas en Chery, Kia, Hyundai, Chevrolet, Dongfeng y Ford. Domingo a domingo, retiro en puerta y delivery. Tel: 0212-5754922 / 0412-2464832.',
     keywords:
       'repuestos super junin 1212, repuestos chery caracas, repuestos orinoco arauca tiggo caracas, repuestos autos y motos caracas, repuestos dongfeng kia hyundai chevrolet caracas, av sur 11 san agustin del norte',
     ogTitle: 'REPUESTOS SÚPER JUNÍN 1212, C.A. | Autos, Chery y Motos en Caracas',
     ogDescription:
-      '4.4★ (268 reseñas Google) · 20 años de trayectoria · Chery, Kia, Hyundai, Chevrolet, Dongfeng y motos · Domingo a domingo · Retiro en puerta y Delivery.',
+      '4.4★ (268 reseñas Google) · Chery, Kia, Hyundai, Chevrolet, Dongfeng y motos · Domingo a domingo · Retiro en puerta y Delivery en Caracas.',
     ogImage: '/og/super-junin-1212.jpg',
     schemaType: 'AutoPartsStore',
     openingHoursSchema: 'Mo-Su 08:00-17:00',
@@ -55,13 +55,13 @@ export const superJunin1212Demo: DemoConfig = {
   },
   nav: {
     servicesLabel: 'Repuestos y Servicios',
-    aboutLabel: 'Nosotros (20 Años)',
+    aboutLabel: 'Nosotros',
     ctaLabel: 'Cotizar por WhatsApp',
     quickWhatsAppMessage:
       'Hola Repuestos Súper Junín 1212 👋 Necesito cotizar un repuesto para mi vehículo / moto con retiro en puerta o delivery.',
   },
   hero: {
-    badgeExtra: '268 Reseñas en Google • 20 Años en Caracas',
+    badgeExtra: '268 Reseñas en Google • Domingo a Domingo',
     headlinePrefix: 'Repuestos para Autos y Motos al Mejor Precio en Caracas:',
     headlineAccent: 'Súper Junín 1212',
     subtitleBeforeBrand:
@@ -217,35 +217,35 @@ export const superJunin1212Demo: DemoConfig = {
     },
   },
   about: {
-    eyebrow: 'Sobre Nosotros · 20 Años de Experiencia',
-    titlePrefix: '20 años siendo el aliado de confianza en',
+    eyebrow: 'Sobre Nosotros · San Agustín del Norte',
+    titlePrefix: 'Tu aliado de confianza en repuestos en',
     titleAccent: 'San Agustín del Norte',
     titleSuffix: 'y toda Caracas.',
-    badgeTitle: '20 Años',
-    badgeSubtitle: 'RIF J-40838239-3',
+    badgeTitle: '4.4 ★',
+    badgeSubtitle: '268 Reseñas Google',
     workshopImage: '/images/super-junin/fachada.jpg',
     workshopImageAlt:
       'Fachada real de Repuestos Súper Junín 1212, C.A. en la Av. Sur 11, San Agustín del Norte, Caracas',
     ownerQuote:
       'Trabajamos de domingo a domingo con amplio inventario, precios justos y la mejor disposición para que siempre consigas el repuesto que tu carro o moto necesita.',
     paragraphs: [
-      'Con dos décadas de trayectoria en el mercado automotriz caraqueño, AUTO REPUESTOS SÚPER JUNÍN 1212, C.A. (parte de la red de sucursales Corp Súper Repuestos) se ha convertido en parada obligatoria para conductores, mecánicos y flotillas que buscan variedad real y precios competitivos en la Av. Sur 11.',
+      'AUTO REPUESTOS SÚPER JUNÍN 1212, C.A. (parte de la red de sucursales Corp Súper Repuestos) se ha convertido en parada obligatoria en Caracas para conductores, mecánicos y flotillas que buscan variedad real y precios competitivos en la Av. Sur 11.',
       'Gracias a más de 268 reseñas de clientes que avalan nuestro surtido en Chery, Dongfeng, Kia, Hyundai, Chevrolet, Ford y línea de motos, hoy potenciamos nuestra atención rápida por WhatsApp con retiro en la puerta y entrega a domicilio para ahorrarte tiempo y tráfico.',
     ],
     bulletPoints: [
-      '20 años de trayectoria y respaldo en Caracas',
+      'Amplio stock en Chery, marcas asiáticas, americanas y motos',
       'Atención de domingo a domingo en tienda y WhatsApp',
       'Repuestos originales, genéricos de calidad y combos',
       'Ubicación estratégica con salida directa a la autopista',
     ],
     stats: [
       {
-        value: '+20',
-        numericTarget: 20,
-        prefix: '+',
+        value: '4.4★',
+        numericTarget: null,
+        prefix: '',
         suffix: '',
-        label: 'Años de experiencia',
-        sublabel: 'Sirviendo a conductores y talleres en Caracas',
+        label: 'Calificación en Google',
+        sublabel: 'Respaldada por clientes reales en Caracas',
       },
       {
         value: '+268',
@@ -401,7 +401,7 @@ export const superJunin1212Demo: DemoConfig = {
     titleSuffix: ', San Agustín del Norte',
     subtitle:
       'Edificio Junín P.B., con salida directa a la autopista sentido oeste. Cotiza antes por WhatsApp y aprovecha nuestro retiro rápido en la puerta o delivery.',
-    finalCtaEyebrow: 'Súper Junín 1212, C.A. · 20 Años · Domingo a Domingo',
+    finalCtaEyebrow: 'Súper Junín 1212, C.A. · Domingo a Domingo · Av. Sur 11',
     finalCtaHeadline: '¿Buscas repuesto de carro o moto al mejor precio hoy?',
     finalCtaSubtitle:
       'Escríbenos por WhatsApp, confirma precio y combos, y retira en la puerta o recibe por delivery en Caracas.',
