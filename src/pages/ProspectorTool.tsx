@@ -40,22 +40,21 @@ import {
 } from '../utils/previewBuilder';
 
 const STORAGE_CONTACTED_KEY = 'maom_prospector_contacted_v1';
-const STORAGE_WA_MODE_KEY = 'maom_prospector_wa_mode_v1';
+const STORAGE_WA_MODE_KEY = 'maom_prospector_wa_mode_v2';
 
 type StorageHealthStatus = 'checking' | 'ready' | 'unconfigured';
 type StorageProvider = 'redis' | 'none';
 type WhatsAppLaunchMode = 'desktop' | 'web' | 'mobile';
 
 function loadDefaultWaMode(): WhatsAppLaunchMode {
-  if (typeof window === 'undefined') return 'web';
+  if (typeof window === 'undefined') return 'desktop';
   try {
     const saved = window.localStorage.getItem(STORAGE_WA_MODE_KEY);
     if (saved === 'desktop' || saved === 'web' || saved === 'mobile') return saved;
-    if (saved === 'app') return 'mobile';
   } catch {
     // ignore storage errors
   }
-  return /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent) ? 'mobile' : 'web';
+  return /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent) ? 'mobile' : 'desktop';
 }
 
 function buildWhatsAppDirectHref(

@@ -1,6 +1,5 @@
 import { metric } from '@vercel/functions';
 import {
-  NICHE_OG_IMAGES,
   getPreviewRecord,
   sanitizePreviewSlug,
   type StoredPreviewRecord,
@@ -50,7 +49,7 @@ function injectRecordIntoHtml(
   record: StoredPreviewRecord
 ): string {
   const canonicalUrl = `${origin}/preview/${encodeURIComponent(record.slug)}`;
-  const ogImageUrl = `${origin}${NICHE_OG_IMAGES[record.nicho]}`;
+  const ogImageUrl = `${origin}/api/og?slug=${encodeURIComponent(record.slug)}&v=3`;
   const title = `${record.n} | Propuesta Web Personalizada`;
   const ogTitle = `${record.n} — Vista Previa Exclusiva`;
   const description = `Propuesta web funcional para ${record.n} (${record.r}★ en Google · ${record.d}). Lista para cotizar y agendar citas directo por WhatsApp.`;
@@ -67,6 +66,7 @@ function injectRecordIntoHtml(
   html = replaceMetaContent(html, 'property', 'og:description', description);
   html = replaceMetaContent(html, 'property', 'og:image', ogImageUrl);
   html = replaceMetaContent(html, 'property', 'og:image:secure_url', ogImageUrl);
+  html = replaceMetaContent(html, 'property', 'og:image:type', 'image/png');
   html = replaceMetaContent(html, 'property', 'og:image:alt', ogTitle);
   html = replaceMetaContent(html, 'name', 'twitter:url', canonicalUrl);
   html = replaceMetaContent(html, 'name', 'twitter:title', ogTitle);
