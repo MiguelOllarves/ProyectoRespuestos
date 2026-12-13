@@ -19,28 +19,34 @@ export interface ParsedProspect {
   phoneTel: string;
   whatsappNumber: string;
   hasMobileWhatsApp: boolean;
+  hasWebsite: boolean;
   rawBlock: string;
 }
 
 export interface ParseResult {
   whatsappLeads: ParsedProspect[];
   otherLeads: ParsedProspect[];
+  websiteLeads: ParsedProspect[];
   totalBlocks: number;
   discardedWithWebsite: number;
   duplicatesRemoved: number;
 }
 
 const NOISE_LINE_RE =
-  /^(patrocinado|resultados?|ordenar|todas|guardar|compartir|cerca|enviar al tel[eé]fono|indicaciones|c[oó]mo llegar|sitio web|agregar|descripci[oó]n general|opiniones|acerca de|fotos|videos|todo|interior|del propietario|llamada|reservar|en la tienda|retiros en la puerta|entrega a domicilio|·|\u00b7|\s*)$/i;
+  /^(patrocinado|resultados?|ordenar|todas|guardar|compartir|cerca|enviar al tel[eé]fono|indicaciones|c[oó]mo llegar|sitio web|agregar|descripci[oó]n general|opiniones|acerca de|fotos|videos|todo|interior|del propietario|llamada|reservar|en la tienda|retiros en la puerta|entrega a domicilio|no hay opiniones|sin opiniones|·|\u00b7|\s*)$/i;
 
 const WEBSITE_BLOCK_RE =
-  /\bsitio\s+web\b|https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com\.ve|com|net|org|ve|io|co)\b/i;
+  /\bsitio\s+web\b|https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com\.ve|com|net|org|ve|io)\b/i;
 
-const MOBILE_PHONE_RE = /(?:\+?58[\s.-]?)?0?(4(?:12|14|16|24|26))[\s.-]?(\d{3})[\s.-]?(\d{4})\b/;
-const LANDLINE_PHONE_RE = /(?:\+?58[\s.-]?)?0?(2\d{2})[\s.-]?(\d{3})[\s.-]?(\d{4})\b/;
+const MOBILE_PHONE_RE =
+  /(?:\+?58[\s.-]?)?\(?0?(4(?:12|14|16|22|24|26))\)?[\s.-]?(\d{3})[\s.-]?(\d{2})[\s.-]?(\d{2})\b/;
+const LANDLINE_PHONE_RE =
+  /(?:\+?58[\s.-]?)?\(?0?(2\d{2})\)?[\s.-]?(\d{3})[\s.-]?(\d{2})[\s.-]?(\d{2})\b/;
 const RATING_AND_REVIEWS_RE = /\b([1-5][.,]\d)\s*\(([\d.,]+)\)/;
 const RATING_ONLY_RE = /^([1-5][.,]\d)$/;
 const REVIEWS_ONLY_RE = /^\(([\d.,]+)\)$/;
+const RATING_SPLIT_MARKER_RE =
+  /^(?:[1-5][.,]\d(?:\s*\([\d.,]+\))?|no hay opiniones|sin opiniones|no reviews)$/i;
 const HOURS_RE = /(?:abierto|cerrado|abre\s+a\s+las|cierra\s+a\s+las|\b(?:lun|mar|mi[eé]|jue|vie|s[aá]b|dom)\b|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?))/i;
 const PURE_CATEGORY_RE = /^(?:cl[ií]nica\s+dental|consultorio\s+dental|dentista|odont[oó]logo|centro\s+odontol[oó]gico|tienda\s+de\s+repuestos(?:\s+para\s+autom[oó]viles)?|taller\s+mec[aá]nico|barber[ií]a|peluquer[ií]a|restaurante)$/i;
 const ADDRESS_HINT_RE =
@@ -58,7 +64,8 @@ export function normalizeBusinessName(name: string): string {
 
 function cleanLine(line: string): string {
   return line
-    .replace(/[\uE000-\uF8FF♿]/g, ' ')
+    .replace(/[\uE000-\uF8FF\u{F0000}-\u{10FFFF}♿]/gu, ' ')
+    .replace(/\s*[·•]\s*(?:v[ií]nculo\s+visitado|visited\s+link)\s*$/i, '')
     .replace(/[\u00b7•]\s*[\u00b7•]/g, '·')
     .replace(/^[\u00b7•\-–—\s]+|[\u00b7•\-–—\s]+$/g, '')
     .trim();
@@ -75,39 +82,95 @@ function isLikelyCategoryOrNoise(line: string): boolean {
   return false;
 }
 
+function splitIntoBusinessBlocks(rawText: string): string[] {
+  const initialChunks = rawText
+    .split(/\bIndicaciones\b/i)
+    .map((chunk) => chunk.trim())
+    .filter((chunk) => chunk.length > 6);
+
+  const subBlocks: string[] = [];
+
+  for (const chunk of initialChunks) {
+    const rawLines = chunk
+      .split(/\r?\n/)
+      .map(cleanLine)
+      .filter((l) => l.length > 0);
+
+    if (rawLines.length === 0) continue;
+
+    const ratingAnchors: number[] = [];
+    for (let i = 0; i < rawLines.length; i += 1) {
+      if (RATING_SPLIT_MARKER_RE.test(rawLines[i])) {
+        const lastAnchor = ratingAnchors[ratingAnchors.length - 1];
+        if (lastAnchor === undefined || i - lastAnchor >= 3) {
+          ratingAnchors.push(i);
+        }
+      }
+    }
+
+    if (ratingAnchors.length <= 1) {
+      subBlocks.push(chunk);
+      continue;
+    }
+
+    const starts: number[] = [0];
+    for (let k = 1; k < ratingAnchors.length; k += 1) {
+      const ratingIdx = ratingAnchors[k];
+      const prevRatingIdx = ratingAnchors[k - 1];
+      let startIdx = Math.max(prevRatingIdx + 1, ratingIdx - 1);
+
+      if (ratingIdx >= 2 && ratingIdx - 2 > prevRatingIdx) {
+        const normPrev = normalizeBusinessName(rawLines[ratingIdx - 2]);
+        const normCurr = normalizeBusinessName(rawLines[ratingIdx - 1]);
+        if (normPrev && normPrev === normCurr) {
+          startIdx = ratingIdx - 2;
+        }
+      }
+
+      if (startIdx > starts[starts.length - 1]) {
+        starts.push(startIdx);
+      }
+    }
+
+    for (let s = 0; s < starts.length; s += 1) {
+      const from = starts[s];
+      const to = s + 1 < starts.length ? starts[s + 1] : rawLines.length;
+      const slice = rawLines.slice(from, to).join('\n').trim();
+      if (slice.length > 6) {
+        subBlocks.push(slice);
+      }
+    }
+  }
+
+  return subBlocks;
+}
+
 export function parseGoogleMapsText(rawText: string): ParseResult {
   const trimmed = rawText.trim();
   if (!trimmed) {
     return {
       whatsappLeads: [],
       otherLeads: [],
+      websiteLeads: [],
       totalBlocks: 0,
       discardedWithWebsite: 0,
       duplicatesRemoved: 0,
     };
   }
 
-  // Split primarily on "Indicaciones" (Google Maps result delimiter)
-  const rawChunks = trimmed
-    .split(/\bIndicaciones\b/i)
-    .map((chunk) => chunk.trim())
-    .filter((chunk) => chunk.length > 10);
+  const rawChunks = splitIntoBusinessBlocks(trimmed);
 
   const whatsappLeads: ParsedProspect[] = [];
   const otherLeads: ParsedProspect[] = [];
+  const websiteLeads: ParsedProspect[] = [];
   const seenNames = new Set<string>();
   const seenPhones = new Set<string>();
   const seenSlugs = new Set<string>();
 
-  let discardedWithWebsite = 0;
   let duplicatesRemoved = 0;
 
   for (const block of rawChunks) {
-    // Rule 1: Discard any business that already has a website
-    if (WEBSITE_BLOCK_RE.test(block)) {
-      discardedWithWebsite += 1;
-      continue;
-    }
+    const hasWebsite = WEBSITE_BLOCK_RE.test(block);
 
     const lines = block
       .split(/\r?\n/)
@@ -142,14 +205,16 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
     let hasMobileWhatsApp = false;
 
     if (mobileMatch) {
-      const normalized = normalizeVenezuelanPhone(`${mobileMatch[1]}${mobileMatch[2]}${mobileMatch[3]}`);
+      const normalized = normalizeVenezuelanPhone(
+        `${mobileMatch[1]}${mobileMatch[2]}${mobileMatch[3]}${mobileMatch[4]}`
+      );
       phoneDisplay = normalized.display;
       phoneTel = normalized.tel;
       whatsappNumber = normalized.whatsapp;
       hasMobileWhatsApp = normalized.isMobile;
     } else if (landlineMatch) {
-      phoneDisplay = `0${landlineMatch[1]}-${landlineMatch[2]}${landlineMatch[3]}`;
-      phoneTel = `+58${landlineMatch[1]}${landlineMatch[2]}${landlineMatch[3]}`;
+      phoneDisplay = `0${landlineMatch[1]}-${landlineMatch[2]}${landlineMatch[3]}${landlineMatch[4]}`;
+      phoneTel = `+58${landlineMatch[1]}${landlineMatch[2]}${landlineMatch[3]}${landlineMatch[4]}`;
     }
 
     // Extract name (first clean candidate line that isn't an address, rating, phone or hours)
@@ -248,7 +313,7 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
     }
     seenSlugs.add(slug);
 
-    const id = `${normalizedName || 'lead'}-${phoneKey || whatsappLeads.length + otherLeads.length}`;
+    const id = `${normalizedName || 'lead'}-${phoneKey || whatsappLeads.length + otherLeads.length + websiteLeads.length}`;
     const prospect: ParsedProspect = {
       id,
       slug,
@@ -262,10 +327,13 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
       phoneTel,
       whatsappNumber,
       hasMobileWhatsApp,
+      hasWebsite,
       rawBlock: block,
     };
 
-    if (hasMobileWhatsApp) {
+    if (hasWebsite) {
+      websiteLeads.push(prospect);
+    } else if (hasMobileWhatsApp) {
       whatsappLeads.push(prospect);
     } else {
       otherLeads.push(prospect);
@@ -275,8 +343,9 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
   return {
     whatsappLeads,
     otherLeads,
+    websiteLeads,
     totalBlocks: rawChunks.length,
-    discardedWithWebsite,
+    discardedWithWebsite: websiteLeads.length,
     duplicatesRemoved,
   };
 }

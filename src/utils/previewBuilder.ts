@@ -164,7 +164,7 @@ export const NICHE_TEMPLATES: Record<
   },
 };
 
-const MOBILE_PREFIXES = new Set(['412', '414', '416', '424', '426']);
+const MOBILE_PREFIXES = new Set(['412', '414', '416', '422', '424', '426']);
 
 export function normalizeVenezuelanPhone(raw: string): NormalizedPhone {
   const digits = raw.replace(/\D/g, '');

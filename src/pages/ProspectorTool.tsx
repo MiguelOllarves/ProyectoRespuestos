@@ -10,6 +10,7 @@ import {
   Download,
   ExternalLink,
   Filter,
+  Globe,
   Layers,
   Link2,
   MapPin,
@@ -99,7 +100,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [closingHookText, setClosingHookText] = useState<string>(
     'su dominio propio (.com / .com.ve), sus fotos reales y cualquier cambio a medida'
   );
-  const [activeTab, setActiveTab] = useState<'whatsapp' | 'other'>('whatsapp');
+  const [activeTab, setActiveTab] = useState<'whatsapp' | 'other' | 'website'>('whatsapp');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'contacted'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [contactedMap, setContactedMap] = useState<Record<string, boolean>>(() =>
@@ -178,8 +179,11 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   );
 
   const allLeads = useMemo(
-    () => [...parsed.whatsappLeads, ...parsed.otherLeads],
-    [parsed.whatsappLeads, parsed.otherLeads]
+    () =>
+      activeTab === 'website'
+        ? [...parsed.whatsappLeads, ...parsed.otherLeads, ...parsed.websiteLeads]
+        : [...parsed.whatsappLeads, ...parsed.otherLeads],
+    [activeTab, parsed.whatsappLeads, parsed.otherLeads, parsed.websiteLeads]
   );
 
   const publishLeadsBatch = useCallback(
@@ -273,7 +277,12 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     return () => window.clearTimeout(timer);
   }, [allLeads, getPublishKey, publishLeadsBatch, publishedSlugs, storageStatus]);
 
-  const currentList = activeTab === 'whatsapp' ? parsed.whatsappLeads : parsed.otherLeads;
+  const currentList =
+    activeTab === 'whatsapp'
+      ? parsed.whatsappLeads
+      : activeTab === 'other'
+        ? parsed.otherLeads
+        : parsed.websiteLeads;
 
   const filteredList = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
@@ -291,9 +300,11 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   }, [currentList, contactedMap, statusFilter, searchTerm]);
 
   const readyPendingCount = parsed.whatsappLeads.filter((l) => !contactedMap[l.id]).length;
-  const contactedTotalCount = [...parsed.whatsappLeads, ...parsed.otherLeads].filter(
-    (l) => contactedMap[l.id]
-  ).length;
+  const contactedTotalCount = [
+    ...parsed.whatsappLeads,
+    ...parsed.otherLeads,
+    ...parsed.websiteLeads,
+  ].filter((l) => contactedMap[l.id]).length;
 
   const getPreviewLink = (lead: ParsedProspect, extraPublished?: Record<string, string>) => {
     const pubKey = getPublishKey(lead);
@@ -685,26 +696,50 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
             {/* Live Filter Stats Grid */}
             <div className="mt-6 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-5 sm:grid-cols-4">
-              <div className="rounded-xl bg-[#0E1219] p-3 text-center">
+              <button
+                type="button"
+                onClick={() => setActiveTab('whatsapp')}
+                className={`cursor-pointer rounded-xl border p-3 text-center transition-colors ${
+                  activeTab === 'whatsapp'
+                    ? 'border-emerald-500/50 bg-[#0E1219]'
+                    : 'border-transparent bg-[#0E1219] hover:border-white/15'
+                }`}
+              >
                 <p className="font-display text-xl font-black text-emerald-400">
                   {parsed.whatsappLeads.length}
                 </p>
                 <p className="text-[10px] font-bold text-slate-400 uppercase">WhatsApp</p>
-              </div>
-              <div className="rounded-xl bg-[#0E1219] p-3 text-center">
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('other')}
+                className={`cursor-pointer rounded-xl border p-3 text-center transition-colors ${
+                  activeTab === 'other'
+                    ? 'border-amber-500/50 bg-[#0E1219]'
+                    : 'border-transparent bg-[#0E1219] hover:border-white/15'
+                }`}
+              >
                 <p className="font-display text-xl font-black text-amber-400">
                   {parsed.otherLeads.length}
                 </p>
                 <p className="text-[10px] font-bold text-slate-400 uppercase">Llamar / IG</p>
-              </div>
-              <div className="rounded-xl bg-[#0E1219] p-3 text-center">
-                <p className="font-display text-xl font-black text-slate-300">
-                  {parsed.discardedWithWebsite}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('website')}
+                className={`cursor-pointer rounded-xl border p-3 text-center transition-colors ${
+                  activeTab === 'website'
+                    ? 'border-sky-500/50 bg-[#0E1219]'
+                    : 'border-transparent bg-[#0E1219] hover:border-white/15'
+                }`}
+              >
+                <p className="font-display text-xl font-black text-sky-300">
+                  {parsed.websiteLeads.length}
                 </p>
                 <p className="text-[10px] font-bold text-slate-400 uppercase">Con Web</p>
-              </div>
-              <div className="rounded-xl bg-[#0E1219] p-3 text-center">
-                <p className="font-display text-xl font-black text-sky-400">
+              </button>
+              <div className="rounded-xl border border-transparent bg-[#0E1219] p-3 text-center">
+                <p className="font-display text-xl font-black text-slate-300">
                   {parsed.duplicatesRemoved}
                 </p>
                 <p className="text-[10px] font-bold text-slate-400 uppercase">Duplicados</p>
@@ -778,6 +813,19 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               <Phone className="h-4 w-4" />
               <span>Solo Llamada / Buscar IG ({parsed.otherLeads.length})</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('website')}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm ${
+                activeTab === 'website'
+                  ? 'bg-sky-500 text-[#0B0D11] shadow-lg'
+                  : 'border border-white/10 bg-[#0E1219] text-slate-300 hover:text-white'
+              }`}
+            >
+              <Globe className="h-4 w-4" />
+              <span>Con Web ({parsed.websiteLeads.length})</span>
+            </button>
           </div>
 
           {/* Search, Status Filter & Export */}
@@ -846,13 +894,45 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               <p className="font-display text-lg font-bold text-white">
                 {parsed.totalBlocks === 0
                   ? 'Pega tus primeros resultados de Google Maps arriba'
-                  : 'No hay prospectos en esta vista con los filtros actuales'}
+                  : activeTab === 'whatsapp' &&
+                      parsed.whatsappLeads.length === 0 &&
+                      parsed.otherLeads.length + parsed.websiteLeads.length > 0
+                    ? 'Ningún negocio de este bloque tiene celular WhatsApp sin web'
+                    : 'No hay prospectos en esta vista con los filtros actuales'}
               </p>
-              <p className="mx-auto mt-2 max-w-lg text-sm text-slate-400">
+              <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
                 {parsed.totalBlocks === 0
                   ? 'También puedes hacer clic en "Cargar Ejemplo" para probar el limpiador automático, la vista previa /preview y el envío en 1 clic por WhatsApp.'
-                  : 'Prueba cambiar de pestaña o quitar el filtro de búsqueda.'}
+                  : activeTab === 'whatsapp' &&
+                      parsed.whatsappLeads.length === 0 &&
+                      parsed.otherLeads.length + parsed.websiteLeads.length > 0
+                    ? `En este bloque no hubo negocios sin web con celular WhatsApp (0412/0414/0416/0422/0424/0426), pero encontramos ${parsed.otherLeads.length} en Solo Llamada / IG y ${parsed.websiteLeads.length} con Sitio Web.`
+                    : 'Prueba cambiar de pestaña o quitar el filtro de búsqueda.'}
               </p>
+              {parsed.totalBlocks > 0 && (
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  {parsed.otherLeads.length > 0 && activeTab !== 'other' && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('other')}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-[#0B0D11] transition hover:bg-amber-400"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      <span>Ver Solo Llamada / Buscar IG ({parsed.otherLeads.length})</span>
+                    </button>
+                  )}
+                  {parsed.websiteLeads.length > 0 && activeTab !== 'website' && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('website')}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs font-extrabold text-[#0B0D11] transition hover:bg-sky-400"
+                    >
+                      <Globe className="h-3.5 w-3.5" />
+                      <span>Ver Con Web ({parsed.websiteLeads.length})</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -887,7 +967,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300">
                               <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                               <span>
@@ -897,6 +977,12 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                             <span className="rounded-full bg-white/8 px-2.5 py-0.5 text-[10px] font-bold text-slate-300 uppercase">
                               {NICHE_TEMPLATES[niche].shortLabel}
                             </span>
+                            {lead.hasWebsite && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-extrabold text-sky-300">
+                                <Globe className="h-2.5 w-2.5" />
+                                <span>Tiene Web</span>
+                              </span>
+                            )}
                           </div>
                           <h3 className="mt-2.5 font-display text-lg leading-snug font-black text-white">
                             {lead.name}
