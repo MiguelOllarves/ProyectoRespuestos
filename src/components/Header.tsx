@@ -34,7 +34,7 @@ export function Header({ demo }: HeaderProps) {
     <header className="sticky top-0 z-50 w-full">
       {/* Top Bar */}
       <div className="border-b border-white/10 bg-obsidian text-xs text-neutral-300">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-4 py-2 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-4 py-2 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <a
               href="#ubicacion"
@@ -73,35 +73,38 @@ export function Header({ demo }: HeaderProps) {
             : 'border-b border-white/5 bg-carbon/90 backdrop-blur-sm'
         }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8 xl:gap-10">
           {/* Brand Logo */}
-          <a href="#inicio" className="group flex items-center gap-3">
+          <a href="#inicio" className="group flex min-w-0 shrink items-center gap-3">
             <BrandMark
               monogram={demo.identity.monogram}
               accent={demo.theme.accent}
               className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105"
             />
-            <div className="leading-tight">
-              <span className="block font-display text-sm font-extrabold tracking-tight text-white sm:text-base">
+            <div className="min-w-0 leading-tight">
+              <span className="block truncate whitespace-nowrap font-display text-sm font-extrabold tracking-tight text-white sm:text-base">
                 {demo.identity.shortName}
                 {demo.identity.shortNameAccentSuffix && (
                   <span className="text-brand">{demo.identity.shortNameAccentSuffix}</span>
                 )}
               </span>
-              <span className="block text-[11px] font-medium tracking-wider text-neutral-400 uppercase">
-                {demo.identity.category} ·{' '}
-                <span className="text-neutral-200">{demo.identity.slogan}</span>
+              <span className="block truncate text-[11px] font-medium tracking-wider text-neutral-400 uppercase">
+                {demo.identity.category}
+                <span className="hidden 2xl:inline">
+                  {' '}
+                  · <span className="text-neutral-200">{demo.identity.slogan}</span>
+                </span>
               </span>
             </div>
           </a>
 
           {/* Desktop Links */}
-          <div className="hidden items-center gap-7 lg:flex">
+          <div className="hidden shrink-0 items-center lg:flex lg:gap-5 xl:gap-8">
             {navLinks.slice(0, 4).map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="text-sm font-medium text-neutral-300 transition-colors hover:text-white"
+                className="whitespace-nowrap text-sm font-medium text-neutral-300 transition-colors hover:text-white"
               >
                 {link.label}
               </a>
@@ -110,22 +113,22 @@ export function Header({ demo }: HeaderProps) {
               href={quickWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand/25 transition-all hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-brand py-2.5 text-sm font-bold text-white shadow-lg shadow-brand/25 transition-all hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0 lg:px-4 xl:px-5"
             >
-              <WhatsAppIcon className="h-4 w-4" />
+              <WhatsAppIcon className="h-4 w-4 shrink-0" />
               <span>{demo.nav.ctaLabel}</span>
             </a>
           </div>
 
           {/* Mobile Controls */}
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex shrink-0 items-center gap-2 lg:hidden">
             <a
               href={quickWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white shadow-md shadow-brand/25 sm:px-4 sm:text-sm"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white shadow-md shadow-brand/25 sm:px-4 sm:text-sm"
             >
-              <WhatsAppIcon className="h-4 w-4" />
+              <WhatsAppIcon className="h-4 w-4 shrink-0" />
               <span>WhatsApp</span>
             </a>
             <button
