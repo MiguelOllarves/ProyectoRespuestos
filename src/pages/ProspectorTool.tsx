@@ -44,17 +44,18 @@ const STORAGE_WA_MODE_KEY = 'maom_prospector_wa_mode_v1';
 
 type StorageHealthStatus = 'checking' | 'ready' | 'unconfigured';
 type StorageProvider = 'redis' | 'none';
-type WhatsAppLaunchMode = 'web' | 'app';
+type WhatsAppLaunchMode = 'desktop' | 'web' | 'mobile';
 
 function loadDefaultWaMode(): WhatsAppLaunchMode {
   if (typeof window === 'undefined') return 'web';
   try {
     const saved = window.localStorage.getItem(STORAGE_WA_MODE_KEY);
-    if (saved === 'web' || saved === 'app') return saved;
+    if (saved === 'desktop' || saved === 'web' || saved === 'mobile') return saved;
+    if (saved === 'app') return 'mobile';
   } catch {
     // ignore storage errors
   }
-  return /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent) ? 'app' : 'web';
+  return /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent) ? 'mobile' : 'web';
 }
 
 function buildWhatsAppDirectHref(
@@ -63,6 +64,9 @@ function buildWhatsAppDirectHref(
   mode: WhatsAppLaunchMode
 ): string {
   const encoded = encodeURIComponent(text);
+  if (mode === 'desktop') {
+    return `whatsapp://send?phone=${phoneIntl}&text=${encoded}`;
+  }
   if (mode === 'web') {
     return `https://web.whatsapp.com/send?phone=${phoneIntl}&text=${encoded}`;
   }
@@ -599,34 +603,55 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 <p className="block text-xs font-bold tracking-wide text-slate-300 uppercase">
                   Abrir chats desde tu sesión en:
                 </p>
-                <div className="mt-1.5 grid grid-cols-2 gap-2">
+                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => changeWaMode('desktop')}
+                    className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-all ${
+                      waMode === 'desktop'
+                        ? 'border-[#25D366]/60 bg-[#25D366]/15 text-[#4ade80]'
+                        : 'border-white/15 bg-[#0E1219] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    App PC ⚡
+                  </button>
                   <button
                     type="button"
                     onClick={() => changeWaMode('web')}
-                    className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-extrabold transition-all ${
+                    className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-all ${
                       waMode === 'web'
                         ? 'border-[#25D366]/60 bg-[#25D366]/15 text-[#4ade80]'
                         : 'border-white/15 bg-[#0E1219] text-slate-400 hover:text-white'
                     }`}
                   >
-                    WhatsApp Web (PC)
+                    WhatsApp Web
                   </button>
                   <button
                     type="button"
-                    onClick={() => changeWaMode('app')}
-                    className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-extrabold transition-all ${
-                      waMode === 'app'
+                    onClick={() => changeWaMode('mobile')}
+                    className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-all ${
+                      waMode === 'mobile'
                         ? 'border-[#25D366]/60 bg-[#25D366]/15 text-[#4ade80]'
                         : 'border-white/15 bg-[#0E1219] text-slate-400 hover:text-white'
                     }`}
                   >
-                    App WhatsApp (Móvil / Desktop)
+                    Móvil
                   </button>
                 </div>
                 <p className="mt-1.5 text-[11px] leading-snug text-slate-400">
-                  Se abrirá el chat del cliente desde tu sesión activa de WhatsApp (
-                  <strong className="text-slate-200">0416-0695955</strong>) con el mensaje ya
-                  escrito; solo presiona Enter para enviar.
+                  {waMode === 'desktop' ? (
+                    <>
+                      Salta directo al chat en tu <strong className="text-slate-200">App de WhatsApp para Windows</strong> sin abrir pestañas ni recargar (marca &quot;Permitir siempre&quot; la primera vez).
+                    </>
+                  ) : waMode === 'web' ? (
+                    <>
+                      Por seguridad del navegador, WhatsApp Web abre una pestaña nueva cada vez. Para 0 recargas, instala <strong className="text-slate-200">WhatsApp para Windows</strong> y usa <strong className="text-[#4ade80]">App PC ⚡</strong>.
+                    </>
+                  ) : (
+                    <>
+                      Abre directo el chat en la app móvil de WhatsApp (<strong className="text-slate-200">0416-0695955</strong>) con el mensaje ya escrito; solo presiona Enviar.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -960,8 +985,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                       {lead.hasMobileWhatsApp ? (
                         <a
                           href={waHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          target={waMode === 'desktop' ? undefined : '_blank'}
+                          rel={waMode === 'desktop' ? undefined : 'noopener noreferrer'}
                           onClick={() => {
                             markContacted(lead.id, true);
                             if (storageStatus === 'ready' && !isShortPublished) {
