@@ -41,9 +41,10 @@ const LANDLINE_PHONE_RE = /(?:\+?58[\s.-]?)?0?(2\d{2})[\s.-]?(\d{3})[\s.-]?(\d{4
 const RATING_AND_REVIEWS_RE = /\b([1-5][.,]\d)\s*\(([\d.,]+)\)/;
 const RATING_ONLY_RE = /^([1-5][.,]\d)$/;
 const REVIEWS_ONLY_RE = /^\(([\d.,]+)\)$/;
-const HOURS_RE = /(?:abierto|cerrado|abre\s+a\s+las|cierra\s+a\s+las|lun|mar|mi[eé]|jue|vie|s[aá]b|dom|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?))/i;
+const HOURS_RE = /(?:abierto|cerrado|abre\s+a\s+las|cierra\s+a\s+las|\b(?:lun|mar|mi[eé]|jue|vie|s[aá]b|dom)\b|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?))/i;
+const PURE_CATEGORY_RE = /^(?:cl[ií]nica\s+dental|consultorio\s+dental|dentista|odont[oó]logo|centro\s+odontol[oó]gico|tienda\s+de\s+repuestos(?:\s+para\s+autom[oó]viles)?|taller\s+mec[aá]nico|barber[ií]a|peluquer[ií]a|restaurante)$/i;
 const ADDRESS_HINT_RE =
-  /(?:av\.?|avenida|calle|carrera|vereda|cc\.?|c\.c\.|centro\s+comercial|torre|edif\.?|edificio|local|piso|pb|planta\s+baja|urb\.?|urbanizaci[oó]n|sector|zona|chacao|las\s+mercedes|altamira|caracas|miranda|distrito\s+capital|maracay|valencia|barquisimeto|maracaibo|lecher[ií]a|puerto\s+la\s+cruz|fuerte\s+tiuna|los\s+palos\s+grandes|sabana\s+grande|la\s+candelaria|el\s+rosal|bole[ií]ta)/i;
+  /(?:av\.?|avenida|calle|carrera|vereda|cc\.?|c\.c\.|centro\s+comercial|torre|edif\.?|edificio|local|piso|pb|planta\s+baja|urb\.?|urbanizaci[oó]n|sector|zona|pl\.|plaza|chacao|las\s+mercedes|altamira|caracas|miranda|distrito\s+capital|maracay|valencia|barquisimeto|maracaibo|lecher[ií]a|puerto\s+la\s+cruz|fuerte\s+tiuna|los\s+palos\s+grandes|sabana\s+grande|la\s+candelaria|el\s+rosal|bole[ií]ta)/i;
 
 export function normalizeBusinessName(name: string): string {
   return name
@@ -56,11 +57,16 @@ export function normalizeBusinessName(name: string): string {
 }
 
 function cleanLine(line: string): string {
-  return line.replace(/^[\u00b7•\-–—\s]+|[\u00b7•\-–—\s]+$/g, '').trim();
+  return line
+    .replace(/[\uE000-\uF8FF♿]/g, ' ')
+    .replace(/[\u00b7•]\s*[\u00b7•]/g, '·')
+    .replace(/^[\u00b7•\-–—\s]+|[\u00b7•\-–—\s]+$/g, '')
+    .trim();
 }
 
 function isLikelyCategoryOrNoise(line: string): boolean {
   if (NOISE_LINE_RE.test(line)) return true;
+  if (PURE_CATEGORY_RE.test(line)) return true;
   if (RATING_AND_REVIEWS_RE.test(line) || RATING_ONLY_RE.test(line) || REVIEWS_ONLY_RE.test(line)) {
     return true;
   }
@@ -177,6 +183,9 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
           name = line;
           continue;
         }
+      } else if (normalizeBusinessName(line) === normalizeBusinessName(name)) {
+        // Skip duplicate title lines pasted from Google Maps
+        continue;
       }
 
       if (!hours && HOURS_RE.test(line)) {
@@ -185,18 +194,25 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
       }
 
       if (!address && (ADDRESS_HINT_RE.test(line) || /,\s*[A-Za-zÁÉÍÓÚáéíóú]/.test(line))) {
-        const parts = line.split(/[·|•]/).map((p) => p.trim()).filter(Boolean);
-        const addrPart = parts.find((p) => ADDRESS_HINT_RE.test(p));
-        address = (addrPart ?? line).replace(/[·•]\s*$/, '').trim();
+        const parts = line
+          .split(/[·|•]/)
+          .map((p) => p.trim())
+          .filter((p) => p.length > 0 && !PURE_CATEGORY_RE.test(p));
+        const addrPart = parts.find((p) => ADDRESS_HINT_RE.test(p)) ?? parts[parts.length - 1];
+        if (addrPart && !PURE_CATEGORY_RE.test(addrPart)) {
+          address = addrPart.replace(/[·•]\s*$/, '').trim();
+        }
       }
     }
 
     // Fallback name / address / hours
     if (!name) continue;
+    const normalizedTargetName = normalizeBusinessName(name);
     if (!address) {
       const fallbackLine = lines.find(
         (l) =>
           l !== name &&
+          normalizeBusinessName(l) !== normalizedTargetName &&
           l !== hours &&
           !isLikelyCategoryOrNoise(l) &&
           !MOBILE_PHONE_RE.test(l) &&
@@ -340,7 +356,7 @@ export function exportLeadsToCsv(
       closingHookText,
     });
     const waUrl = lead.whatsappNumber
-      ? `https://wa.me/${lead.whatsappNumber}?text=${encodeURIComponent(pitch)}`
+      ? `https://api.whatsapp.com/send?phone=${lead.whatsappNumber}&text=${encodeURIComponent(pitch)}`
       : '';
     const status = contactedMap[lead.id] ? 'Contactado' : 'Pendiente';
 

@@ -40,9 +40,34 @@ import {
 } from '../utils/previewBuilder';
 
 const STORAGE_CONTACTED_KEY = 'maom_prospector_contacted_v1';
+const STORAGE_WA_MODE_KEY = 'maom_prospector_wa_mode_v1';
 
 type StorageHealthStatus = 'checking' | 'ready' | 'unconfigured';
 type StorageProvider = 'redis' | 'none';
+type WhatsAppLaunchMode = 'web' | 'app';
+
+function loadDefaultWaMode(): WhatsAppLaunchMode {
+  if (typeof window === 'undefined') return 'web';
+  try {
+    const saved = window.localStorage.getItem(STORAGE_WA_MODE_KEY);
+    if (saved === 'web' || saved === 'app') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent) ? 'app' : 'web';
+}
+
+function buildWhatsAppDirectHref(
+  phoneIntl: string,
+  text: string,
+  mode: WhatsAppLaunchMode
+): string {
+  const encoded = encodeURIComponent(text);
+  if (mode === 'web') {
+    return `https://web.whatsapp.com/send?phone=${phoneIntl}&text=${encoded}`;
+  }
+  return `https://api.whatsapp.com/send?phone=${phoneIntl}&text=${encoded}`;
+}
 
 function loadContactedMap(): Record<string, boolean> {
   try {
@@ -84,6 +109,16 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [isSyncingShortLinks, setIsSyncingShortLinks] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [showStorageGuide, setShowStorageGuide] = useState(true);
+  const [waMode, setWaMode] = useState<WhatsAppLaunchMode>(() => loadDefaultWaMode());
+
+  const changeWaMode = (nextMode: WhatsAppLaunchMode) => {
+    setWaMode(nextMode);
+    try {
+      window.localStorage.setItem(STORAGE_WA_MODE_KEY, nextMode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   useEffect(() => {
     document.title = 'Prospector Masivo Google Maps | DEMOS PARA TI';
@@ -270,26 +305,6 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       h: lead.hours,
       nicho: niche,
     });
-  };
-
-  const handleSendWhatsApp = async (lead: ParsedProspect) => {
-    const pubKey = getPublishKey(lead);
-    let extraPublished: Record<string, string> | undefined;
-    if (storageStatus === 'ready' && !publishedSlugs[pubKey]) {
-      extraPublished = await publishLeadsBatch([lead]);
-    }
-
-    const previewUrl = getPreviewLink(lead, extraPublished);
-    const pitch = buildProspectWhatsAppPitch({
-      prospect: lead,
-      previewUrl,
-      priceUsd,
-      includeClosingHook,
-      closingHookText,
-    });
-    const waUrl = `https://wa.me/${lead.whatsappNumber}?text=${encodeURIComponent(pitch)}`;
-    markContacted(lead.id, true);
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleCopyPitch = async (lead: ParsedProspect) => {
@@ -578,6 +593,42 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   />
                 </div>
               )}
+
+              {/* WhatsApp Launch Mode Toggle */}
+              <div>
+                <p className="block text-xs font-bold tracking-wide text-slate-300 uppercase">
+                  Abrir chats desde tu sesión en:
+                </p>
+                <div className="mt-1.5 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => changeWaMode('web')}
+                    className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-extrabold transition-all ${
+                      waMode === 'web'
+                        ? 'border-[#25D366]/60 bg-[#25D366]/15 text-[#4ade80]'
+                        : 'border-white/15 bg-[#0E1219] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    WhatsApp Web (PC)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => changeWaMode('app')}
+                    className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-extrabold transition-all ${
+                      waMode === 'app'
+                        ? 'border-[#25D366]/60 bg-[#25D366]/15 text-[#4ade80]'
+                        : 'border-white/15 bg-[#0E1219] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    App WhatsApp (Móvil / Desktop)
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-snug text-slate-400">
+                  Se abrirá el chat del cliente desde tu sesión activa de WhatsApp (
+                  <strong className="text-slate-200">0416-0695955</strong>) con el mensaje ya
+                  escrito; solo presiona Enter para enviar.
+                </p>
+              </div>
             </div>
 
             {/* Live Filter Stats Grid */}
@@ -755,6 +806,14 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 const pubKey = getPublishKey(lead, effectiveSlug);
                 const isShortPublished = Boolean(publishedSlugs[pubKey]);
                 const previewHref = getPreviewLink(lead);
+                const pitchText = buildProspectWhatsAppPitch({
+                  prospect: lead,
+                  previewUrl: previewHref,
+                  priceUsd,
+                  includeClosingHook,
+                  closingHookText,
+                });
+                const waHref = buildWhatsAppDirectHref(lead.whatsappNumber, pitchText, waMode);
                 const igSearchHref = `https://www.google.com/search?q=${encodeURIComponent(
                   `site:instagram.com "${lead.name}" Caracas`
                 )}`;
@@ -899,9 +958,16 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                       </div>
 
                       {lead.hasMobileWhatsApp ? (
-                        <button
-                          type="button"
-                          onClick={() => handleSendWhatsApp(lead)}
+                        <a
+                          href={waHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            markContacted(lead.id, true);
+                            if (storageStatus === 'ready' && !isShortPublished) {
+                              void publishLeadsBatch([lead]);
+                            }
+                          }}
                           className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-xs font-black text-white shadow-lg transition-all hover:-translate-y-0.5 sm:text-sm ${
                             isContacted
                               ? 'bg-emerald-700 hover:bg-emerald-600'
@@ -914,7 +980,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                               ? `Reenviar WhatsApp ($${priceUsd}) ✅`
                               : `Enviar WhatsApp ($${priceUsd})`}
                           </span>
-                        </button>
+                        </a>
                       ) : lead.phoneTel ? (
                         <a
                           href={`tel:${lead.phoneTel}`}
