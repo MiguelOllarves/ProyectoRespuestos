@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AgencyCatalog } from './components/AgencyCatalog';
 import { LandingPage } from './components/LandingPage';
+import { SuperShaiLanding } from './components/SuperShaiLanding';
 import { DEMOS, getDemoBySlug } from './data/demos';
 
 type RouteState =
@@ -53,6 +54,9 @@ export function App() {
   }
 
   const activeDemo = getDemoBySlug(route.slug) ?? DEMOS[0];
+  if (activeDemo.slug === 'super-shai') {
+    return <SuperShaiLanding key={activeDemo.slug} demo={activeDemo} />;
+  }
   return <LandingPage key={activeDemo.slug} demo={activeDemo} />;
 }
 
