@@ -3,12 +3,14 @@ import { barberiaImperialDemo } from './barberiaImperial.ts';
 import { brasaUrbanaDemo } from './brasaUrbana.ts';
 import { frioExpressDemo } from './frioExpress.ts';
 import { sonrisaCaracasDemo } from './sonrisaCaracas.ts';
+import { superJunin1212Demo } from './superJunin1212.ts';
 import { toyorooselveltDemo } from './toyorooselvelt.ts';
 
 export const DEFAULT_DEMO_SLUG = 'toyorooselvelt';
 
 export const DEMOS: DemoConfig[] = [
   toyorooselveltDemo,
+  superJunin1212Demo,
   sonrisaCaracasDemo,
   barberiaImperialDemo,
   frioExpressDemo,

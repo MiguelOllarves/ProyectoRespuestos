@@ -95,6 +95,7 @@ El proyecto funciona como un **motor Multi-Demo White-Label** desplegado en **ht
 | :--- | :--- | :--- | :--- |
 | **Catálogo Comercial** | Hub Multi-Demo **Demos Para Ti** + Copiador de Mensajes | `https://demos-para-ti.vercel.app/` | Multi-nicho |
 | **Automotriz** | Auto Repuestos Toyota — TOYOROOSELVELT, C.A. | `https://demos-para-ti.vercel.app/demo/toyorooselvelt` | `#EB0A1E` + `#111111` |
+| **Automotriz** | Auto Repuestos Súper Junín 1212, C.A. | `https://demos-para-ti.vercel.app/demo/super-junin-1212` | `#DC2626` + `#111111` |
 | **Salud y Clínicas** | Clínica Dental Sonrisa Caracas (Chacao) | `https://demos-para-ti.vercel.app/demo/sonrisa-caracas` | `#0284C7` + `#0B1320` |
 | **Belleza y Barbería** | Barbería Imperial VIP (Las Mercedes) | `https://demos-para-ti.vercel.app/demo/barberia-imperial` | `#D97706` + `#0E0C0A` |
 | **Servicios Técnicos** | Frío Express Venezuela (A/A a domicilio) | `https://demos-para-ti.vercel.app/demo/frio-express` | `#0EA5E9` + `#0A1420` |
