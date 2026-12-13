@@ -3,6 +3,8 @@
 @theme inline {
   --font-display: "Montserrat", system-ui, -apple-system, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-editorial: "Playfair Display", Georgia, serif;
+  --font-clinical: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --color-brand: var(--brand-accent, #EB0A1E);
   --color-brand-hover: var(--brand-accent-hover, #cc081a);
   --color-carbon: var(--brand-bg, #111111);
@@ -21,5 +23,43 @@
     background-color: #111111;
     color: #ffffff;
     overflow-x: hidden;
+  }
+}
+
+@layer components {
+  .shai-input {
+    border: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    color: #0b0f17;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .shai-input::placeholder {
+    color: #94a3b8;
+  }
+
+  .shai-input:focus {
+    border-color: #d97706;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 4px rgb(250 204 21 / 0.25);
+    outline: none;
+  }
+
+  .corona-input {
+    border: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    color: #0e2439;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .corona-input::placeholder {
+    color: #94a3b8;
+  }
+
+  .corona-input:focus {
+    border-color: #0284c7;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 4px rgb(2 132 199 / 0.16);
+    outline: none;
   }
 }

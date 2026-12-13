@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AgencyCatalog } from './components/AgencyCatalog';
+import { CoronaDentalLanding } from './components/CoronaDentalLanding';
 import { LandingPage } from './components/LandingPage';
 import { SuperShaiLanding } from './components/SuperShaiLanding';
 import { DEMOS, getDemoBySlug } from './data/demos';
@@ -56,6 +57,9 @@ export function App() {
   const activeDemo = getDemoBySlug(route.slug) ?? DEMOS[0];
   if (activeDemo.slug === 'super-shai') {
     return <SuperShaiLanding key={activeDemo.slug} demo={activeDemo} />;
+  }
+  if (activeDemo.slug === 'corona-odontologia') {
+    return <CoronaDentalLanding key={activeDemo.slug} demo={activeDemo} />;
   }
   return <LandingPage key={activeDemo.slug} demo={activeDemo} />;
 }

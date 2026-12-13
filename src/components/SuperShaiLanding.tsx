@@ -857,7 +857,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder="Ej. Edgardo Jiménez"
-                          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0B0F17] placeholder:text-slate-400 focus:border-[#D97706] focus:bg-white focus:ring-4 focus:ring-[#FACC15]/25 focus:outline-none"
+                          className="shai-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm font-medium"
                         />
                       </div>
                       <div>
@@ -874,7 +874,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="Ej. 0424-1234567"
-                          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0B0F17] placeholder:text-slate-400 focus:border-[#D97706] focus:bg-white focus:ring-4 focus:ring-[#FACC15]/25 focus:outline-none"
+                          className="shai-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm font-medium"
                         />
                       </div>
                     </div>
@@ -891,7 +891,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                           id="shai-department"
                           value={department}
                           onChange={(e) => setDepartment(e.target.value)}
-                          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-semibold text-[#0B0F17] focus:border-[#D97706] focus:bg-white focus:ring-4 focus:ring-[#FACC15]/25 focus:outline-none"
+                          className="shai-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm font-semibold"
                         >
                           {DEPARTMENTS.map((d) => (
                             <option key={d.id} value={d.id}>
@@ -915,7 +915,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                           value={vehicleModel}
                           onChange={(e) => setVehicleModel(e.target.value)}
                           placeholder={currentTab.placeholder}
-                          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0B0F17] placeholder:text-slate-400 focus:border-[#D97706] focus:bg-white focus:ring-4 focus:ring-[#FACC15]/25 focus:outline-none"
+                          className="shai-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm font-medium"
                         />
                       </div>
                     </div>
@@ -974,7 +974,7 @@ export function SuperShaiLanding({ demo }: SuperShaiLandingProps) {
                         value={details}
                         onChange={(e) => setDetails(e.target.value)}
                         placeholder="Ej. Kit de embrague JAC 1040, filtro de gasolina, pastillas de freno, o revisión en taller..."
-                        className="mt-1.5 w-full resize-none rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm font-medium text-[#0B0F17] placeholder:text-slate-400 focus:border-[#D97706] focus:bg-white focus:ring-4 focus:ring-[#FACC15]/25 focus:outline-none"
+                        className="shai-input mt-1.5 w-full resize-none rounded-xl px-4 py-3 text-sm font-medium"
                       />
                     </div>
 

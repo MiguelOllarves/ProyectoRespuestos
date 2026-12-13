@@ -1,6 +1,7 @@
 import type { DemoConfig, NicheCategory } from '../../types/demo.ts';
 import { barberiaImperialDemo } from './barberiaImperial.ts';
 import { brasaUrbanaDemo } from './brasaUrbana.ts';
+import { coronaOdontologiaDemo } from './coronaOdontologia.ts';
 import { frioExpressDemo } from './frioExpress.ts';
 import { sonrisaCaracasDemo } from './sonrisaCaracas.ts';
 import { superJunin1212Demo } from './superJunin1212.ts';
@@ -13,6 +14,7 @@ export const DEMOS: DemoConfig[] = [
   toyorooselveltDemo,
   superJunin1212Demo,
   superShaiDemo,
+  coronaOdontologiaDemo,
   sonrisaCaracasDemo,
   barberiaImperialDemo,
   frioExpressDemo,
