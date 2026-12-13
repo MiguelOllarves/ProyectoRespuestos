@@ -42,7 +42,7 @@ import {
 const STORAGE_CONTACTED_KEY = 'maom_prospector_contacted_v1';
 
 type StorageHealthStatus = 'checking' | 'ready' | 'unconfigured';
-type StorageProvider = 'redis' | 'blob' | 'none';
+type StorageProvider = 'redis' | 'none';
 
 function loadContactedMap(): Record<string, boolean> {
   try {
@@ -386,7 +386,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/12 px-3 py-1.5 text-xs font-extrabold text-sky-300">
                   <Cloud className="h-3.5 w-3.5" />
                   <span>
-                    Links Cortos Activos ({storageProvider === 'redis' ? 'Redis' : 'Blob'})
+                    Links Cortos Activos ({storageProvider === 'redis' ? 'Upstash Redis' : 'Storage'})
                   </span>
                 </span>
                 {allLeads.length > 0 && (

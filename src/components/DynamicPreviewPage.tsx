@@ -1,9 +1,24 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
-import { CoronaDentalLanding } from './CoronaDentalLanding';
-import { LandingPage } from './LandingPage';
 import { PreviewBanner } from './PreviewBanner';
-import { SuperShaiLanding } from './SuperShaiLanding';
+
+const CoronaDentalLanding = lazy(() =>
+  import('./CoronaDentalLanding').then((m) => ({ default: m.CoronaDentalLanding }))
+);
+const LandingPage = lazy(() =>
+  import('./LandingPage').then((m) => ({ default: m.LandingPage }))
+);
+const SuperShaiLanding = lazy(() =>
+  import('./SuperShaiLanding').then((m) => ({ default: m.SuperShaiLanding }))
+);
+
+function PreviewTemplateLoader() {
+  return (
+    <div className="flex min-h-[70vh] items-center justify-center bg-[#0B0D11] text-white">
+      <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-sky-400" />
+    </div>
+  );
+}
 import {
   buildDynamicDemoConfig,
   loadLocalPreviewCache,
@@ -134,23 +149,25 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
   return (
     <>
       <PreviewBanner businessName={demo.identity.brandName} />
-      {renderer === 'corona' ? (
-        <CoronaDentalLanding
-          key={previewKey}
-          demo={demo}
-          isPreview
-          reviewCountLabel={reviewCount}
-        />
-      ) : renderer === 'shai' ? (
-        <SuperShaiLanding
-          key={previewKey}
-          demo={demo}
-          isPreview
-          reviewCountLabel={reviewCount}
-        />
-      ) : (
-        <LandingPage key={previewKey} demo={demo} />
-      )}
+      <Suspense fallback={<PreviewTemplateLoader />}>
+        {renderer === 'corona' ? (
+          <CoronaDentalLanding
+            key={previewKey}
+            demo={demo}
+            isPreview
+            reviewCountLabel={reviewCount}
+          />
+        ) : renderer === 'shai' ? (
+          <SuperShaiLanding
+            key={previewKey}
+            demo={demo}
+            isPreview
+            reviewCountLabel={reviewCount}
+          />
+        ) : (
+          <LandingPage key={previewKey} demo={demo} />
+        )}
+      </Suspense>
     </>
   );
 }

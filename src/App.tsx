@@ -1,11 +1,32 @@
-import { useEffect, useState } from 'react';
-import { AgencyCatalog } from './components/AgencyCatalog';
-import { CoronaDentalLanding } from './components/CoronaDentalLanding';
-import { DynamicPreviewPage } from './components/DynamicPreviewPage';
-import { LandingPage } from './components/LandingPage';
-import { SuperShaiLanding } from './components/SuperShaiLanding';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { DEMOS, getDemoBySlug } from './data/demos';
-import { ProspectorTool } from './pages/ProspectorTool';
+
+const AgencyCatalog = lazy(() =>
+  import('./components/AgencyCatalog').then((m) => ({ default: m.AgencyCatalog }))
+);
+const CoronaDentalLanding = lazy(() =>
+  import('./components/CoronaDentalLanding').then((m) => ({ default: m.CoronaDentalLanding }))
+);
+const DynamicPreviewPage = lazy(() =>
+  import('./components/DynamicPreviewPage').then((m) => ({ default: m.DynamicPreviewPage }))
+);
+const LandingPage = lazy(() =>
+  import('./components/LandingPage').then((m) => ({ default: m.LandingPage }))
+);
+const SuperShaiLanding = lazy(() =>
+  import('./components/SuperShaiLanding').then((m) => ({ default: m.SuperShaiLanding }))
+);
+const ProspectorTool = lazy(() =>
+  import('./pages/ProspectorTool').then((m) => ({ default: m.ProspectorTool }))
+);
+
+function RouteLoader() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#0B0D11] text-white">
+      <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-sky-400" />
+    </div>
+  );
+}
 
 type RouteState =
   | { view: 'catalog' }
@@ -72,32 +93,54 @@ export function App() {
   };
 
   if (route.view === 'catalog') {
-    return <AgencyCatalog onNavigate={navigate} />;
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <AgencyCatalog onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
   if (route.view === 'prospector') {
-    return <ProspectorTool onNavigate={navigate} />;
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <ProspectorTool onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
   if (route.view === 'preview') {
     return (
-      <DynamicPreviewPage
-        key={route.slug ?? route.search}
-        slug={route.slug}
-        search={route.search}
-        onNavigate={navigate}
-      />
+      <Suspense fallback={<RouteLoader />}>
+        <DynamicPreviewPage
+          key={route.slug ?? route.search}
+          slug={route.slug}
+          search={route.search}
+          onNavigate={navigate}
+        />
+      </Suspense>
     );
   }
 
   const activeDemo = getDemoBySlug(route.slug) ?? DEMOS[0];
   if (activeDemo.slug === 'super-shai') {
-    return <SuperShaiLanding key={activeDemo.slug} demo={activeDemo} />;
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <SuperShaiLanding key={activeDemo.slug} demo={activeDemo} />
+      </Suspense>
+    );
   }
   if (activeDemo.slug === 'corona-odontologia') {
-    return <CoronaDentalLanding key={activeDemo.slug} demo={activeDemo} />;
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <CoronaDentalLanding key={activeDemo.slug} demo={activeDemo} />
+      </Suspense>
+    );
   }
-  return <LandingPage key={activeDemo.slug} demo={activeDemo} />;
+  return (
+    <Suspense fallback={<RouteLoader />}>
+      <LandingPage key={activeDemo.slug} demo={activeDemo} />
+    </Suspense>
+  );
 }
 
 export default App;

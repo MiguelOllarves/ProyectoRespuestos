@@ -118,7 +118,7 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json({ ok: false, error: 'NO_VALID_ITEMS' }, { status: 400 });
     }
 
-    const chunkSize = provider === 'redis' ? 25 : 10;
+    const chunkSize = 25;
     const savedResults: Array<{ id?: unknown; slug: string; path: string }> = [];
 
     for (let i = 0; i < prepared.length; i += chunkSize) {

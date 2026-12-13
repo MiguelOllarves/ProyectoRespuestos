@@ -1,8 +1,7 @@
-import { get, put } from '@vercel/blob';
 import { Redis } from '@upstash/redis';
 
 export type PreviewNicheKey = 'salud' | 'automotriz' | 'barberia' | 'tecnico' | 'gastronomia';
-export type StorageProvider = 'redis' | 'blob' | 'none';
+export type StorageProvider = 'redis' | 'none';
 
 export interface StoredPreviewRecord {
   slug: string;
@@ -75,9 +74,7 @@ function getRedisCredentials(): { url: string; token: string } | null {
 }
 
 export function detectStorageProvider(): StorageProvider {
-  if (getRedisCredentials()) return 'redis';
-  if (process.env.BLOB_READ_WRITE_TOKEN) return 'blob';
-  return 'none';
+  return getRedisCredentials() ? 'redis' : 'none';
 }
 
 export function sanitizePreviewSlug(raw: string): string {
@@ -161,16 +158,6 @@ export function sanitizePreviewPayload(
   };
 }
 
-function getPreferredBlobAccess(): 'public' | 'private' {
-  return process.env.BLOB_ACCESS === 'private' ? 'private' : 'public';
-}
-
-function isBlobAccessMismatchError(err: unknown): boolean {
-  if (!(err instanceof Error)) return false;
-  const msg = err.message.toLowerCase();
-  return msg.includes('private') || msg.includes('public') || msg.includes('access');
-}
-
 function createRedisClient(): Redis {
   const creds = getRedisCredentials();
   if (!creds) {
@@ -187,34 +174,8 @@ export async function savePreviewRecord(
     throw new Error('STORAGE_NOT_CONFIGURED');
   }
 
-  if (provider === 'redis') {
-    const redis = createRedisClient();
-    await redis.set(`preview:${record.slug}`, record, { ex: 60 * 60 * 24 * 180 });
-    return { provider };
-  }
-
-  const pathname = `previews/${record.slug}.json`;
-  const payload = JSON.stringify(record);
-  const primaryAccess = getPreferredBlobAccess();
-  const secondaryAccess: 'public' | 'private' = primaryAccess === 'public' ? 'private' : 'public';
-
-  try {
-    await put(pathname, payload, {
-      access: primaryAccess,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: 'application/json',
-    });
-  } catch (err) {
-    if (!isBlobAccessMismatchError(err)) throw err;
-    await put(pathname, payload, {
-      access: secondaryAccess,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: 'application/json',
-    });
-  }
-
+  const redis = createRedisClient();
+  await redis.set(`preview:${record.slug}`, record, { ex: 60 * 60 * 24 * 180 });
   return { provider };
 }
 
@@ -227,38 +188,7 @@ export async function getPreviewRecord(
     return { record: null, provider };
   }
 
-  if (provider === 'redis') {
-    const redis = createRedisClient();
-    const record = await redis.get<StoredPreviewRecord>(`preview:${slug}`);
-    return { record: record ?? null, provider };
-  }
-
-  const pathname = `previews/${slug}.json`;
-  const primaryAccess = getPreferredBlobAccess();
-  const secondaryAccess: 'public' | 'private' = primaryAccess === 'public' ? 'private' : 'public';
-
-  let result = null;
-  try {
-    result = await get(pathname, { access: primaryAccess });
-  } catch (err) {
-    if (err instanceof Error && err.name === 'BlobNotFoundError') {
-      return { record: null, provider };
-    }
-    if (!isBlobAccessMismatchError(err)) throw err;
-    try {
-      result = await get(pathname, { access: secondaryAccess });
-    } catch (retryErr) {
-      if (retryErr instanceof Error && retryErr.name === 'BlobNotFoundError') {
-        return { record: null, provider };
-      }
-      throw retryErr;
-    }
-  }
-
-  if (!result || result.statusCode !== 200) {
-    return { record: null, provider };
-  }
-
-  const record = (await new Response(result.stream).json()) as StoredPreviewRecord;
-  return { record, provider };
+  const redis = createRedisClient();
+  const record = await redis.get<StoredPreviewRecord>(`preview:${slug}`);
+  return { record: record ?? null, provider };
 }
