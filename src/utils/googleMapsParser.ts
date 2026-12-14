@@ -20,6 +20,7 @@ export interface ParsedProspect {
   whatsappNumber: string;
   hasMobileWhatsApp: boolean;
   hasWebsite: boolean;
+  mapsUrl?: string;
   rawBlock: string;
 }
 
@@ -33,7 +34,7 @@ export interface ParseResult {
 }
 
 const NOISE_LINE_RE =
-  /^(patrocinado|resultados?|ordenar|todas|guardar|compartir|cerca|enviar al tel[eé]fono|indicaciones|c[oó]mo llegar|sitio web|agregar|descripci[oó]n general|opiniones|acerca de|fotos|fotos y videos|videos|todo|exterior|interior|peinado|del propietario|agregar fotos y videos|resumen de opiniones|escribir una opini[oó]n|m[aá]s opiniones(?:\s*\(\d+\))?|me gusta|llamada|reservar|en la tienda|compras en tienda|retiros? en (?:la puerta|tienda)|entrega a domicilio|no hay opiniones|sin opiniones|no hay m[aá]s resultados\.?|tu historial de google maps|agregar una etiqueta|sugerir una edici[oó]n|agregar la informaci[oó]n que falta|(?:agregar|a[ñn]adir|add)\s+(?:un\s+)?(?:sitio\s+web|website)|ver m[aá]s horas|horarios de mayor concurrencia|en tiempo real.*|poco concurrido|menos concurrido.*|m[aá]s concurrido.*|servicios|local guide.*|\d+\s+opiniones?(?:\s*[·•]\s*\d+\s+fotos?)?|\d+\s+fotos?|(?:editado\s+)?hace\s+.*|\+\d+|m[aá]s|\d+|·|\u00b7|\s*)$/i;
+  /^(patrocinado|resultados?|ordenar|todas|guardar|compartir|cerca|enviar al tel[eé]fono|indicaciones|c[oó]mo llegar|sitio web|agregar|descripci[oó]n general|opiniones|acerca de|fotos|fotos y videos|videos|todo|exterior|interior|peinado|del propietario|agregar fotos y videos|resumen de opiniones|escribir una opini[oó]n|m[aá]s opiniones(?:\s*\(\d+\))?|me gusta|llamada|reservar|en la tienda|compras en tienda|retiros? en (?:la puerta|tienda)|entrega a domicilio|servicios en el lugar|no hay opiniones|sin opiniones|no hay m[aá]s resultados\.?|tu historial de google maps|agregar una etiqueta|sugerir una edici[oó]n|agregar la informaci[oó]n que falta|(?:agregar|a[ñn]adir|add)\s+(?:un\s+)?(?:sitio\s+web|website)|ver m[aá]s horas|horarios de mayor concurrencia|en tiempo real.*|poco concurrido|menos concurrido.*|m[aá]s concurrido.*|servicios|local guide.*|\d+\s+opiniones?(?:\s*[·•]\s*\d+\s+fotos?)?|\d+\s+fotos?|(?:editado\s+)?hace\s+.*|\+\d+|m[aá]s|\d+|·|\u00b7|\s*)$/i;
 
 const WEBSITE_BLOCK_RE =
   /\bsitio\s+web\b|https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com\.ve|com|net|org|ve|io)\b/i;
@@ -41,8 +42,12 @@ const WEBSITE_BLOCK_RE =
 const MISSING_WEBSITE_CTA_RE =
   /\b(?:agregar|a[ñn]adir|add)\s+(?:un\s+)?(?:sitio\s+web|website)\b/gi;
 
+const MARKDOWN_LINK_LINE_RE = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/;
+const GOOGLE_MAPS_URL_RE =
+  /^https?:\/\/(?:www\.)?(?:google\.com\/maps|maps\.google\.|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
+
 const MAPS_OR_SOCIAL_URL_RE =
-  /https?:\/\/(?:www\.)?(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[^\s]+|maps\b[^\s]*|instagram\.com[^\s]*|facebook\.com[^\s]*|tiktok\.com[^\s]*|wa\.me[^\s]*|api\.whatsapp\.com[^\s]*)|\bapp\.goo\.gl\/[^\s]+/gi;
+  /https?:\/\/(?:www\.)?(?:google\.com\/maps[^\s)]*|maps\.app\.goo\.gl[^\s)]*|goo\.gl\/maps[^\s)]*|maps\.google\.[^\s)]*|maps\b[^\s)]*|instagram\.com[^\s)]*|facebook\.com[^\s)]*|tiktok\.com[^\s)]*|wa\.me[^\s)]*|api\.whatsapp\.com[^\s)]*)|\bapp\.goo\.gl\/[^\s)]+/gi;
 
 const MOBILE_PHONE_RE =
   /(?:\+?58[\s.-]?)?\(?0?(4(?:12|14|16|22|24|26))\)?[\s.-]?(\d{3})[\s.-]?(\d{2})[\s.-]?(\d{2})\b/;
@@ -55,7 +60,7 @@ const RATING_SPLIT_MARKER_RE =
   /^(?:[1-5][.,]\d(?:\s*\([\d.,]+\))?|no hay opiniones|sin opiniones|no reviews)$/i;
 const HOURS_RE = /(?:abierto|cerrado|abre\s+a\s+las|cierra\s+a\s+las|\b(?:lun|mar|mi[eé]|jue|vie|s[aá]b|dom)\b|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?))/i;
 const PURE_CATEGORY_RE =
-  /^(?:cl[ií]nica\s+dental|consultorio\s+dental|dentista|odont[oó]logo|centro\s+odontol[oó]gico|proveedor\s+de\s+repuestos[^·•]*|tienda\s+de\s+(?:piezas|repuestos)[^·•]*|taller\s+de\s+reparaci[oó]n[^·•]*|taller\s+mec[aá]nico|mercado\s+de\s+autom[oó]viles|automoci[oó]n|importador|tienda\s+de\s+electr[oó]nica|barber[ií]a(?:\s+y\s+peluquer[ií]a)?|barber\s*shop|peluquer[ií]a|sal[oó]n\s+de\s+belleza|sal[oó]n\s+de\s+(?:manicura|u[ñn]as)[^·•]*|centro\s+de\s+est[eé]tica|spa|nail\s*(?:salon|bar)|beauty\s+salon|tienda\s+de\s+belleza|restaurante)$/i;
+  /^(?:cl[ií]nica\s+dental|consultorio\s+dental|dentista|odont[oó]logo|centro\s+odontol[oó]gico|proveedor\s+de\s+repuestos[^·•]*|tienda\s+de\s+(?:piezas|repuestos)[^·•]*|taller\s+de\s+reparaci[oó]n[^·•]*|taller\s+mec[aá]nico|mercado\s+de\s+autom[oó]viles|automoci[oó]n|importador|tienda\s+de\s+electr[oó]nica|barber[ií]a(?:\s+y\s+peluquer[ií]a)?|barber\s*shop|peluquer[ií]a|sal[oó]n\s+de\s+belleza|sal[oó]n\s+de\s+(?:manicura|u[ñn]as)[^·•]*|centro\s+de\s+est[eé]tica|spa(?:\s+y\s+gimnasio)?|cuidado\s+del\s+cabello|estilista|escuela\s+de\s+peluquer[ií]a|alojamiento|complejo\s+de\s+viviendas|centro\s+comercial|venezolana|nail\s*(?:salon|bar)|beauty\s+salon|tienda\s+de\s+belleza|restaurante)$/i;
 const ADDRESS_HINT_RE =
   /(?:av\.?|avenida|calle|\bc\.\s*\d|\bc\.\s+[a-záéíóú]|carrera|vereda|cc\.?|c\.c\.|centro\s+comercial|torre|edif\.?|edificio|local|piso|pb|planta\s+baja|urb\.?|urbanizaci[oó]n|sector|zona|pl\.|plaza|chacao|las\s+mercedes|altamira|caracas|miranda|distrito\s+capital|maracay|valencia|barquisimeto|maracaibo|lecher[ií]a|puerto\s+la\s+cruz|fuerte\s+tiuna|los\s+palos\s+grandes|sabana\s+grande|la\s+candelaria|el\s+rosal|bole[ií]ta)/i;
 const PLUS_CODE_RE = /^[A-Z0-9]{4}\+[A-Z0-9]{2,4}\b/i;
@@ -79,6 +84,18 @@ function cleanLine(line: string): string {
     .replace(/[\u00b7•]\s*[\u00b7•]/g, '·')
     .replace(/^[\u00b7•\-–—\s]+|[\u00b7•\-–—\s]+$/g, '')
     .trim();
+}
+
+function unwrapMarkdownLine(line: string): { text: string; mapsUrl?: string } {
+  const match = MARKDOWN_LINK_LINE_RE.exec(line.trim());
+  if (!match) {
+    return { text: line };
+  }
+  const cleanLabel = cleanLine(match[1]);
+  if (GOOGLE_MAPS_URL_RE.test(match[2])) {
+    return { text: cleanLabel, mapsUrl: match[2] };
+  }
+  return { text: line };
 }
 
 function isLikelyCategoryOrNoise(line: string): boolean {
@@ -163,8 +180,8 @@ function isInvalidBusinessName(line: string): boolean {
 function findCardStartIndex(rawLines: string[], ratingIdx: number, minIndex: number): number {
   let startIdx = Math.max(minIndex, ratingIdx - 1);
   if (ratingIdx >= 2 && ratingIdx - 2 >= minIndex) {
-    const normPrev = normalizeBusinessName(rawLines[ratingIdx - 2]);
-    const normCurr = normalizeBusinessName(rawLines[ratingIdx - 1]);
+    const normPrev = normalizeBusinessName(unwrapMarkdownLine(rawLines[ratingIdx - 2]).text);
+    const normCurr = normalizeBusinessName(unwrapMarkdownLine(rawLines[ratingIdx - 1]).text);
     if (normPrev && normPrev === normCurr) {
       startIdx = ratingIdx - 2;
     }
@@ -343,16 +360,26 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
   let duplicatesRemoved = 0;
 
   for (const block of rawChunks) {
+    let mapsUrl: string | undefined;
     const lines = block
       .split(/\r?\n/)
       .map(cleanLine)
+      .map((l) => {
+        const unwrapped = unwrapMarkdownLine(l);
+        if (unwrapped.mapsUrl && !mapsUrl) {
+          mapsUrl = unwrapped.mapsUrl;
+        }
+        return unwrapped.text;
+      })
       .filter((l) => l.length > 0 && !NOISE_LINE_RE.test(l));
 
     if (lines.length === 0) continue;
 
     // Extract rating & review count (capture FIRST valid rating & count)
     let rating = '5.0';
-    let reviewsCount = '12';
+    let reviewsCount = /\b(?:no\s+hay\s+opiniones|sin\s+opiniones|no\s+reviews)\b/i.test(block)
+      ? '0'
+      : '12';
     let hasRating = false;
     let hasCount = false;
     const combinedRatingMatch = block.match(RATING_AND_REVIEWS_RE);
@@ -524,6 +551,7 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
       whatsappNumber,
       hasMobileWhatsApp,
       hasWebsite,
+      ...(mapsUrl ? { mapsUrl } : {}),
       rawBlock: block,
     };
 
@@ -628,13 +656,22 @@ export function buildProspectWhatsAppPitch(opts: {
     `Un saludo al equipo de *${prospect.name}* 👋`,
   ];
 
-  const reputationLines = [
-    `Vi su excelente reputación en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} opiniones), pero noté que aún no cuentan con una página web propia para captar más clientes directos desde el teléfono.`,
-    `Estaba revisando negocios destacados en Google Maps (${prospect.rating}⭐ y ${prospect.reviewsCount} reseñas) y vi que todavía no tienen una página web propia conectada directo a su WhatsApp.`,
-    `Noté que tienen muy buenas referencias en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} opiniones), pero aún les falta su propia página web para convertir esas búsquedas en clientes diarios.`,
-    `Me encontré con su ficha en Google Maps (${prospect.rating}⭐ · ${prospect.reviewsCount} reseñas) y quise hacerles una muestra visual para que aprovechen mejor todo ese tráfico hacia su WhatsApp.`,
-    `Vi las excelentes reseñas que tienen en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} comentarios) y preparé una muestra rápida de cómo se vería su propia página web profesional.`,
-  ];
+  const hasReviews = prospect.reviewsCount !== '0' && prospect.reviewsCount.trim().length > 0;
+  const reputationLines = hasReviews
+    ? [
+        `Vi su excelente reputación en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} opiniones), pero noté que aún no cuentan con una página web propia para captar más clientes directos desde el teléfono.`,
+        `Estaba revisando negocios destacados en Google Maps (${prospect.rating}⭐ y ${prospect.reviewsCount} reseñas) y vi que todavía no tienen una página web propia conectada directo a su WhatsApp.`,
+        `Noté que tienen muy buenas referencias en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} opiniones), pero aún les falta su propia página web para convertir esas búsquedas en clientes diarios.`,
+        `Me encontré con su ficha en Google Maps (${prospect.rating}⭐ · ${prospect.reviewsCount} reseñas) y quise hacerles una muestra visual para que aprovechen mejor todo ese tráfico hacia su WhatsApp.`,
+        `Vi las excelentes reseñas que tienen en Google Maps (${prospect.rating}⭐ con ${prospect.reviewsCount} comentarios) y preparé una muestra rápida de cómo se vería su propia página web profesional.`,
+      ]
+    : [
+        `Vi su ficha en Google Maps y noté que aún no cuentan con una página web propia para captar más clientes directos desde el teléfono.`,
+        `Estaba revisando negocios locales en Google Maps y vi que todavía no tienen una página web propia conectada directo a su WhatsApp.`,
+        `Noté su ubicación en Google Maps y quise prepararles una muestra de página web profesional para convertir esas búsquedas en citas directas por WhatsApp.`,
+        `Me encontré con su perfil en Google Maps y armé una muestra visual para que reciban reservas y consultas directo en su WhatsApp.`,
+        `Preparé una muestra rápida de cómo se vería la página web profesional de su negocio conectada directo a su WhatsApp.`,
+      ];
 
   const introLines = [
     `Les diseñé sin compromiso esta vista previa funcional ya personalizada con su nombre, dirección y botón directo a su WhatsApp:`,

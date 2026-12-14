@@ -45,6 +45,7 @@ import {
 } from '../utils/previewBuilder';
 
 const STORAGE_CONTACTED_KEY = 'maom_prospector_contacted_v1';
+const STORAGE_CUSTOM_PHONES_KEY = 'maom_prospector_custom_phones_v1';
 const STORAGE_NICHE_KEY = 'maom_prospector_niche_v1';
 const STORAGE_WA_MODE_KEY = 'maom_prospector_wa_mode_v2';
 const STORAGE_ACTIVE_SELLER_KEY = 'maom_prospector_active_seller_v1';
@@ -67,6 +68,18 @@ function loadSavedNiche(): PreviewNiche {
     // ignore storage errors
   }
   return 'salud';
+}
+
+function loadCustomPhonesMap(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(STORAGE_CUSTOM_PHONES_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
 }
 
 function getTodayDateKey(): string {
@@ -175,6 +188,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [storageStatus, setStorageStatus] = useState<StorageHealthStatus>('checking');
   const [storageProvider, setStorageProvider] = useState<StorageProvider>('none');
   const [customSlugs, setCustomSlugs] = useState<Record<string, string>>({});
+  const [customPhones, setCustomPhones] = useState<Record<string, string>>(() =>
+    loadCustomPhonesMap()
+  );
   const [publishedSlugs, setPublishedSlugs] = useState<Record<string, string>>({});
   const [isSyncingShortLinks, setIsSyncingShortLinks] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -332,7 +348,40 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     persistContacted({ ...contactedMap, [id]: value });
   };
 
+  const updateCustomPhone = (id: string, rawPhone: string) => {
+    const next = { ...customPhones };
+    if (rawPhone.trim()) {
+      next[id] = rawPhone;
+    } else {
+      delete next[id];
+    }
+    setCustomPhones(next);
+    try {
+      window.localStorage.setItem(STORAGE_CUSTOM_PHONES_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const parsed = useMemo(() => parseGoogleMapsText(rawText), [rawText]);
+
+  const resolveEffectiveLead = useCallback(
+    (lead: ParsedProspect): ParsedProspect => {
+      const manualRaw = customPhones[lead.id]?.trim() ?? '';
+      if (manualRaw.replace(/\D/g, '').length >= 7) {
+        const norm = normalizeVenezuelanPhone(manualRaw);
+        return {
+          ...lead,
+          phoneDisplay: norm.display,
+          phoneTel: norm.tel,
+          whatsappNumber: norm.whatsapp,
+          hasMobileWhatsApp: norm.isMobile,
+        };
+      }
+      return lead;
+    },
+    [customPhones]
+  );
 
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://demos-para-ti.vercel.app';
@@ -343,9 +392,11 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   );
 
   const getPublishKey = useCallback(
-    (lead: ParsedProspect, slugOverride?: string) =>
-      `${lead.id}:${niche}:${slugOverride ?? getEffectiveSlug(lead)}:${activeSeller.whatsapp}`,
-    [activeSeller.whatsapp, getEffectiveSlug, niche]
+    (lead: ParsedProspect, slugOverride?: string) => {
+      const eff = resolveEffectiveLead(lead);
+      return `${lead.id}:${niche}:${slugOverride ?? getEffectiveSlug(lead)}:${activeSeller.whatsapp}:${eff.whatsappNumber || eff.phoneDisplay}`;
+    },
+    [activeSeller.whatsapp, getEffectiveSlug, niche, resolveEffectiveLead]
   );
 
   const allLeads = useMemo(
@@ -360,15 +411,17 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     async (leads: ParsedProspect[]): Promise<Record<string, string>> => {
       if (leads.length === 0) return {};
 
-      for (const lead of leads) {
-        const slug = getEffectiveSlug(lead);
+      const resolvedLeads = leads.map((lead) => resolveEffectiveLead(lead));
+
+      for (const eff of resolvedLeads) {
+        const slug = getEffectiveSlug(eff);
         saveLocalPreviewCache(slug, {
-          n: lead.name,
-          t: lead.phoneDisplay,
-          d: lead.address,
-          r: lead.rating,
-          c: lead.reviewsCount,
-          h: lead.hours,
+          n: eff.name,
+          t: eff.phoneDisplay,
+          d: eff.address,
+          r: eff.rating,
+          c: eff.reviewsCount,
+          h: eff.hours,
           nicho: niche,
           s: activeSeller.whatsapp,
         });
@@ -381,18 +434,18 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       const newlyPublished: Record<string, string> = {};
 
       try {
-        for (let i = 0; i < leads.length; i += 100) {
-          const chunk = leads.slice(i, i + 100);
+        for (let i = 0; i < resolvedLeads.length; i += 100) {
+          const chunk = resolvedLeads.slice(i, i + 100);
           const payload = {
-            items: chunk.map((lead) => ({
-              id: lead.id,
-              slug: getEffectiveSlug(lead),
-              n: lead.name,
-              t: lead.phoneDisplay,
-              d: lead.address,
-              r: lead.rating,
-              c: lead.reviewsCount,
-              h: lead.hours,
+            items: chunk.map((eff) => ({
+              id: eff.id,
+              slug: getEffectiveSlug(eff),
+              n: eff.name,
+              t: eff.phoneDisplay,
+              d: eff.address,
+              r: eff.rating,
+              c: eff.reviewsCount,
+              h: eff.hours,
               nicho: niche,
               s: activeSeller.whatsapp,
             })),
@@ -414,10 +467,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           };
 
           if (json?.ok && Array.isArray(json.results)) {
+            const chunkById = new Map(chunk.map((item) => [item.id, item]));
             for (const item of json.results) {
               if (!item.id) continue;
+              const matched = chunkById.get(item.id);
+              const phoneToken = matched ? matched.whatsappNumber || matched.phoneDisplay : '';
               const shortUrl = buildShortPreviewUrl(origin, item.slug);
-              const key = `${item.id}:${niche}:${item.slug}:${activeSeller.whatsapp}`;
+              const key = `${item.id}:${niche}:${item.slug}:${activeSeller.whatsapp}:${phoneToken}`;
               newlyPublished[key] = shortUrl;
             }
           }
@@ -434,24 +490,25 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
       return newlyPublished;
     },
-    [activeSeller.whatsapp, getEffectiveSlug, niche, origin, storageStatus]
+    [activeSeller.whatsapp, getEffectiveSlug, niche, origin, resolveEffectiveLead, storageStatus]
   );
 
   useEffect(() => {
     for (const lead of allLeads) {
-      const slug = getEffectiveSlug(lead);
+      const eff = resolveEffectiveLead(lead);
+      const slug = getEffectiveSlug(eff);
       saveLocalPreviewCache(slug, {
-        n: lead.name,
-        t: lead.phoneDisplay,
-        d: lead.address,
-        r: lead.rating,
-        c: lead.reviewsCount,
-        h: lead.hours,
+        n: eff.name,
+        t: eff.phoneDisplay,
+        d: eff.address,
+        r: eff.rating,
+        c: eff.reviewsCount,
+        h: eff.hours,
         nicho: niche,
         s: activeSeller.whatsapp,
       });
     }
-  }, [activeSeller.whatsapp, allLeads, getEffectiveSlug, niche]);
+  }, [activeSeller.whatsapp, allLeads, getEffectiveSlug, niche, resolveEffectiveLead]);
 
   useEffect(() => {
     if (storageStatus !== 'ready' || allLeads.length === 0) return;
@@ -499,23 +556,25 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   ].filter((l) => contactedMap[l.id]).length;
 
   const getPreviewLink = (lead: ParsedProspect, extraPublished?: Record<string, string>) => {
+    const eff = resolveEffectiveLead(lead);
     const pubKey = getPublishKey(lead);
     const shortUrl = extraPublished?.[pubKey] ?? publishedSlugs[pubKey];
     if (shortUrl) return shortUrl;
 
     return buildPreviewUrl(origin, {
-      n: lead.name,
-      t: lead.phoneDisplay,
-      d: lead.address,
-      r: lead.rating,
-      c: lead.reviewsCount,
-      h: lead.hours,
+      n: eff.name,
+      t: eff.phoneDisplay,
+      d: eff.address,
+      r: eff.rating,
+      c: eff.reviewsCount,
+      h: eff.hours,
       nicho: niche,
       s: activeSeller.whatsapp,
     });
   };
 
   const handleCopyPitch = async (lead: ParsedProspect) => {
+    const eff = resolveEffectiveLead(lead);
     const pubKey = getPublishKey(lead);
     let extraPublished: Record<string, string> | undefined;
     if (storageStatus === 'ready' && !publishedSlugs[pubKey]) {
@@ -524,25 +583,27 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
     const previewUrl = getPreviewLink(lead, extraPublished);
     const pitch = buildProspectWhatsAppPitch({
-      prospect: lead,
+      prospect: eff,
       previewUrl,
       priceUsd,
       includePrice,
       includeClosingHook,
       closingHookText,
-      variantIndex: rotateCopy ? computeLeadVariantIndex(lead.id) : 0,
+      variantIndex: rotateCopy ? computeLeadVariantIndex(eff.id) : 0,
     });
     try {
       await navigator.clipboard.writeText(pitch);
-      setCopiedId(lead.id);
-      setTimeout(() => setCopiedId((prev) => (prev === lead.id ? null : prev)), 2200);
+      setCopiedId(eff.id);
+      setTimeout(() => setCopiedId((prev) => (prev === eff.id ? null : prev)), 2200);
     } catch {
       setCopiedId(null);
     }
   };
 
   const handleExportCsv = () => {
-    const allFiltered = [...parsed.whatsappLeads, ...parsed.otherLeads];
+    const allFiltered = [...parsed.whatsappLeads, ...parsed.otherLeads].map((lead) =>
+      resolveEffectiveLead(lead)
+    );
     if (allFiltered.length === 0) return;
 
     const shortSlugsMap: Record<string, string> = {};
@@ -1233,7 +1294,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   : activeTab === 'whatsapp' &&
                       parsed.whatsappLeads.length === 0 &&
                       parsed.otherLeads.length + parsed.websiteLeads.length > 0
-                    ? `En este bloque no hubo negocios sin web con celular WhatsApp (0412/0414/0416/0422/0424/0426), pero encontramos ${parsed.otherLeads.length} en Solo Llamada / IG y ${parsed.websiteLeads.length} con Sitio Web.`
+                    ? `Google Maps oculta los teléfonos en la lista lateral de algunos rubros (como Barberías y Salones). Hay ${parsed.otherLeads.length} negocios sin web en "Solo Llamada / Buscar IG": entra ahí, abre su Maps en 1 clic y pega su WhatsApp directo en la tarjeta para activarlos.`
                     : 'Prueba cambiar de pestaña o quitar el filtro de búsqueda.'}
               </p>
               {parsed.totalBlocks > 0 && (
@@ -1264,13 +1325,14 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           ) : (
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
               {filteredList.map((lead) => {
+                const effLead = resolveEffectiveLead(lead);
                 const isContacted = Boolean(contactedMap[lead.id]);
                 const effectiveSlug = getEffectiveSlug(lead);
                 const pubKey = getPublishKey(lead, effectiveSlug);
                 const isShortPublished = Boolean(publishedSlugs[pubKey]);
                 const previewHref = getPreviewLink(lead);
                 const pitchText = buildProspectWhatsAppPitch({
-                  prospect: lead,
+                  prospect: effLead,
                   previewUrl: previewHref,
                   priceUsd,
                   includePrice,
@@ -1278,10 +1340,15 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   closingHookText,
                   variantIndex: rotateCopy ? computeLeadVariantIndex(lead.id) : 0,
                 });
-                const waHref = buildWhatsAppDirectHref(lead.whatsappNumber, pitchText, waMode);
+                const waHref = buildWhatsAppDirectHref(effLead.whatsappNumber, pitchText, waMode);
                 const igSearchHref = `https://www.google.com/search?q=${encodeURIComponent(
                   `site:instagram.com "${lead.name}" Caracas`
                 )}`;
+                const mapsHref =
+                  lead.mapsUrl ||
+                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    `${lead.name} ${lead.address}`
+                  )}`;
 
                 return (
                   <article
@@ -1338,10 +1405,36 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                         </p>
                         <p className="flex items-center gap-2">
                           <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                          <span className="font-bold text-white">{lead.phoneDisplay}</span>
+                          <span className="font-bold text-white">{effLead.phoneDisplay}</span>
                         </p>
                         <p className="text-[11px] text-slate-400">{lead.hours}</p>
                       </div>
+
+                      {!lead.hasMobileWhatsApp && (
+                        <div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/8 p-2.5">
+                          <label
+                            htmlFor={`phone-manual-${lead.id}`}
+                            className="block text-[10px] font-extrabold tracking-wide text-amber-300 uppercase"
+                          >
+                            Pegar WhatsApp (actualiza demo y botón)
+                          </label>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <input
+                              id={`phone-manual-${lead.id}`}
+                              type="tel"
+                              value={customPhones[lead.id] ?? ''}
+                              onChange={(e) => updateCustomPhone(lead.id, e.target.value)}
+                              placeholder="Ej. 0412-9360419"
+                              className="prospector-input min-w-0 flex-1 rounded-lg px-2.5 py-1.5 font-mono text-xs"
+                            />
+                            {effLead.hasMobileWhatsApp && (
+                              <span className="shrink-0 rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-extrabold text-emerald-300">
+                                Listo ✓
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
 
                       {/* Short Link Slug Editor */}
                       <div className="mt-4 rounded-xl border border-white/10 bg-[#0E1219] p-2.5">
@@ -1388,59 +1481,69 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
                     {/* Card Actions */}
                     <div className="mt-5 space-y-2.5 border-t border-white/10 pt-4">
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         <a
                           href={previewHref}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => {
                             saveLocalPreviewCache(effectiveSlug, {
-                              n: lead.name,
-                              t: lead.phoneDisplay,
-                              d: lead.address,
-                              r: lead.rating,
-                              c: lead.reviewsCount,
-                              h: lead.hours,
+                              n: effLead.name,
+                              t: effLead.phoneDisplay,
+                              d: effLead.address,
+                              r: effLead.rating,
+                              c: effLead.reviewsCount,
+                              h: effLead.hours,
                               nicho: niche,
                               s: activeSeller.whatsapp,
                             });
                           }}
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
                         >
-                          <ExternalLink className="h-3.5 w-3.5 text-sky-400" />
-                          <span>Ver Demo</span>
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                          <span>Demo</span>
+                        </a>
+
+                        <a
+                          href={mapsHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
+                        >
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#EB0A1E]" />
+                          <span>Maps</span>
                         </a>
 
                         <a
                           href={igSearchHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
                         >
-                          <Search className="h-3.5 w-3.5 text-pink-400" />
-                          <span>Buscar IG</span>
+                          <Search className="h-3.5 w-3.5 shrink-0 text-pink-400" />
+                          <span>IG</span>
                         </a>
 
                         <button
                           type="button"
                           onClick={() => handleCopyPitch(lead)}
-                          className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
+                          className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
                         >
                           {copiedId === lead.id ? (
                             <>
-                              <Check className="h-3.5 w-3.5 text-emerald-400" />
-                              <span className="text-emerald-400">Copiado</span>
+                              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                              <span className="text-emerald-400">Listo</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="h-3.5 w-3.5 text-slate-300" />
-                              <span>Mensaje</span>
+                              <Copy className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+                              <span>Texto</span>
                             </>
                           )}
                         </button>
                       </div>
 
-                      {lead.hasMobileWhatsApp ? (
+                      {effLead.hasMobileWhatsApp ? (
                         <a
                           href={waHref}
                           target={waMode === 'desktop' ? undefined : '_blank'}
@@ -1469,13 +1572,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                                 : 'Enviar WhatsApp'}
                           </span>
                         </a>
-                      ) : lead.phoneTel ? (
+                      ) : effLead.phoneTel ? (
                         <a
-                          href={`tel:${lead.phoneTel}`}
+                          href={`tel:${effLead.phoneTel}`}
                           className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 font-display text-xs font-black text-[#0B0D11] transition-colors hover:bg-amber-400 sm:text-sm"
                         >
                           <Phone className="h-4 w-4" />
-                          <span>Llamar {lead.phoneDisplay}</span>
+                          <span>Llamar {effLead.phoneDisplay}</span>
                         </a>
                       ) : (
                         <a
