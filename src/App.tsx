@@ -25,8 +25,8 @@ const ProspectorTool = lazy(() =>
 
 function RouteLoader() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0B0D11] text-white">
-      <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-sky-400" />
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900 dark:bg-[#0B0D11] dark:text-white">
+      <div className="h-9 w-9 animate-spin rounded-full border-2 border-slate-200 border-t-sky-500 dark:border-white/15 dark:border-t-sky-400" />
     </div>
   );
 }

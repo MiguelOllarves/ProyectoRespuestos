@@ -138,7 +138,7 @@ function multiDemoStaticPagesPlugin(): Plugin {
         ogDescription:
           'Demos listas para vender más por WhatsApp: Automotriz, Odontología, Barbería VIP, Salones de Belleza, Servicios Técnicos y Gastronomía · Diseño Mobile-First.',
         ogImage: '/og/catalogo.jpg',
-        themeColor: '#0B0D11',
+        themeColor: '#F8FAFC',
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
@@ -162,7 +162,7 @@ function multiDemoStaticPagesPlugin(): Plugin {
         ogDescription:
           'Propuesta web funcional lista para recibir clientes y citas directo en tu WhatsApp.',
         ogImage: '/og/preview-exclusiva.jpg',
-        themeColor: '#0B0D11',
+        themeColor: '#F8FAFC',
         robots: 'noindex, nofollow',
         jsonLd: {
           '@context': 'https://schema.org',
@@ -187,7 +187,7 @@ function multiDemoStaticPagesPlugin(): Plugin {
         ogDescription:
           'Motor de limpieza de Google Maps y generación instantánea de demos personalizadas.',
         ogImage: '/og/catalogo.jpg',
-        themeColor: '#0B0D11',
+        themeColor: '#F8FAFC',
         robots: 'noindex, nofollow',
         jsonLd: {
           '@context': 'https://schema.org',

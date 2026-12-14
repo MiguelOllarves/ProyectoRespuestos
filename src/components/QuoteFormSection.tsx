@@ -85,7 +85,10 @@ export function QuoteFormSection({
   };
 
   return (
-    <section id="cotizar" className="relative bg-[#F4F6F9] py-20 text-carbon sm:py-24">
+    <section
+      id="cotizar"
+      className="relative bg-[#F4F6F9] py-20 text-slate-900 sm:py-24 dark:bg-obsidian dark:text-white"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           {/* Left Column: Benefits of Booking & Quoting Online */}
@@ -95,32 +98,36 @@ export function QuoteFormSection({
               <span>{demo.quote.eyebrow}</span>
             </span>
 
-            <h2 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight text-carbon sm:text-4xl">
+            <h2 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight text-slate-900 sm:text-4xl dark:text-white">
               {demo.quote.titlePrefix}{' '}
               <span className="text-brand">{demo.quote.titleAccent}</span>
             </h2>
 
-            <p className="mt-4 text-base leading-relaxed text-neutral-600">{demo.quote.subtitle}</p>
+            <p className="mt-4 text-base leading-relaxed text-neutral-600 dark:text-neutral-300">
+              {demo.quote.subtitle}
+            </p>
 
             {/* 3-Step Frictionless Process */}
             <ol className="mt-8 space-y-5">
               {demo.quote.steps.map((item) => (
                 <li key={item.step} className="flex items-start gap-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-carbon font-display text-sm font-black text-white">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 font-display text-sm font-black text-white dark:bg-metallic dark:ring-1 dark:ring-white/15">
                     {item.step}
                   </span>
                   <div>
-                    <h3 className="font-display text-base font-extrabold text-carbon">
+                    <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-white">
                       {item.title}
                     </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-neutral-600">{item.desc}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                      {item.desc}
+                    </p>
                   </div>
                 </li>
               ))}
             </ol>
 
             {/* Emergency / Extended Hours Box */}
-            <div className="mt-8 rounded-2xl border border-neutral-200 bg-carbon p-5 text-white shadow-xl">
+            <div className="mt-8 rounded-2xl border border-neutral-200 bg-slate-900 p-5 text-white shadow-xl dark:border-white/10 dark:bg-metallic">
               <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-emerald-400 uppercase">
                 <Clock className="h-4 w-4" />
                 <span>{demo.quote.emergencyBox.badge}</span>
@@ -153,8 +160,8 @@ export function QuoteFormSection({
 
           {/* Right Column: High-Conversion Interactive WhatsApp Form */}
           <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-3xl border border-neutral-200/90 bg-white shadow-2xl shadow-black/8">
-              <div className="border-b border-neutral-100 bg-metallic px-6 py-5 text-white sm:px-8">
+            <div className="overflow-hidden rounded-3xl border border-neutral-200/90 bg-white shadow-2xl shadow-black/8 dark:border-white/10 dark:bg-metallic dark:shadow-black/50">
+              <div className="border-b border-neutral-100 bg-slate-900 px-6 py-5 text-white sm:px-8 dark:border-white/10 dark:bg-carbon">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-display text-lg font-extrabold sm:text-xl">
@@ -178,7 +185,7 @@ export function QuoteFormSection({
                   <div>
                     <label
                       htmlFor="quote-name"
-                      className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
+                      className="block text-xs font-bold tracking-wide text-neutral-700 uppercase dark:text-neutral-300"
                     >
                       Nombre completo <span className="text-brand">*</span>
                     </label>
@@ -189,14 +196,14 @@ export function QuoteFormSection({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Ej. Carlos Mendoza"
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 focus:outline-none"
+                      className="landing-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm font-medium"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="quote-phone"
-                      className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
+                      className="block text-xs font-bold tracking-wide text-neutral-700 uppercase dark:text-neutral-300"
                     >
                       Teléfono / WhatsApp <span className="text-brand">*</span>
                     </label>
@@ -207,7 +214,7 @@ export function QuoteFormSection({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="Ej. 0412-1234567"
-                      className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 focus:outline-none"
+                      className="landing-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm font-medium"
                     />
                   </div>
                 </div>
@@ -216,7 +223,7 @@ export function QuoteFormSection({
                 <div>
                   <label
                     htmlFor="quote-item"
-                    className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
+                    className="block text-xs font-bold tracking-wide text-neutral-700 uppercase dark:text-neutral-300"
                   >
                     {demo.quote.itemFieldLabel} <span className="text-brand">*</span>
                   </label>
@@ -227,10 +234,12 @@ export function QuoteFormSection({
                     value={selectedItem}
                     onChange={(e) => onSelectedItemChange(e.target.value)}
                     placeholder={demo.quote.itemFieldPlaceholder}
-                    className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 focus:outline-none"
+                    className="landing-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm font-medium"
                   />
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-semibold text-neutral-500">Populares:</span>
+                    <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                      Populares:
+                    </span>
                     {demo.hero.quickChips.items.slice(0, 6).map((chip) => (
                       <button
                         key={chip}
@@ -238,7 +247,7 @@ export function QuoteFormSection({
                         onClick={() =>
                           onSelectedItemChange(`${demo.hero.quickChips.prefix ?? ''}${chip} `)
                         }
-                        className="cursor-pointer rounded-md border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:border-brand hover:bg-brand/10 hover:text-brand"
+                        className="cursor-pointer rounded-md border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:border-brand hover:bg-brand/10 hover:text-brand dark:border-white/10 dark:bg-carbon dark:text-neutral-200"
                       >
                         {chip}
                       </button>
@@ -250,7 +259,7 @@ export function QuoteFormSection({
                 <div>
                   <label
                     htmlFor="quote-service"
-                    className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
+                    className="block text-xs font-bold tracking-wide text-neutral-700 uppercase dark:text-neutral-300"
                   >
                     {demo.quote.serviceFieldLabel} <span className="text-brand">*</span>
                   </label>
@@ -270,27 +279,29 @@ export function QuoteFormSection({
                           onClick={() => onServiceTypeChange(option.value)}
                           className={`flex cursor-pointer flex-col rounded-xl border p-3.5 text-left transition-all ${
                             selected
-                              ? 'border-brand bg-brand/5 ring-2 ring-brand/20'
-                              : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300 hover:bg-white'
+                              ? 'border-brand bg-brand/5 ring-2 ring-brand/20 dark:bg-brand/15'
+                              : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300 hover:bg-white dark:border-white/10 dark:bg-carbon/70 dark:hover:border-white/25 dark:hover:bg-carbon'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className={`font-display text-xs font-extrabold ${
-                                selected ? 'text-brand' : 'text-carbon'
+                                selected ? 'text-brand' : 'text-slate-900 dark:text-white'
                               }`}
                             >
                               {option.title}
                             </span>
                             <span
                               className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                                selected ? 'border-brand bg-brand' : 'border-neutral-300 bg-white'
+                                selected
+                                  ? 'border-brand bg-brand'
+                                  : 'border-neutral-300 bg-white dark:border-white/25 dark:bg-metallic'
                               }`}
                             >
                               {selected && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
                             </span>
                           </div>
-                          <span className="mt-1 text-[11px] text-neutral-500">
+                          <span className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
                             {option.subtitle}
                           </span>
                         </button>
@@ -315,7 +326,7 @@ export function QuoteFormSection({
                 <div>
                   <label
                     htmlFor="quote-details"
-                    className="block text-xs font-bold tracking-wide text-neutral-700 uppercase"
+                    className="block text-xs font-bold tracking-wide text-neutral-700 uppercase dark:text-neutral-300"
                   >
                     {demo.quote.detailsFieldLabel}
                   </label>
@@ -325,7 +336,7 @@ export function QuoteFormSection({
                     value={details}
                     onChange={(e) => onDetailsChange(e.target.value)}
                     placeholder={demo.quote.detailsFieldPlaceholder}
-                    className="mt-1.5 w-full resize-none rounded-xl border border-neutral-300 bg-neutral-50 px-4 py-3 text-sm font-medium text-carbon placeholder:text-neutral-400 transition-all focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/10 focus:outline-none"
+                    className="landing-input mt-1.5 w-full resize-none rounded-xl px-4 py-3 text-sm font-medium"
                   />
                 </div>
 
@@ -347,7 +358,7 @@ export function QuoteFormSection({
                   <span>{demo.quote.submitLabel}</span>
                 </button>
 
-                <p className="flex items-center justify-center gap-2 text-center text-xs text-neutral-500">
+                <p className="flex items-center justify-center gap-2 text-center text-xs text-neutral-500 dark:text-neutral-400">
                   <Wrench className="h-3.5 w-3.5 text-brand" />
                   <span>
                     Al enviar se abrirá WhatsApp ({demo.identity.phoneDisplay}) con tu mensaje listo
@@ -357,14 +368,14 @@ export function QuoteFormSection({
 
                 {/* Confirmation / Fallback Card */}
                 {submittedUrl && (
-                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-100">
                     <div className="flex items-start gap-3">
-                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                       <div className="flex-1">
                         <p className="font-display text-sm font-extrabold">
                           ¡Solicitud lista para enviar por WhatsApp!
                         </p>
-                        <p className="mt-1 text-xs text-emerald-800">
+                        <p className="mt-1 text-xs text-emerald-800 dark:text-emerald-200">
                           Si la ventana no se abrió automáticamente, haz clic abajo para continuar
                           directo al chat de {demo.identity.shortName}.
                         </p>
@@ -381,7 +392,7 @@ export function QuoteFormSection({
                           <button
                             type="button"
                             onClick={handleCopyMessage}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-carbon dark:text-emerald-200"
                           >
                             <Copy className="h-3.5 w-3.5" />
                             <span>{copied ? '¡Mensaje copiado!' : 'Copiar resumen'}</span>

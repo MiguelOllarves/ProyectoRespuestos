@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --font-display: "Montserrat", system-ui, -apple-system, sans-serif;
@@ -20,9 +21,14 @@
   }
 
   body {
-    background-color: #111111;
-    color: #ffffff;
+    background-color: #f8fafc;
+    color: #0f172a;
     overflow-x: hidden;
+  }
+
+  .dark body {
+    background-color: #0b0d11;
+    color: #ffffff;
   }
 }
 
@@ -45,6 +51,56 @@
     outline: none;
   }
 
+  .dark .shai-input {
+    border-color: rgba(255, 255, 255, 0.14);
+    background-color: #0e1420;
+    color: #f8fafc;
+  }
+
+  .dark .shai-input::placeholder {
+    color: #64748b;
+  }
+
+  .dark .shai-input:focus {
+    border-color: #facc15;
+    background-color: #131b2b;
+    box-shadow: 0 0 0 4px rgb(250 204 21 / 0.2);
+  }
+
+  .landing-input {
+    border: 1px solid #d4d4d8;
+    background-color: #f8fafc;
+    color: #0f172a;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .landing-input::placeholder {
+    color: #94a3b8;
+  }
+
+  .landing-input:focus {
+    border-color: var(--brand-accent, #eb0a1e);
+    background-color: #ffffff;
+    box-shadow: 0 0 0 4px rgb(235 10 30 / 0.14);
+    outline: none;
+  }
+
+  .dark .landing-input {
+    border-color: rgba(255, 255, 255, 0.14);
+    background-color: #151922;
+    color: #f8fafc;
+  }
+
+  .dark .landing-input::placeholder {
+    color: #64748b;
+  }
+
+  .dark .landing-input:focus {
+    border-color: var(--brand-accent, #eb0a1e);
+    background-color: #1b202c;
+    box-shadow: 0 0 0 4px rgb(235 10 30 / 0.18);
+  }
+
   .corona-input {
     border: 1px solid #e2e8f0;
     background-color: #f8fafc;
@@ -64,21 +120,37 @@
   }
 
   .prospector-input {
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background-color: #0e1219;
-    color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #0f172a;
     transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
   }
 
   .prospector-input::placeholder {
-    color: #64748b;
+    color: #94a3b8;
   }
 
   .prospector-input:focus {
     border-color: #eb0a1e;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 4px rgb(235 10 30 / 0.14);
+    outline: none;
+  }
+
+  .dark .prospector-input {
+    border-color: rgba(255, 255, 255, 0.14);
+    background-color: #0e1219;
+    color: #f8fafc;
+  }
+
+  .dark .prospector-input::placeholder {
+    color: #64748b;
+  }
+
+  .dark .prospector-input:focus {
+    border-color: #eb0a1e;
     background-color: #131822;
     box-shadow: 0 0 0 4px rgb(235 10 30 / 0.16);
-    outline: none;
   }
 
   .salon-input {

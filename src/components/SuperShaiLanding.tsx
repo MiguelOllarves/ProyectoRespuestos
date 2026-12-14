@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { buildDemoWhatsAppUrl, type DemoConfig } from '../types/demo';
 import { BrandMark, GoogleGIcon, InstagramIcon, WhatsAppIcon } from './Icons';
+import { ThemeToggle } from './ThemeToggle';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -252,26 +253,26 @@ export function SuperShaiLanding({
   const currentTab = FLEET_TABS[activeTab];
 
   return (
-    <div className="min-h-screen bg-[#0B0F17] text-white selection:bg-[#FACC15] selection:text-[#0B0F17]">
+    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 selection:bg-[#FACC15] selection:text-[#0B0F17] dark:bg-[#0B0F17] dark:text-white">
       {/* Top Bar + Executive Spacious Navbar */}
       <header className="sticky top-0 z-50 w-full">
-        <div className="border-b border-white/10 bg-[#06090F] text-xs text-slate-300">
+        <div className="border-b border-slate-200 bg-slate-100 text-xs text-slate-600 dark:border-white/10 dark:bg-[#06090F] dark:text-slate-300">
           <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-4 py-2 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <a
                 href="#ubicacion"
-                className="inline-flex items-center gap-1.5 transition-colors hover:text-[#FACC15]"
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-amber-700 dark:hover:text-[#FACC15]"
               >
-                <MapPin className="h-3.5 w-3.5 text-[#FACC15]" />
+                <MapPin className="h-3.5 w-3.5 text-amber-600 dark:text-[#FACC15]" />
                 <span>{demo.identity.shortAddress}</span>
               </a>
-              <span className="hidden text-white/20 sm:inline">|</span>
-              <span className="inline-flex items-center gap-1.5 font-medium text-white">
+              <span className="hidden text-slate-300 sm:inline dark:text-white/20">|</span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-slate-900 dark:text-white">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
                 </span>
-                <Clock className="h-3.5 w-3.5 text-emerald-400" />
+                <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>{demo.identity.hoursBadge}</span>
               </span>
             </div>
@@ -282,17 +283,17 @@ export function SuperShaiLanding({
                   href="https://www.instagram.com/repuestossupershai/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hidden items-center gap-1.5 font-semibold text-slate-200 transition-colors hover:text-[#FACC15] md:inline-flex"
+                  className="hidden items-center gap-1.5 font-semibold text-slate-700 transition-colors hover:text-amber-700 md:inline-flex dark:text-slate-200 dark:hover:text-[#FACC15]"
                 >
-                  <InstagramIcon className="h-3.5 w-3.5 text-[#FACC15]" />
+                  <InstagramIcon className="h-3.5 w-3.5 text-amber-600 dark:text-[#FACC15]" />
                   <span>@repuestossupershai (9.3K+)</span>
                 </a>
               )}
               <a
                 href={`tel:${demo.identity.phoneTel}`}
-                className="inline-flex items-center gap-1.5 font-bold text-white transition-colors hover:text-[#FACC15]"
+                className="inline-flex items-center gap-1.5 font-bold text-slate-900 transition-colors hover:text-amber-700 dark:text-white dark:hover:text-[#FACC15]"
               >
-                <Phone className="h-3.5 w-3.5 text-[#FACC15]" />
+                <Phone className="h-3.5 w-3.5 text-amber-600 dark:text-[#FACC15]" />
                 <span>{demo.identity.phoneDisplay}</span>
               </a>
             </div>
@@ -303,11 +304,11 @@ export function SuperShaiLanding({
           aria-label="Navegación principal"
           className={`transition-all duration-300 ${
             scrolled
-              ? 'border-b border-[#FACC15]/20 bg-[#0B0F17]/95 shadow-2xl shadow-black/60 backdrop-blur-md'
-              : 'border-b border-white/10 bg-[#0B0F17]/90 backdrop-blur-sm'
+              ? 'border-b border-amber-300/60 bg-white/95 shadow-md shadow-slate-900/5 backdrop-blur-md dark:border-[#FACC15]/20 dark:bg-[#0B0F17]/95 dark:shadow-2xl dark:shadow-black/60'
+              : 'border-b border-slate-200 bg-white/90 backdrop-blur-sm dark:border-white/10 dark:bg-[#0B0F17]/90'
           }`}
         >
-          <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-6 px-4 py-4 sm:px-6 lg:px-8 xl:gap-10">
+          <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8 xl:gap-8">
             {/* Brand */}
             <a href="#inicio" className="group flex min-w-0 shrink items-center gap-3">
               <BrandMark
@@ -316,33 +317,39 @@ export function SuperShaiLanding({
                 className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105"
               />
               <div className="min-w-0 leading-tight">
-                <span className="block truncate whitespace-nowrap font-display text-sm font-black tracking-tight text-white sm:text-base">
+                <span className="block truncate whitespace-nowrap font-display text-sm font-black tracking-tight text-slate-900 sm:text-base dark:text-white">
                   {demo.identity.shortName}
                   {demo.identity.shortNameAccentSuffix && (
-                    <span className="text-[#FACC15]">{demo.identity.shortNameAccentSuffix}</span>
+                    <span className="text-amber-600 dark:text-[#FACC15]">
+                      {demo.identity.shortNameAccentSuffix}
+                    </span>
                   )}
                 </span>
-                <span className="block truncate text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                <span className="block truncate text-[11px] font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
                   {isPreview ? demo.identity.shortAddress : 'El Gigante del Centro'}
                   <span className="hidden 2xl:inline">
                     {' '}
-                    · <span className="text-slate-200">Camiones, Autos y Motos</span>
+                    ·{' '}
+                    <span className="text-slate-700 dark:text-slate-200">
+                      Camiones, Autos y Motos
+                    </span>
                   </span>
                 </span>
               </div>
             </a>
 
             {/* Desktop Links */}
-            <div className="hidden shrink-0 items-center lg:flex lg:gap-5 xl:gap-8">
+            <div className="hidden shrink-0 items-center lg:flex lg:gap-4 xl:gap-7">
               {navLinks.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
-                  className="whitespace-nowrap text-sm font-semibold text-slate-300 transition-colors hover:text-[#FACC15]"
+                  className="whitespace-nowrap text-sm font-semibold text-slate-600 transition-colors hover:text-amber-700 dark:text-slate-300 dark:hover:text-[#FACC15]"
                 >
                   {link.label}
                 </a>
               ))}
+              <ThemeToggle compact />
               <a
                 href={quickWhatsAppUrl}
                 target="_blank"
@@ -356,6 +363,7 @@ export function SuperShaiLanding({
 
             {/* Mobile Controls */}
             <div className="flex shrink-0 items-center gap-2 lg:hidden">
+              <ThemeToggle compact />
               <a
                 href={quickWhatsAppUrl}
                 target="_blank"
@@ -370,7 +378,7 @@ export function SuperShaiLanding({
                 onClick={() => setMobileOpen((prev) => !prev)}
                 aria-expanded={mobileOpen}
                 aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-[#131A26] text-white transition-colors hover:border-[#FACC15]/50"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-slate-100 text-slate-900 transition-colors hover:border-amber-400 dark:border-white/15 dark:bg-[#131A26] dark:text-white dark:hover:border-[#FACC15]/50"
               >
                 {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -378,25 +386,25 @@ export function SuperShaiLanding({
           </div>
 
           {mobileOpen && (
-            <div className="border-t border-white/10 bg-[#0D131E] px-4 pt-3 pb-5 lg:hidden">
+            <div className="border-t border-slate-200 bg-white px-4 pt-3 pb-5 lg:hidden dark:border-white/10 dark:bg-[#0D131E]">
               <div className="flex flex-col space-y-1">
                 {navLinks.map((link) => (
                   <a
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileOpen(false)}
-                    className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:bg-white/5 hover:text-[#FACC15]"
+                    className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-amber-700 dark:text-slate-200 dark:hover:bg-white/5 dark:hover:text-[#FACC15]"
                   >
                     {link.label}
                   </a>
                 ))}
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-4">
+              <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-4 dark:border-white/10">
                 <a
                   href={`tel:${demo.identity.phoneTel}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#131A26] px-3 py-2.5 text-xs font-bold text-white"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2.5 text-xs font-bold text-slate-900 dark:border-white/15 dark:bg-[#131A26] dark:text-white"
                 >
-                  <Phone className="h-4 w-4 text-[#FACC15]" />
+                  <Phone className="h-4 w-4 text-amber-600 dark:text-[#FACC15]" />
                   <span>Llamar Ahora</span>
                 </a>
                 <a
@@ -418,7 +426,7 @@ export function SuperShaiLanding({
         {/* 1. Asymmetric Split Hero */}
         <section
           id="inicio"
-          className="relative overflow-hidden bg-[#0B0F17] pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24"
+          className="relative overflow-hidden bg-slate-50 pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24 dark:bg-[#0B0F17]"
         >
           {/* Architectural Grid + Subtle Gold Ambient Glow */}
           <div className="pointer-events-none absolute inset-0">
@@ -426,11 +434,11 @@ export function SuperShaiLanding({
               className="absolute inset-0 opacity-20"
               style={{
                 backgroundImage:
-                  'radial-gradient(circle at 1px 1px, rgba(250,204,21,0.22) 1px, transparent 0)',
+                  'radial-gradient(circle at 1px 1px, rgba(217,119,6,0.28) 1px, transparent 0)',
                 backgroundSize: '30px 30px',
               }}
             />
-            <div className="absolute -top-28 -left-24 h-96 w-96 rounded-full bg-[#FACC15]/10 blur-3xl" />
+            <div className="absolute -top-28 -left-24 h-96 w-96 rounded-full bg-[#FACC15]/15 blur-3xl dark:bg-[#FACC15]/10" />
             <div className="absolute right-0 bottom-0 h-96 w-96 rounded-full bg-[#38BDF8]/10 blur-3xl" />
           </div>
 
@@ -440,40 +448,47 @@ export function SuperShaiLanding({
               <div className="lg:col-span-7">
                 {/* Authority Pills */}
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FACC15]/40 bg-[#FACC15]/10 px-3.5 py-1 text-xs font-extrabold text-[#FACC15]">
-                    <Star className="h-3.5 w-3.5 fill-[#FACC15] text-[#FACC15]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1 text-xs font-extrabold text-amber-800 dark:border-[#FACC15]/40 dark:bg-[#FACC15]/10 dark:text-[#FACC15]">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500 dark:fill-[#FACC15] dark:text-[#FACC15]" />
                     <span>
                       {demo.identity.googleRating} en Google ({reviewsCountText} reseñas)
                     </span>
                   </span>
                   {!isPreview && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#131A26] px-3.5 py-1 text-xs font-bold text-slate-200">
-                      <InstagramIcon className="h-3.5 w-3.5 text-[#FACC15]" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1 text-xs font-bold text-slate-700 shadow-xs dark:border-white/15 dark:bg-[#131A26] dark:text-slate-200 dark:shadow-none">
+                      <InstagramIcon className="h-3.5 w-3.5 text-amber-600 dark:text-[#FACC15]" />
                       <span>9.3K+ Seguidores</span>
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
                     <Clock className="h-3.5 w-3.5" />
                     <span>{isPreview ? demo.identity.hoursBadge : 'Domingo a Domingo'}</span>
                   </span>
                 </div>
 
                 {/* Bold Display H1 */}
-                <h1 className="mt-6 font-display text-3xl leading-[1.08] font-black tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
-                  <span className="text-[#FACC15]">
+                <h1 className="mt-6 font-display text-3xl leading-[1.08] font-black tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem] dark:text-white">
+                  <span className="text-[#B45309] dark:text-[#FACC15]">
                     {isPreview ? `${demo.identity.brandName}:` : 'EL GIGANTE DEL CENTRO:'}
                   </span>{' '}
                   Repuestos para Camiones, Autos y Motos
                 </h1>
 
-                <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
                   Especialistas en repuestos automotrices, flotas ligeras y pesadas, motos y
                   asesoría técnica en{' '}
-                  <strong className="text-white">{demo.identity.shortAddress}</strong>. En{' '}
-                  <strong className="text-white">{demo.identity.brandName}</strong> cotizas al
-                  instante directo por WhatsApp al{' '}
-                  <strong className="text-[#FACC15]">{demo.identity.phoneDisplay}</strong> sin
-                  perder tiempo dando vueltas.
+                  <strong className="text-slate-900 dark:text-white">
+                    {demo.identity.shortAddress}
+                  </strong>
+                  . En{' '}
+                  <strong className="text-slate-900 dark:text-white">
+                    {demo.identity.brandName}
+                  </strong>{' '}
+                  cotizas al instante directo por WhatsApp al{' '}
+                  <strong className="text-[#B45309] dark:text-[#FACC15]">
+                    {demo.identity.phoneDisplay}
+                  </strong>{' '}
+                  sin perder tiempo dando vueltas.
                 </p>
 
                 {/* Primary & Secondary CTAs */}
@@ -490,23 +505,23 @@ export function SuperShaiLanding({
 
                   <a
                     href="#ubicacion"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#131A26] px-6 py-4 text-sm font-bold text-white transition-all hover:border-[#FACC15]/60 hover:bg-[#1a2434] sm:text-base"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-4 text-sm font-bold text-slate-900 shadow-xs transition-all hover:border-amber-500 hover:bg-slate-100 sm:text-base dark:border-white/20 dark:bg-[#131A26] dark:text-white dark:shadow-none dark:hover:border-[#FACC15]/60 dark:hover:bg-[#1a2434]"
                   >
-                    <MapPin className="h-5 w-5 text-[#FACC15]" />
+                    <MapPin className="h-5 w-5 text-amber-600 dark:text-[#FACC15]" />
                     <span>Ver SÚPER Horarios y Sede</span>
                   </a>
                 </div>
 
                 {/* Interactive Fleet Switcher Widget */}
-                <div className="mt-9 rounded-2xl border border-white/12 bg-[#131A26]/95 p-4 shadow-2xl sm:p-5">
+                <div className="mt-9 rounded-2xl border border-slate-200 bg-white p-4 shadow-md sm:p-5 dark:border-white/12 dark:bg-[#131A26]/95 dark:shadow-2xl">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-xs font-extrabold tracking-wider text-[#FACC15] uppercase">
+                    <p className="text-xs font-extrabold tracking-wider text-amber-700 uppercase dark:text-[#FACC15]">
                       Selector Rápido de Flota y Vehículo
                     </p>
                     <div
                       role="tablist"
                       aria-label="Tipo de vehículo"
-                      className="inline-flex flex-wrap gap-1.5 rounded-xl bg-[#0B0F17] p-1"
+                      className="inline-flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-[#0B0F17]"
                     >
                       {(Object.keys(FLEET_TABS) as FleetTabKey[]).map((key) => {
                         const selected = activeTab === key;
@@ -520,7 +535,7 @@ export function SuperShaiLanding({
                             className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
                               selected
                                 ? 'bg-[#FACC15] text-[#0B0F17] shadow'
-                                : 'text-slate-300 hover:text-white'
+                                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                             }`}
                           >
                             {FLEET_TABS[key].label}
@@ -541,7 +556,7 @@ export function SuperShaiLanding({
                             vehicle: chip,
                           })
                         }
-                        className="cursor-pointer rounded-lg border border-white/12 bg-[#0B0F17] px-3 py-1.5 text-xs font-semibold text-slate-200 transition-all hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#0B0F17]"
+                        className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-all hover:border-[#FACC15] hover:bg-[#FACC15] hover:text-[#0B0F17] dark:border-white/12 dark:bg-[#0B0F17] dark:text-slate-200"
                       >
                         {chip}
                       </button>
@@ -552,7 +567,7 @@ export function SuperShaiLanding({
 
               {/* Right 5 Cols: Framed Real Storefront / Studio Photo + Horarios Card */}
               <div className="lg:col-span-5">
-                <div className="relative overflow-hidden rounded-3xl border border-[#FACC15]/30 bg-[#131A26] shadow-2xl shadow-black/70">
+                <div className="relative overflow-hidden rounded-3xl border border-amber-300/70 bg-slate-900 shadow-2xl shadow-slate-900/15 dark:border-[#FACC15]/30 dark:bg-[#131A26] dark:shadow-black/70">
                   <img
                     src={heroImgSrc}
                     alt={demo.hero.heroImageAlt}
@@ -618,17 +633,22 @@ export function SuperShaiLanding({
         </section>
 
         {/* 2. Bento Grid Section */}
-        <section id="servicios" className="bg-[#F8FAFC] py-20 text-[#0B0F17] sm:py-24">
+        <section
+          id="servicios"
+          className="bg-white py-20 text-[#0B0F17] sm:py-24 dark:bg-[#0E1420] dark:text-white"
+        >
           <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-3xl text-center">
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#0B0F17] px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#FACC15] uppercase">
+              <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-1.5 text-xs font-extrabold tracking-widest text-amber-800 uppercase dark:bg-[#0B0F17] dark:text-[#FACC15]">
                 ¿Por qué {isPreview ? demo.identity.brandName : 'Súper Shai'}?
               </span>
-              <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-[#0B0F17] sm:text-4xl">
+              <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-[#0B0F17] sm:text-4xl dark:text-white">
                 De camiones pesados a autos multimarca,{' '}
-                <span className="text-[#B45309]">todo en {demo.identity.shortAddress}</span>
+                <span className="text-[#B45309] dark:text-[#FACC15]">
+                  todo en {demo.identity.shortAddress}
+                </span>
               </h2>
-              <p className="mt-3 text-base leading-relaxed text-slate-600 sm:text-lg">
+              <p className="mt-3 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-slate-300">
                 Combinamos especialidad en transporte de carga y vehículos particulares con atención
                 ágil por WhatsApp, asesoría técnica real y despacho rápido.
               </p>
@@ -637,7 +657,7 @@ export function SuperShaiLanding({
             {/* 12-Col Bento Grid */}
             <div className="mt-12 grid gap-6 lg:grid-cols-12">
               {/* Wide Dark Card (7 Cols) - Camiones */}
-              <article className="group flex flex-col justify-between rounded-3xl bg-[#0B0F17] p-7 text-white shadow-xl sm:p-9 lg:col-span-7">
+              <article className="group flex flex-col justify-between rounded-3xl bg-[#0B0F17] p-7 text-white shadow-xl sm:p-9 lg:col-span-7 dark:border dark:border-white/10 dark:bg-[#131A26]">
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-2 rounded-full bg-[#FACC15]/15 px-3.5 py-1 text-xs font-extrabold text-[#FACC15]">
@@ -662,7 +682,7 @@ export function SuperShaiLanding({
                     ].map((item) => (
                       <div
                         key={item}
-                        className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#131A26] px-3 py-2.5 text-xs font-semibold text-slate-200"
+                        className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#131A26] px-3 py-2.5 text-xs font-semibold text-slate-200 dark:bg-[#0B0F17]"
                       >
                         <Check className="h-3.5 w-3.5 shrink-0 text-[#FACC15]" />
                         <span>{item}</span>
@@ -683,30 +703,30 @@ export function SuperShaiLanding({
               </article>
 
               {/* Tall Light Card (5 Cols) - Autos, Motos & Taller */}
-              <article className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-7 shadow-lg sm:p-9 lg:col-span-5">
+              <article className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-slate-50 p-7 shadow-sm sm:p-9 lg:col-span-5 dark:border-white/10 dark:bg-[#131A26]">
                 <div>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-extrabold text-[#92400E]">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3.5 py-1 text-xs font-extrabold text-[#92400E] dark:bg-[#FACC15]/15 dark:text-[#FACC15]">
                     <Car className="h-4 w-4" />
                     <span>Multimarca + Taller</span>
                   </span>
-                  <h3 className="mt-5 font-display text-2xl font-black tracking-tight text-[#0B0F17]">
+                  <h3 className="mt-5 font-display text-2xl font-black tracking-tight text-[#0B0F17] dark:text-white">
                     Autos Multimarca, Motos y Servicios de Taller
                   </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     Chery, Toyota, Mitsubishi, Jeep, Kia, Hyundai, Chevrolet, Ford y motos — además
                     de asesoría real y servicios de taller para resolver fallas en el mismo lugar.
                   </p>
-                  <ul className="mt-5 space-y-2.5 text-xs font-bold text-slate-700">
+                  <ul className="mt-5 space-y-2.5 text-xs font-bold text-slate-700 dark:text-slate-200">
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#D97706]" />
+                      <CheckCircle2 className="h-4 w-4 text-[#D97706] dark:text-[#FACC15]" />
                       <span>Repuestos originales y reemplazos garantizados</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#D97706]" />
+                      <CheckCircle2 className="h-4 w-4 text-[#D97706] dark:text-[#FACC15]" />
                       <span>Línea de motos y consumibles diarios</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-[#D97706]" />
+                      <CheckCircle2 className="h-4 w-4 text-[#D97706] dark:text-[#FACC15]" />
                       <span>Servicios de taller con técnicos expertos</span>
                     </li>
                   </ul>
@@ -714,7 +734,7 @@ export function SuperShaiLanding({
                 <button
                   type="button"
                   onClick={() => jumpToRouter({ department: 'Autos Multimarca' })}
-                  className="mt-7 inline-flex cursor-pointer items-center gap-1.5 font-display text-sm font-black text-[#0B0F17] transition-colors hover:text-[#B45309]"
+                  className="mt-7 inline-flex cursor-pointer items-center gap-1.5 font-display text-sm font-black text-[#0B0F17] transition-colors hover:text-[#B45309] dark:text-white dark:hover:text-[#FACC15]"
                 >
                   <span>Consultar Auto, Moto o Taller</span>
                   <ArrowUpRight className="h-4 w-4" />
@@ -722,27 +742,27 @@ export function SuperShaiLanding({
               </article>
 
               {/* Bottom 3 Bento Cards (4 cols each) */}
-              <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4">
+              <article className="rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm lg:col-span-4 dark:border-white/10 dark:bg-[#131A26]">
                 <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B0F17] text-[#FACC15]">
                   <Building2 className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 font-display text-lg font-black text-[#0B0F17]">
+                <h3 className="mt-4 font-display text-lg font-black text-[#0B0F17] dark:text-white">
                   Red de Tiendas Hermanas
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   ¿No está esa pieza específica en el estante? La solicitamos a nuestra red de
                   tiendas hermanas y te la hacemos llegar sin que des vueltas por Caracas.
                 </p>
               </article>
 
-              <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4">
+              <article className="rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm lg:col-span-4 dark:border-white/10 dark:bg-[#131A26]">
                 <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B0F17] text-[#FACC15]">
                   <MapPin className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 font-display text-lg font-black text-[#0B0F17]">
+                <h3 className="mt-4 font-display text-lg font-black text-[#0B0F17] dark:text-white">
                   Ubicación Cómoda y Delivery
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                   Visítanos directo en {demo.identity.shortAddress} o consulta disponibilidad de
                   entrega a domicilio para tu casa o taller.
                 </p>
@@ -782,20 +802,23 @@ export function SuperShaiLanding({
         </section>
 
         {/* 3. Smart Advisor Router & Fast Quote Module */}
-        <section id="cotizar" className="bg-[#0B0F17] py-20 text-white sm:py-24">
+        <section
+          id="cotizar"
+          className="bg-slate-50 py-20 text-slate-900 sm:py-24 dark:bg-[#0B0F17] dark:text-white"
+        >
           <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
             <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
               {/* Left 5 Cols: Smart Advisor Department Cards + Direct Multi-Lines */}
               <div className="lg:col-span-5">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#FACC15] uppercase">
+                <span className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-4 py-1.5 text-xs font-extrabold tracking-widest text-amber-800 uppercase dark:border-[#FACC15]/40 dark:bg-[#FACC15]/10 dark:text-[#FACC15]">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Enrutador Inteligente · 8 Asesores</span>
                 </span>
-                <h2 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight sm:text-4xl">
+                <h2 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight text-slate-900 sm:text-4xl dark:text-white">
                   Conectamos tu vehículo con el{' '}
-                  <span className="text-[#FACC15]">asesor indicado</span>
+                  <span className="text-[#B45309] dark:text-[#FACC15]">asesor indicado</span>
                 </h2>
-                <p className="mt-3 text-base leading-relaxed text-slate-300">
+                <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-300">
                   En lugar de adivinar a cuál asesor escribirle, toca tu departamento y envía tu
                   solicitud completa al instante.
                 </p>
@@ -811,28 +834,34 @@ export function SuperShaiLanding({
                         onClick={() => setDepartment(dept.id)}
                         className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-all ${
                           active
-                            ? 'border-[#FACC15] bg-[#FACC15]/12 ring-2 ring-[#FACC15]/25'
-                            : 'border-white/10 bg-[#131A26] hover:border-white/25'
+                            ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-400/30 dark:border-[#FACC15] dark:bg-[#FACC15]/12 dark:ring-[#FACC15]/25'
+                            : 'border-slate-200 bg-white hover:border-slate-300 dark:border-white/10 dark:bg-[#131A26] dark:hover:border-white/25'
                         }`}
                       >
                         <div>
                           <div className="flex items-center gap-2">
                             <span
                               className={`font-display text-sm font-black ${
-                                active ? 'text-[#FACC15]' : 'text-white'
+                                active
+                                  ? 'text-amber-800 dark:text-[#FACC15]'
+                                  : 'text-slate-900 dark:text-white'
                               }`}
                             >
                               {dept.title}
                             </span>
-                            <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
                               {dept.badge}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-slate-400">{dept.desc}</p>
+                          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            {dept.desc}
+                          </p>
                         </div>
                         <ArrowRight
                           className={`h-4 w-4 shrink-0 ${
-                            active ? 'text-[#FACC15]' : 'text-slate-500'
+                            active
+                              ? 'text-amber-700 dark:text-[#FACC15]'
+                              : 'text-slate-400 dark:text-slate-500'
                           }`}
                         />
                       </button>
@@ -841,8 +870,8 @@ export function SuperShaiLanding({
                 </div>
 
                 {/* Multi-Line Direct Phone Box */}
-                <div className="mt-6 rounded-2xl border border-white/10 bg-[#131A26] p-5">
-                  <p className="text-xs font-extrabold tracking-wider text-[#FACC15] uppercase">
+                <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-[#131A26] dark:shadow-none">
+                  <p className="text-xs font-extrabold tracking-wider text-amber-700 uppercase dark:text-[#FACC15]">
                     Líneas Directas de Atención
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -853,9 +882,9 @@ export function SuperShaiLanding({
                       <a
                         key={p.display}
                         href={`tel:${p.tel}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0B0F17] px-3 py-2 text-xs font-bold text-white transition-colors hover:border-[#FACC15] hover:text-[#FACC15]"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 transition-colors hover:border-amber-500 hover:text-amber-800 dark:border-white/15 dark:bg-[#0B0F17] dark:text-white dark:hover:border-[#FACC15] dark:hover:text-[#FACC15]"
                       >
-                        <Phone className="h-3.5 w-3.5 text-[#FACC15]" />
+                        <Phone className="h-3.5 w-3.5 text-amber-600 dark:text-[#FACC15]" />
                         <span>{p.display}</span>
                       </a>
                     ))}
@@ -865,7 +894,7 @@ export function SuperShaiLanding({
 
               {/* Right 7 Cols: High-Conversion Quote Form */}
               <div className="lg:col-span-7">
-                <div className="overflow-hidden rounded-3xl border border-white/15 bg-white text-[#0B0F17] shadow-2xl">
+                <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#0B0F17] shadow-xl dark:border-white/15 dark:bg-[#131A26] dark:text-white dark:shadow-2xl">
                   <div className="border-b border-slate-200 bg-[#131A26] px-6 py-5 text-white sm:px-8">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -890,9 +919,9 @@ export function SuperShaiLanding({
                       <div>
                         <label
                           htmlFor="shai-name"
-                          className="block text-xs font-bold tracking-wide text-slate-700 uppercase"
+                          className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300"
                         >
-                          Nombre completo <span className="text-red-600">*</span>
+                          Nombre completo <span className="text-red-600 dark:text-red-400">*</span>
                         </label>
                         <input
                           id="shai-name"
@@ -907,9 +936,9 @@ export function SuperShaiLanding({
                       <div>
                         <label
                           htmlFor="shai-phone"
-                          className="block text-xs font-bold tracking-wide text-slate-700 uppercase"
+                          className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300"
                         >
-                          Teléfono / WhatsApp <span className="text-red-600">*</span>
+                          Teléfono / WhatsApp <span className="text-red-600 dark:text-red-400">*</span>
                         </label>
                         <input
                           id="shai-phone"
@@ -927,7 +956,7 @@ export function SuperShaiLanding({
                       <div>
                         <label
                           htmlFor="shai-department"
-                          className="block text-xs font-bold tracking-wide text-slate-700 uppercase"
+                          className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300"
                         >
                           Departamento
                         </label>
@@ -948,9 +977,9 @@ export function SuperShaiLanding({
                       <div>
                         <label
                           htmlFor="shai-vehicle"
-                          className="block text-xs font-bold tracking-wide text-slate-700 uppercase"
+                          className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300"
                         >
-                          Marca, modelo y año <span className="text-red-600">*</span>
+                          Marca, modelo y año <span className="text-red-600 dark:text-red-400">*</span>
                         </label>
                         <input
                           id="shai-vehicle"
@@ -966,7 +995,7 @@ export function SuperShaiLanding({
 
                     {/* Modality Selector */}
                     <div>
-                      <span className="block text-xs font-bold tracking-wide text-slate-700 uppercase">
+                      <span className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300">
                         Modalidad de entrega o servicio
                       </span>
                       <div
@@ -985,18 +1014,20 @@ export function SuperShaiLanding({
                               onClick={() => setModality(opt.value)}
                               className={`flex cursor-pointer flex-col rounded-xl border p-3.5 text-left transition-all ${
                                 selected
-                                  ? 'border-[#D97706] bg-amber-50 ring-2 ring-[#FACC15]/40'
-                                  : 'border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white'
+                                  ? 'border-[#D97706] bg-amber-50 ring-2 ring-[#FACC15]/40 dark:border-[#FACC15] dark:bg-[#FACC15]/15'
+                                  : 'border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white dark:border-white/10 dark:bg-[#0B0F17] dark:hover:border-white/25'
                               }`}
                             >
                               <span
                                 className={`font-display text-xs font-black ${
-                                  selected ? 'text-[#92400E]' : 'text-[#0B0F17]'
+                                  selected
+                                    ? 'text-[#92400E] dark:text-[#FACC15]'
+                                    : 'text-[#0B0F17] dark:text-white'
                                 }`}
                               >
                                 {opt.title}
                               </span>
-                              <span className="mt-1 text-[11px] text-slate-500">
+                              <span className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                                 {opt.subtitle}
                               </span>
                             </button>
@@ -1008,7 +1039,7 @@ export function SuperShaiLanding({
                     <div>
                       <label
                         htmlFor="shai-details"
-                        className="block text-xs font-bold tracking-wide text-slate-700 uppercase"
+                        className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300"
                       >
                         Pieza o servicio requerido
                       </label>
@@ -1039,8 +1070,8 @@ export function SuperShaiLanding({
                       <span>Enviar Consulta al Asesor por WhatsApp</span>
                     </button>
 
-                    <p className="flex items-center justify-center gap-2 text-center text-xs text-slate-500">
-                      <Wrench className="h-3.5 w-3.5 text-[#D97706]" />
+                    <p className="flex items-center justify-center gap-2 text-center text-xs text-slate-500 dark:text-slate-400">
+                      <Wrench className="h-3.5 w-3.5 text-[#D97706] dark:text-[#FACC15]" />
                       <span>
                         Si la pieza no está en mostrador, la ubicamos en nuestra red de tiendas
                         hermanas.
@@ -1086,11 +1117,14 @@ export function SuperShaiLanding({
         </section>
 
         {/* 4. Sobre Nosotros - El Gigante del Centro */}
-        <section id="nosotros" className="bg-[#131A26] py-20 text-white sm:py-24">
+        <section
+          id="nosotros"
+          className="bg-white py-20 text-slate-900 sm:py-24 dark:bg-[#131A26] dark:text-white"
+        >
           <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
             <div className="grid items-center gap-12 lg:grid-cols-12">
               <div className="lg:col-span-6">
-                <div className="overflow-hidden rounded-3xl border border-white/15 bg-[#0B0F17] shadow-2xl">
+                <div className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-xl dark:border-white/15 dark:bg-[#0B0F17] dark:shadow-2xl">
                   <img
                     src={aboutImgSrc}
                     alt={demo.about.workshopImageAlt}
@@ -1101,28 +1135,39 @@ export function SuperShaiLanding({
               </div>
 
               <div className="lg:col-span-6">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#FACC15] uppercase">
+                <span className="inline-flex items-center gap-2 rounded-full border border-amber-300 bg-amber-50 px-4 py-1.5 text-xs font-extrabold tracking-widest text-amber-800 uppercase dark:border-[#FACC15]/40 dark:bg-[#FACC15]/10 dark:text-[#FACC15]">
                   {isPreview
                     ? `Sobre Nosotros · ${demo.identity.shortAddress}`
                     : 'Sobre Nosotros · RIF J-50047071-1'}
                 </span>
-                <h2 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight sm:text-4xl">
+                <h2 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight text-slate-900 sm:text-4xl dark:text-white">
                   {isPreview ? (
                     <>
                       Tu aliado automotriz de confianza en{' '}
-                      <span className="text-[#FACC15]">{demo.identity.shortAddress}</span>
+                      <span className="text-[#B45309] dark:text-[#FACC15]">
+                        {demo.identity.shortAddress}
+                      </span>
                     </>
                   ) : (
                     <>
-                      Por qué nos llaman <span className="text-[#FACC15]">“El Gigante del Centro”</span>
+                      Por qué nos llaman{' '}
+                      <span className="text-[#B45309] dark:text-[#FACC15]">
+                        “El Gigante del Centro”
+                      </span>
                     </>
                   )}
                 </h2>
-                <p className="mt-4 text-base leading-relaxed text-slate-300">
-                  En <strong className="text-white">{demo.identity.brandName}</strong> reunimos
-                  atención directa, precios competitivos e inventario multimarca para camiones,
-                  autos, motos y asesoría técnica — con respuesta rápida directo al{' '}
-                  <strong className="text-[#FACC15]">{demo.identity.phoneDisplay}</strong>.
+                <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-300">
+                  En{' '}
+                  <strong className="text-slate-900 dark:text-white">
+                    {demo.identity.brandName}
+                  </strong>{' '}
+                  reunimos atención directa, precios competitivos e inventario multimarca para
+                  camiones, autos, motos y asesoría técnica — con respuesta rápida directo al{' '}
+                  <strong className="text-[#B45309] dark:text-[#FACC15]">
+                    {demo.identity.phoneDisplay}
+                  </strong>
+                  .
                 </p>
 
                 {/* 4 Verified Stat Tiles */}
@@ -1147,13 +1192,17 @@ export function SuperShaiLanding({
                   ).map((stat) => (
                     <div
                       key={stat.label}
-                      className="rounded-2xl border border-white/10 bg-[#0B0F17] p-4"
+                      className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-[#0B0F17]"
                     >
-                      <p className="font-display text-2xl font-black text-[#FACC15]">
+                      <p className="font-display text-2xl font-black text-[#B45309] dark:text-[#FACC15]">
                         {stat.value}
                       </p>
-                      <p className="mt-1 text-xs font-bold text-white">{stat.label}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">{stat.sub}</p>
+                      <p className="mt-1 text-xs font-bold text-slate-900 dark:text-white">
+                        {stat.label}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {stat.sub}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -1163,31 +1212,34 @@ export function SuperShaiLanding({
         </section>
 
         {/* 5. Testimonios Reales de Google Maps */}
-        <section id="opiniones" className="bg-white py-20 text-[#0B0F17] sm:py-24">
+        <section
+          id="opiniones"
+          className="bg-slate-50 py-20 text-[#0B0F17] sm:py-24 dark:bg-[#0B0F17] dark:text-white"
+        >
           <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
               <div className="max-w-2xl">
-                <span className="inline-flex items-center gap-2 rounded-full bg-[#0B0F17] px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#FACC15] uppercase">
+                <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-1.5 text-xs font-extrabold tracking-widest text-amber-800 uppercase dark:bg-[#131A26] dark:text-[#FACC15]">
                   Prueba Social Verificada
                 </span>
-                <h2 className="mt-4 font-display text-3xl font-black tracking-tight sm:text-4xl">
+                <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-slate-900 sm:text-4xl dark:text-white">
                   Lo que dicen conductores y flotillas en Caracas
                 </h2>
-                <p className="mt-3 text-base text-slate-600">
+                <p className="mt-3 text-base text-slate-600 dark:text-slate-300">
                   Opiniones reales en Google Maps destacando{' '}
-                  <strong className="text-[#0B0F17]">precios competitivos</strong>,{' '}
-                  <strong className="text-[#0B0F17]">tiendas hermanas</strong> y servicio de domingo
-                  a domingo.
+                  <strong className="text-[#0B0F17] dark:text-white">precios competitivos</strong>,{' '}
+                  <strong className="text-[#0B0F17] dark:text-white">tiendas hermanas</strong> y
+                  servicio de domingo a domingo.
                 </p>
               </div>
 
-              <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 shadow-sm">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+              <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm dark:border-white/10 dark:bg-[#131A26]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 shadow-sm ring-1 ring-slate-200 dark:bg-[#0B0F17] dark:ring-white/10">
                   <GoogleGIcon className="h-6 w-6" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-display text-2xl font-black text-[#0B0F17]">
+                    <span className="font-display text-2xl font-black text-[#0B0F17] dark:text-white">
                       {demo.identity.googleRating}
                     </span>
                     <div className="flex items-center gap-0.5">
@@ -1196,7 +1248,7 @@ export function SuperShaiLanding({
                       ))}
                     </div>
                   </div>
-                  <p className="text-xs font-semibold text-slate-600">
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     {reviewsCountText} reseñas en Google Maps
                   </p>
                 </div>
@@ -1207,9 +1259,9 @@ export function SuperShaiLanding({
               {demo.testimonials.keywords.map((kw) => (
                 <span
                   key={kw}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-bold text-[#0B0F17]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0B0F17] dark:border-white/10 dark:bg-[#131A26] dark:text-white"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#D97706]" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#D97706] dark:text-[#FACC15]" />
                   <span>{kw}</span>
                 </span>
               ))}
@@ -1221,8 +1273,8 @@ export function SuperShaiLanding({
                   key={review.id}
                   className={`flex flex-col justify-between rounded-2xl border p-6 transition-all hover:-translate-y-0.5 hover:shadow-xl ${
                     review.featured
-                      ? 'border-[#D97706]/40 bg-amber-50/40 shadow-md'
-                      : 'border-slate-200 bg-slate-50 hover:bg-white'
+                      ? 'border-[#D97706]/40 bg-amber-50/70 shadow-md dark:border-[#FACC15]/40 dark:bg-[#FACC15]/10'
+                      : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-[#131A26] dark:hover:bg-[#161F2D]'
                   }`}
                 >
                   <div>
@@ -1232,33 +1284,35 @@ export function SuperShaiLanding({
                           <Star key={idx} className="h-4 w-4 fill-amber-400 text-amber-400" />
                         ))}
                       </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                         <GoogleGIcon className="h-3.5 w-3.5" />
                         <span>Google</span>
                       </span>
                     </div>
-                    <p className="mt-4 text-sm leading-relaxed font-medium text-slate-800">
+                    <p className="mt-4 text-sm leading-relaxed font-medium text-slate-800 dark:text-slate-200">
                       “{review.text}”
                     </p>
                   </div>
 
-                  <div className="mt-6 border-t border-slate-200 pt-4">
+                  <div className="mt-6 border-t border-slate-200 pt-4 dark:border-white/10">
                     <div className="mb-3 flex flex-wrap gap-1.5">
                       {review.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-md bg-slate-200/70 px-2.5 py-0.5 text-[11px] font-bold text-slate-800"
+                          className="rounded-md bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-800 dark:bg-white/10 dark:text-slate-200"
                         >
                           {tag}
                         </span>
                       ))}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-display text-sm font-extrabold text-[#0B0F17]">
+                      <span className="font-display text-sm font-extrabold text-[#0B0F17] dark:text-white">
                         {review.author}
                       </span>
                       <BadgeCheck className="h-4 w-4 text-blue-500" />
-                      <span className="text-xs text-slate-500">· {review.role}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        · {review.role}
+                      </span>
                     </div>
                   </div>
                 </article>
@@ -1268,60 +1322,68 @@ export function SuperShaiLanding({
         </section>
 
         {/* 6. Ubicación, Redes y Contacto */}
-        <section id="ubicacion" className="bg-[#0B0F17] py-20 text-white sm:py-24">
+        <section
+          id="ubicacion"
+          className="bg-white py-20 text-slate-900 sm:py-24 dark:bg-[#0E1420] dark:text-white"
+        >
           <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8">
             <div className="grid gap-8 lg:grid-cols-12">
-              <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#131A26] p-6 sm:p-8 lg:col-span-5">
+              <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-slate-50 p-6 sm:p-8 lg:col-span-5 dark:border-white/10 dark:bg-[#131A26]">
                 <div className="space-y-5">
-                  <span className="inline-flex items-center gap-2 text-xs font-extrabold tracking-widest text-[#FACC15] uppercase">
+                  <span className="inline-flex items-center gap-2 text-xs font-extrabold tracking-widest text-[#B45309] uppercase dark:text-[#FACC15]">
                     <MapPin className="h-4 w-4" />
                     <span>{isPreview ? demo.identity.shortAddress : 'Sede Principal · Caracas'}</span>
                   </span>
-                  <h2 className="font-display text-2xl font-black sm:text-3xl">
+                  <h2 className="font-display text-2xl font-black text-slate-900 sm:text-3xl dark:text-white">
                     Visítanos en{' '}
-                    <span className="text-[#FACC15]">{demo.identity.shortAddress}</span>
+                    <span className="text-[#B45309] dark:text-[#FACC15]">
+                      {demo.identity.shortAddress}
+                    </span>
                   </h2>
-                  <p className="text-sm leading-relaxed text-slate-300">
+                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     {demo.identity.address} · Horario:{' '}
-                    <strong className="text-white">{demo.identity.hoursDetail}</strong>.
+                    <strong className="text-slate-900 dark:text-white">
+                      {demo.identity.hoursDetail}
+                    </strong>
+                    .
                   </p>
 
                   {/* Contact / Socials */}
                   {isPreview ? (
-                    <div className="space-y-2.5 border-t border-white/10 pt-4 text-sm">
+                    <div className="space-y-2.5 border-t border-slate-200 pt-4 text-sm dark:border-white/10">
                       <a
                         href={`tel:${demo.identity.phoneTel}`}
-                        className="flex items-center gap-2.5 font-bold text-slate-200 hover:text-[#FACC15]"
+                        className="flex items-center gap-2.5 font-bold text-slate-800 hover:text-[#B45309] dark:text-slate-200 dark:hover:text-[#FACC15]"
                       >
-                        <Phone className="h-4 w-4 text-[#FACC15]" />
+                        <Phone className="h-4 w-4 text-amber-600 dark:text-[#FACC15]" />
                         <span>Teléfono / WhatsApp: {demo.identity.phoneDisplay}</span>
                       </a>
                     </div>
                   ) : (
-                    <div className="space-y-2.5 border-t border-white/10 pt-4 text-sm">
+                    <div className="space-y-2.5 border-t border-slate-200 pt-4 text-sm dark:border-white/10">
                       <a
                         href="https://www.instagram.com/repuestossupershai/"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2.5 text-slate-200 hover:text-[#FACC15]"
+                        className="flex items-center gap-2.5 text-slate-700 hover:text-[#B45309] dark:text-slate-200 dark:hover:text-[#FACC15]"
                       >
-                        <InstagramIcon className="h-4 w-4 text-[#FACC15]" />
+                        <InstagramIcon className="h-4 w-4 text-amber-600 dark:text-[#FACC15]" />
                         <span>Instagram: @repuestossupershai (9.3K+ seguidores)</span>
                       </a>
                       <a
                         href="https://www.tiktok.com/@repuestossupershaii"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2.5 text-slate-200 hover:text-[#FACC15]"
+                        className="flex items-center gap-2.5 text-slate-700 hover:text-[#B45309] dark:text-slate-200 dark:hover:text-[#FACC15]"
                       >
-                        <ExternalLink className="h-4 w-4 text-[#FACC15]" />
+                        <ExternalLink className="h-4 w-4 text-amber-600 dark:text-[#FACC15]" />
                         <span>TikTok: @repuestossupershaii</span>
                       </a>
                       <a
                         href="mailto:repuestossupershaii@gmail.com"
-                        className="flex items-center gap-2.5 text-slate-200 hover:text-[#FACC15]"
+                        className="flex items-center gap-2.5 text-slate-700 hover:text-[#B45309] dark:text-slate-200 dark:hover:text-[#FACC15]"
                       >
-                        <Mail className="h-4 w-4 text-[#FACC15]" />
+                        <Mail className="h-4 w-4 text-amber-600 dark:text-[#FACC15]" />
                         <span>repuestossupershaii@gmail.com</span>
                       </a>
                     </div>
@@ -1342,15 +1404,15 @@ export function SuperShaiLanding({
                     href={demo.identity.wazeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#0B0F17] px-4 py-3 text-sm font-bold text-white hover:border-[#FACC15]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-900 hover:border-amber-500 dark:border-white/20 dark:bg-[#0B0F17] dark:text-white dark:hover:border-[#FACC15]"
                   >
-                    <ExternalLink className="h-4 w-4 text-[#FACC15]" />
+                    <ExternalLink className="h-4 w-4 text-amber-600 dark:text-[#FACC15]" />
                     <span>Ir con Waze</span>
                   </a>
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#131A26] shadow-2xl lg:col-span-7">
+              <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:col-span-7 dark:border-white/10 dark:bg-[#131A26] dark:shadow-2xl">
                 <div className="relative h-95 w-full sm:h-110 lg:h-full lg:min-h-115">
                   <iframe
                     title={`Ubicación de ${demo.identity.brandName}`}
@@ -1361,8 +1423,8 @@ export function SuperShaiLanding({
                     allowFullScreen
                   />
                   <div className="pointer-events-none absolute right-4 bottom-4 left-4 flex justify-start sm:right-auto">
-                    <div className="pointer-events-auto inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#0B0F17]/95 px-4 py-2.5 text-xs text-white shadow-xl backdrop-blur-md">
-                      <ShieldCheck className="h-4 w-4 text-[#FACC15]" />
+                    <div className="pointer-events-auto inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-4 py-2.5 text-xs text-slate-900 shadow-xl backdrop-blur-md dark:border-white/15 dark:bg-[#0B0F17]/95 dark:text-white">
+                      <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-[#FACC15]" />
                       <span>
                         <strong>{demo.identity.shortName}</strong> · {demo.identity.shortAddress}
                       </span>
@@ -1410,7 +1472,7 @@ export function SuperShaiLanding({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/10 bg-[#06090F] pt-12 pb-28 text-slate-400 sm:pb-10">
+      <footer className="border-t border-slate-200 bg-slate-100 pt-12 pb-28 text-slate-600 sm:pb-10 dark:border-white/10 dark:bg-[#06090F] dark:text-slate-400">
         <div className="mx-auto flex max-w-screen-2xl flex-col items-center justify-between gap-4 px-4 text-xs sm:flex-row sm:px-6 lg:px-8">
           <p>
             © {CURRENT_YEAR} {demo.identity.brandName}
@@ -1430,7 +1492,7 @@ export function SuperShaiLanding({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Cotizar por WhatsApp con ${demo.identity.brandName}`}
-        className="fixed right-5 bottom-6 z-50 hidden items-center gap-3 rounded-full bg-[#25D366] py-3 pr-5 pl-4 text-white shadow-2xl shadow-black/50 ring-4 ring-[#25D366]/25 transition-all hover:-translate-y-1 hover:bg-[#1ebe5b] sm:inline-flex"
+        className="fixed right-5 bottom-6 z-50 hidden items-center gap-3 rounded-full bg-[#25D366] py-3 pr-5 pl-4 text-white shadow-2xl shadow-black/30 ring-4 ring-[#25D366]/25 transition-all hover:-translate-y-1 hover:bg-[#1ebe5b] sm:inline-flex"
       >
         <WhatsAppIcon className="h-5 w-5" />
         <div className="leading-tight">
@@ -1441,13 +1503,13 @@ export function SuperShaiLanding({
         </div>
       </a>
 
-      <div className="fixed right-0 bottom-0 left-0 z-50 border-t border-white/15 bg-[#0B0F17]/95 px-3 py-2.5 backdrop-blur-md sm:hidden">
+      <div className="fixed right-0 bottom-0 left-0 z-50 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur-md sm:hidden dark:border-white/15 dark:bg-[#0B0F17]/95">
         <div className="grid grid-cols-2 gap-2.5">
           <a
             href={`tel:${demo.identity.phoneTel}`}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#131A26] px-3 py-3 text-xs font-extrabold text-white"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-3 py-3 text-xs font-extrabold text-slate-900 dark:border-white/20 dark:bg-[#131A26] dark:text-white"
           >
-            <Phone className="h-4 w-4 text-[#FACC15]" />
+            <Phone className="h-4 w-4 text-amber-600 dark:text-[#FACC15]" />
             <span>Llamar {demo.identity.phoneDisplay}</span>
           </a>
           <a

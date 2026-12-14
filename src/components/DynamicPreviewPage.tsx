@@ -17,8 +17,8 @@ const SuperShaiLanding = lazy(() =>
 
 function PreviewTemplateLoader() {
   return (
-    <div className="flex min-h-[70vh] items-center justify-center bg-[#0B0D11] text-white">
-      <div className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-sky-400" />
+    <div className="flex min-h-[70vh] items-center justify-center bg-slate-50 text-slate-900 dark:bg-[#0B0D11] dark:text-white">
+      <div className="h-9 w-9 animate-spin rounded-full border-2 border-slate-200 border-t-sky-500 dark:border-white/15 dark:border-t-sky-400" />
     </div>
   );
 }
@@ -101,16 +101,16 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
 
   if (cleanSlug && status === 'loading') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B0D11] px-4 text-center text-white">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-[#141820] shadow-lg">
-          <Loader2 className="h-6 w-6 animate-spin text-sky-400" />
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center text-slate-900 dark:bg-[#0B0D11] dark:text-white">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#141820] dark:shadow-lg">
+          <Loader2 className="h-6 w-6 animate-spin text-sky-500 dark:text-sky-400" />
         </div>
-        <h1 className="mt-5 font-display text-xl font-black tracking-tight text-white">
+        <h1 className="mt-5 font-display text-xl font-black tracking-tight text-slate-900 dark:text-white">
           Cargando propuesta personalizada...
         </h1>
-        <p className="mt-2 max-w-md text-sm text-slate-400">
+        <p className="mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
           Preparando vista previa exclusiva en{' '}
-          <span className="font-semibold text-sky-300">/preview/{cleanSlug}</span>
+          <span className="font-semibold text-sky-600 dark:text-sky-300">/preview/{cleanSlug}</span>
         </p>
       </div>
     );
@@ -118,18 +118,18 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
 
   if (cleanSlug && (status === 'not_found' || !remoteRecord)) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B0D11] px-4 text-center text-white">
-        <div className="max-w-md rounded-3xl border border-white/10 bg-[#141820] p-8 shadow-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] font-extrabold tracking-widest text-amber-300 uppercase">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center text-slate-900 dark:bg-[#0B0D11] dark:text-white">
+        <div className="max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-xl dark:border-white/10 dark:bg-[#141820] dark:shadow-2xl">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-extrabold tracking-widest text-amber-700 uppercase dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
             <Sparkles className="h-3.5 w-3.5" />
             <span>Maom IA · Vista Previa</span>
           </span>
-          <h1 className="mt-4 font-display text-2xl font-black text-white">
+          <h1 className="mt-4 font-display text-2xl font-black text-slate-900 dark:text-white">
             Esta propuesta web no se encontró o expiró
           </h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
+          <p className="mt-2.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
             El enlace corto{' '}
-            <code className="rounded bg-white/10 px-1.5 py-0.5 text-slate-200">
+            <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-800 dark:bg-white/10 dark:text-slate-200">
               /preview/{cleanSlug}
             </code>{' '}
             no tiene una muestra guardada todavía o fue eliminado.

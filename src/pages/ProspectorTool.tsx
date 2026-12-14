@@ -27,6 +27,7 @@ import {
   Users,
 } from 'lucide-react';
 import { InstagramIcon, WhatsAppIcon } from '../components/Icons';
+import { ThemeToggle } from '../components/ThemeToggle';
 import {
   SAMPLE_GOOGLE_MAPS_DUMP,
   VENEZUELA_ZONES,
@@ -684,15 +685,15 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0D11] text-white selection:bg-[#EB0A1E] selection:text-white">
+    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 selection:bg-[#EB0A1E] selection:text-white dark:bg-[#0B0D11] dark:text-white">
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B0D11]/92 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-white/10 dark:bg-[#0B0D11]/92">
         <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-[#141820] px-3 py-2 text-xs font-bold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/15 dark:bg-[#141820] dark:text-slate-200 dark:hover:border-white/30 dark:hover:bg-[#141820] dark:hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Catálogo</span>
@@ -703,10 +704,10 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 <Layers className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-display text-sm font-black tracking-tight text-white sm:text-base">
+                <p className="font-display text-sm font-black tracking-tight text-slate-900 sm:text-base dark:text-white">
                   PROSPECTOR <span className="text-[#EB0A1E]">GOOGLE MAPS</span>
                 </p>
-                <p className="text-[11px] font-medium text-slate-400">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                   Motor de prospección masiva · Demos dinámicas en /preview
                 </p>
               </div>
@@ -716,7 +717,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           <div className="flex flex-wrap items-center gap-2.5">
             {storageStatus === 'ready' ? (
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/12 px-3 py-1.5 text-xs font-extrabold text-sky-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 dark:border-sky-500/35 dark:bg-sky-500/12 dark:text-sky-300">
                   <Cloud className="h-3.5 w-3.5" />
                   <span>
                     Links Cortos Activos ({storageProvider === 'redis' ? 'Upstash Redis' : 'Storage'})
@@ -729,57 +730,75 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     onClick={() => {
                       void publishLeadsBatch(allLeads);
                     }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-[#141820] px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:border-white/30 hover:text-white disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:opacity-50 dark:border-white/15 dark:bg-[#141820] dark:text-slate-200 dark:hover:border-white/30 dark:hover:text-white"
                   >
                     <RefreshCw
-                      className={`h-3.5 w-3.5 ${isSyncingShortLinks ? 'animate-spin text-sky-400' : ''}`}
+                      className={`h-3.5 w-3.5 ${isSyncingShortLinks ? 'animate-spin text-sky-500 dark:text-sky-400' : ''}`}
                     />
                     <span>{isSyncingShortLinks ? 'Publicando...' : 'Sincronizar links'}</span>
                   </button>
                 )}
               </div>
             ) : storageStatus === 'unconfigured' ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/12 px-3 py-1.5 text-xs font-extrabold text-amber-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-700 dark:border-amber-500/35 dark:bg-amber-500/12 dark:text-amber-300">
                 <CloudOff className="h-3.5 w-3.5" />
                 <span>Links Cortos: falta activar Storage</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 dark:border-white/15 dark:bg-white/5 dark:text-slate-300">
                 <span>Verificando Storage...</span>
               </span>
             )}
 
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-1.5 text-xs font-extrabold text-emerald-400">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/12 dark:text-emerald-400">
               <Users className="h-3.5 w-3.5" />
               <span>
                 {parsed.whatsappLeads.length} prospectos sin web y con WhatsApp listos para cerrar
               </span>
             </span>
+
+            <ThemeToggle />
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         {/* Omnichannel Free Social & Maps Discovery Radar */}
-        <section className="mb-6 rounded-3xl border border-sky-500/25 bg-linear-to-r from-[#131926] via-[#141820] to-[#1A1423] p-5 shadow-xl sm:p-6">
+        <section className="mb-6 rounded-3xl border border-sky-200 bg-linear-to-r from-sky-50 via-white to-indigo-50/70 p-5 shadow-sm sm:p-6 dark:border-sky-500/25 dark:from-[#131926] dark:via-[#141820] dark:to-[#1A1423] dark:shadow-xl">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/12 px-3 py-1 text-[11px] font-extrabold tracking-widest text-sky-300 uppercase">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-100/80 px-3 py-1 text-[11px] font-extrabold tracking-widest text-sky-800 uppercase dark:border-sky-500/35 dark:bg-sky-500/12 dark:text-sky-300">
                 <Radar className="h-3.5 w-3.5" />
                 <span>Radar Omnicanal Gratis · Cero API Keys</span>
               </div>
-              <h2 className="mt-2 font-display text-lg font-black text-white sm:text-xl">
-                Busca negocios de <span className="text-sky-300">{NICHE_TEMPLATES[niche].shortLabel}</span> en Redes y Google en 1 clic
+              <h2 className="mt-2 font-display text-lg font-black text-slate-900 sm:text-xl dark:text-white">
+                Busca negocios de{' '}
+                <span className="text-sky-600 dark:text-sky-300">
+                  {NICHE_TEMPLATES[niche].shortLabel}
+                </span>{' '}
+                en Redes y Google en 1 clic
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                1) Elige ciudad y abre cualquier red → 2) Copia los resultados (<code className="rounded bg-white/10 px-1 py-0.5 text-slate-100">Ctrl+A</code> y <code className="rounded bg-white/10 px-1 py-0.5 text-slate-100">Ctrl+C</code>) → 3) Pégalos abajo y generamos sus demos <code className="rounded bg-white/10 px-1 py-0.5 text-sky-300">/preview</code> + DMs anti-spam.
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                1) Elige ciudad y abre cualquier red → 2) Copia los resultados (
+                <code className="rounded bg-slate-200/80 px-1 py-0.5 text-slate-800 dark:bg-white/10 dark:text-slate-100">
+                  Ctrl+A
+                </code>{' '}
+                y{' '}
+                <code className="rounded bg-slate-200/80 px-1 py-0.5 text-slate-800 dark:bg-white/10 dark:text-slate-100">
+                  Ctrl+C
+                </code>
+                ) → 3) Pégalos abajo y generamos sus demos{' '}
+                <code className="rounded bg-sky-100 px-1 py-0.5 text-sky-700 dark:bg-white/10 dark:text-sky-300">
+                  /preview
+                </code>{' '}
+                + DMs anti-spam.
               </p>
             </div>
 
             <div className="w-full max-w-xs shrink-0">
               <label
                 htmlFor="radar-zone"
-                className="block text-[10px] font-extrabold tracking-wider text-slate-400 uppercase"
+                className="block text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400"
               >
                 Ciudad o Zona en Venezuela
               </label>
@@ -802,8 +821,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 onClick={() => updateRadarZone(z)}
                 className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
                   radarZone === z
-                    ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                    : 'border-white/10 bg-[#0E1219] text-slate-400 hover:border-white/25 hover:text-white'
+                    ? 'border-sky-500 bg-sky-100 text-sky-800 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-400 dark:hover:border-white/25 dark:hover:text-white'
                 }`}
               >
                 {z}
@@ -818,37 +837,37 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   id: 'ig-wa',
                   label: 'IG + WhatsApp 🔥',
                   sub: 'Bios con celular',
-                  cls: 'border-pink-500/40 bg-linear-to-r from-pink-600/25 to-amber-500/20 text-pink-200 hover:border-pink-400',
+                  cls: 'border-pink-200 bg-linear-to-r from-pink-50 to-amber-50 text-pink-800 hover:border-pink-400 dark:border-pink-500/40 dark:from-pink-600/25 dark:to-amber-500/20 dark:text-pink-200',
                 },
                 {
                   id: 'ig',
                   label: 'Instagram Perfiles',
                   sub: 'Cuentas @ de nicho',
-                  cls: 'border-pink-500/30 bg-pink-500/12 text-pink-200 hover:border-pink-400',
+                  cls: 'border-pink-200 bg-pink-50/70 text-pink-800 hover:border-pink-400 dark:border-pink-500/30 dark:bg-pink-500/12 dark:text-pink-200',
                 },
                 {
                   id: 'tiktok',
                   label: 'TikTok @Negocios',
                   sub: 'Creadores locales',
-                  cls: 'border-cyan-500/30 bg-cyan-500/12 text-cyan-200 hover:border-cyan-400',
+                  cls: 'border-cyan-200 bg-cyan-50/70 text-cyan-900 hover:border-cyan-400 dark:border-cyan-500/30 dark:bg-cyan-500/12 dark:text-cyan-200',
                 },
                 {
                   id: 'facebook',
                   label: 'Facebook Páginas',
                   sub: 'Con WhatsApp / Messenger',
-                  cls: 'border-blue-500/30 bg-blue-500/12 text-blue-200 hover:border-blue-400',
+                  cls: 'border-blue-200 bg-blue-50/70 text-blue-800 hover:border-blue-400 dark:border-blue-500/30 dark:bg-blue-500/12 dark:text-blue-200',
                 },
                 {
                   id: 'telegram',
                   label: 'Telegram t.me',
                   sub: 'Canales y chats',
-                  cls: 'border-sky-500/30 bg-sky-500/12 text-sky-200 hover:border-sky-400',
+                  cls: 'border-sky-200 bg-sky-50/70 text-sky-800 hover:border-sky-400 dark:border-sky-500/30 dark:bg-sky-500/12 dark:text-sky-200',
                 },
                 {
                   id: 'google-local',
                   label: 'Google Más Sitios',
                   sub: 'Lista con teléfonos',
-                  cls: 'border-emerald-500/30 bg-emerald-500/12 text-emerald-200 hover:border-emerald-400',
+                  cls: 'border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-400 dark:border-emerald-500/30 dark:bg-emerald-500/12 dark:text-emerald-200',
                 },
               ] as Array<{ id: DiscoveryPlatform; label: string; sub: string; cls: string }>
             ).map((btn) => (
@@ -869,14 +888,14 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
         {/* Top Config + Bulk Paste Module */}
         <section className="grid gap-6 lg:grid-cols-12">
           {/* Left 7 Cols: Bulk Google Maps Textarea */}
-          <div className="rounded-3xl border border-white/10 bg-[#141820] p-5 shadow-xl sm:p-6 lg:col-span-7">
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-7 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-widest text-[#EB0A1E] uppercase">
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Paso 1 · Entrada Masiva</span>
                 </span>
-                <h1 className="mt-1 font-display text-xl font-black text-white sm:text-2xl">
+                <h1 className="mt-1 font-display text-xl font-black text-slate-900 sm:text-2xl dark:text-white">
                   Pega resultados directo de Google Maps
                 </h1>
               </div>
@@ -885,7 +904,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 <button
                   type="button"
                   onClick={() => handleRawTextChange(SAMPLE_GOOGLE_MAPS_DUMP)}
-                  className="cursor-pointer rounded-xl border border-white/15 bg-[#1C222D] px-3 py-2 text-xs font-bold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
+                  className="cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/15 dark:bg-[#1C222D] dark:text-slate-200 dark:hover:border-white/30 dark:hover:bg-[#1C222D] dark:hover:text-white"
                 >
                   Cargar Ejemplo
                 </button>
@@ -893,7 +912,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   <button
                     type="button"
                     onClick={() => handleRawTextChange('')}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-400 hover:bg-red-500/20"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-100 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Limpiar</span>
@@ -911,21 +930,23 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               className="prospector-input mt-4 w-full resize-y rounded-2xl p-4 font-mono text-xs leading-relaxed"
             />
 
-            <p className="mt-2.5 text-xs text-slate-400">
+            <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
               Tip: Funciona tanto con la lista lateral de resultados (
-              <code className="rounded bg-white/10 px-1.5 py-0.5 text-slate-200">Indicaciones</code>
+              <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-800 dark:bg-white/10 dark:text-slate-200">
+                Indicaciones
+              </code>
               ) como con fichas completas con reseñas. Puedes pegar varias búsquedas seguidas; los repetidos se eliminan solos.
             </p>
           </div>
 
           {/* Right 5 Cols: Niche Selector & Offer Config */}
-          <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#141820] p-5 shadow-xl sm:p-6 lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-5 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl">
             <div className="space-y-5">
               <div>
                 <span className="text-[11px] font-extrabold tracking-widest text-[#EB0A1E] uppercase">
                   Paso 2 · Plantilla y Oferta
                 </span>
-                <h2 className="mt-1 font-display text-xl font-black text-white">
+                <h2 className="mt-1 font-display text-xl font-black text-slate-900 dark:text-white">
                   Personaliza tu disparo
                 </h2>
               </div>
@@ -935,12 +956,12 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="prospector-niche"
-                    className="block text-xs font-bold tracking-wide text-slate-300 uppercase"
+                    className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300"
                   >
                     Nicho / Plantilla a asignar
                   </label>
                   {autoDetectedNiche === niche && (
-                    <span className="rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/12 dark:text-emerald-300">
                       Auto-detectado ✓
                     </span>
                   )}
@@ -968,14 +989,14 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   onClick={() => setIncludePrice((prev) => !prev)}
                   className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold transition-all ${
                     includePrice
-                      ? 'border-sky-500/40 bg-sky-500/12 text-sky-300'
-                      : 'border-white/15 bg-[#0E1219] text-slate-400'
+                      ? 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-500/12 dark:text-sky-300'
+                      : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-400'
                   }`}
                 >
                   <span>Precio</span>
                   <span
                     className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                      includePrice ? 'bg-sky-500' : 'bg-slate-600'
+                      includePrice ? 'bg-sky-500' : 'bg-slate-300 dark:bg-slate-600'
                     }`}
                   >
                     <span
@@ -993,14 +1014,14 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   onClick={() => setIncludeClosingHook((prev) => !prev)}
                   className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold transition-all ${
                     includeClosingHook
-                      ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
-                      : 'border-white/15 bg-[#0E1219] text-slate-400'
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/12 dark:text-emerald-300'
+                      : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-400'
                   }`}
                 >
                   <span>Gancho</span>
                   <span
                     className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                      includeClosingHook ? 'bg-emerald-500' : 'bg-slate-600'
+                      includeClosingHook ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
                     }`}
                   >
                     <span
@@ -1018,14 +1039,14 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   onClick={() => setRotateCopy((prev) => !prev)}
                   className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold transition-all ${
                     rotateCopy
-                      ? 'border-amber-500/40 bg-amber-500/12 text-amber-300'
-                      : 'border-white/15 bg-[#0E1219] text-slate-400'
+                      ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/12 dark:text-amber-300'
+                      : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-400'
                   }`}
                 >
                   <span>5 estilos</span>
                   <span
                     className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                      rotateCopy ? 'bg-amber-500' : 'bg-slate-600'
+                      rotateCopy ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600'
                     }`}
                   >
                     <span
@@ -1041,7 +1062,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 <div>
                   <label
                     htmlFor="prospector-price"
-                    className="block text-xs font-bold tracking-wide text-slate-300 uppercase"
+                    className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300"
                   >
                     Precio de Oferta ($ USD)
                   </label>
@@ -1057,18 +1078,18 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               )}
 
               {/* Multi-line Sales Selector + Safe Daily Pacing */}
-              <div className="rounded-2xl border border-white/10 bg-[#0E1219] p-3.5">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-[#0E1219]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold tracking-wide text-slate-300 uppercase">
+                  <span className="text-[11px] font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300">
                     Tu línea activa de ventas
                   </span>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
                       sentTodayOnActive >= 25
-                        ? 'bg-red-500/20 text-red-300'
+                        ? 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300'
                         : sentTodayOnActive >= 15
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'bg-emerald-500/15 text-emerald-300'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
                     }`}
                   >
                     Hoy {activeSeller.display}: {sentTodayOnActive} / 15 seguros
@@ -1081,8 +1102,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     onClick={() => changeSellerLine('linea-1')}
                     className={`cursor-pointer rounded-xl border px-2 py-2 text-[11px] font-extrabold transition-all ${
                       activeSellerId === 'linea-1'
-                        ? 'border-sky-400/60 bg-sky-500/15 text-sky-300'
-                        : 'border-white/10 bg-[#141820] text-slate-400 hover:text-white'
+                        ? 'border-sky-400 bg-sky-50 text-sky-700 dark:border-sky-400/60 dark:bg-sky-500/15 dark:text-sky-300'
+                        : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-[#141820] dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     0416-0695955
@@ -1092,8 +1113,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     onClick={() => changeSellerLine('linea-2')}
                     className={`cursor-pointer rounded-xl border px-2 py-2 text-[11px] font-extrabold transition-all ${
                       activeSellerId === 'linea-2'
-                        ? 'border-sky-400/60 bg-sky-500/15 text-sky-300'
-                        : 'border-white/10 bg-[#141820] text-slate-400 hover:text-white'
+                        ? 'border-sky-400 bg-sky-50 text-sky-700 dark:border-sky-400/60 dark:bg-sky-500/15 dark:text-sky-300'
+                        : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-[#141820] dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     0414-5176772
@@ -1103,8 +1124,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     onClick={() => changeSellerLine('custom')}
                     className={`cursor-pointer rounded-xl border px-2 py-2 text-[11px] font-extrabold transition-all ${
                       activeSellerId === 'custom'
-                        ? 'border-sky-400/60 bg-sky-500/15 text-sky-300'
-                        : 'border-white/10 bg-[#141820] text-slate-400 hover:text-white'
+                        ? 'border-sky-400 bg-sky-50 text-sky-700 dark:border-sky-400/60 dark:bg-sky-500/15 dark:text-sky-300'
+                        : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-[#141820] dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     Otra línea
@@ -1122,12 +1143,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   />
                 )}
 
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                   <span>
-                    Actualiza el botón <strong className="text-slate-200">Activar web</strong> de tus demos.
+                    Actualiza el botón{' '}
+                    <strong className="text-slate-800 dark:text-slate-200">Activar web</strong> de tus demos.
                   </span>
                   {cooldownSecondsLeft > 0 ? (
-                    <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-300">
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                       Pausa recomendada: {cooldownSecondsLeft}s
                     </span>
                   ) : sentTodayOnActive >= 15 ? (
@@ -1136,7 +1158,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                       onClick={() =>
                         changeSellerLine(activeSellerId === 'linea-1' ? 'linea-2' : 'linea-1')
                       }
-                      className="cursor-pointer font-bold text-sky-300 underline hover:text-sky-200"
+                      className="cursor-pointer font-bold text-sky-600 underline hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200"
                     >
                       Cambiar a {activeSellerId === 'linea-1' ? '0414-5176772' : '0416-0695955'}
                     </button>
@@ -1149,7 +1171,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 <div>
                   <label
                     htmlFor="prospector-hook"
-                    className="block text-xs font-bold tracking-wide text-slate-300 uppercase"
+                    className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300"
                   >
                     Beneficios incluidos en el cierre
                   </label>
@@ -1165,7 +1187,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
               {/* WhatsApp Launch Mode Toggle */}
               <div>
-                <p className="block text-xs font-bold tracking-wide text-slate-300 uppercase">
+                <p className="block text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300">
                   Abrir chats desde tu sesión en:
                 </p>
                 <div className="mt-1.5 grid grid-cols-3 gap-2">
@@ -1174,8 +1196,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     onClick={() => changeWaMode('desktop')}
                     className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-all ${
                       waMode === 'desktop'
-                        ? 'border-[#25D366]/60 bg-[#25D366]/15 text-[#4ade80]'
-                        : 'border-white/15 bg-[#0E1219] text-slate-400 hover:text-white'
+                        ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-[#25D366]/60 dark:bg-[#25D366]/15 dark:text-[#4ade80]'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     App PC ⚡
@@ -1185,8 +1207,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     onClick={() => changeWaMode('web')}
                     className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-all ${
                       waMode === 'web'
-                        ? 'border-[#25D366]/60 bg-[#25D366]/15 text-[#4ade80]'
-                        : 'border-white/15 bg-[#0E1219] text-slate-400 hover:text-white'
+                        ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-[#25D366]/60 dark:bg-[#25D366]/15 dark:text-[#4ade80]'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     WhatsApp Web
@@ -1196,25 +1218,38 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     onClick={() => changeWaMode('mobile')}
                     className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-all ${
                       waMode === 'mobile'
-                        ? 'border-[#25D366]/60 bg-[#25D366]/15 text-[#4ade80]'
-                        : 'border-white/15 bg-[#0E1219] text-slate-400 hover:text-white'
+                        ? 'border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-[#25D366]/60 dark:bg-[#25D366]/15 dark:text-[#4ade80]'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
                     Móvil
                   </button>
                 </div>
-                <p className="mt-1.5 text-[11px] leading-snug text-slate-400">
+                <p className="mt-1.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
                   {waMode === 'desktop' ? (
                     <>
-                      Salta directo al chat en tu <strong className="text-slate-200">App de WhatsApp para Windows</strong> sin abrir pestañas ni recargar (marca &quot;Permitir siempre&quot; la primera vez).
+                      Salta directo al chat en tu{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        App de WhatsApp para Windows
+                      </strong>{' '}
+                      sin abrir pestañas ni recargar (marca &quot;Permitir siempre&quot; la primera vez).
                     </>
                   ) : waMode === 'web' ? (
                     <>
-                      Por seguridad del navegador, WhatsApp Web abre una pestaña nueva cada vez. Para 0 recargas, instala <strong className="text-slate-200">WhatsApp para Windows</strong> y usa <strong className="text-[#4ade80]">App PC ⚡</strong>.
+                      Por seguridad del navegador, WhatsApp Web abre una pestaña nueva cada vez. Para 0 recargas, instala{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        WhatsApp para Windows
+                      </strong>{' '}
+                      y usa{' '}
+                      <strong className="text-emerald-700 dark:text-[#4ade80]">App PC ⚡</strong>.
                     </>
                   ) : (
                     <>
-                      Abre directo el chat en la app móvil de WhatsApp (<strong className="text-slate-200">{activeSeller.display}</strong>) con el mensaje ya escrito; solo presiona Enviar.
+                      Abre directo el chat en la app móvil de WhatsApp (
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {activeSeller.display}
+                      </strong>
+                      ) con el mensaje ya escrito; solo presiona Enviar.
                     </>
                   )}
                 </p>
@@ -1222,54 +1257,62 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             </div>
 
             {/* Live Filter Stats Grid */}
-            <div className="mt-6 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-5 sm:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-5 sm:grid-cols-4 dark:border-white/10">
               <button
                 type="button"
                 onClick={() => setActiveTab('whatsapp')}
                 className={`cursor-pointer rounded-xl border p-3 text-center transition-colors ${
                   activeTab === 'whatsapp'
-                    ? 'border-emerald-500/50 bg-[#0E1219]'
-                    : 'border-transparent bg-[#0E1219] hover:border-white/15'
+                    ? 'border-emerald-400 bg-emerald-50/70 dark:border-emerald-500/50 dark:bg-[#0E1219]'
+                    : 'border-slate-200/80 bg-slate-50 hover:border-slate-300 dark:border-transparent dark:bg-[#0E1219] dark:hover:border-white/15'
                 }`}
               >
-                <p className="font-display text-xl font-black text-emerald-400">
+                <p className="font-display text-xl font-black text-emerald-600 dark:text-emerald-400">
                   {parsed.whatsappLeads.length}
                 </p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">WhatsApp</p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase dark:text-slate-400">
+                  WhatsApp
+                </p>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('other')}
                 className={`cursor-pointer rounded-xl border p-3 text-center transition-colors ${
                   activeTab === 'other'
-                    ? 'border-amber-500/50 bg-[#0E1219]'
-                    : 'border-transparent bg-[#0E1219] hover:border-white/15'
+                    ? 'border-amber-400 bg-amber-50/70 dark:border-amber-500/50 dark:bg-[#0E1219]'
+                    : 'border-slate-200/80 bg-slate-50 hover:border-slate-300 dark:border-transparent dark:bg-[#0E1219] dark:hover:border-white/15'
                 }`}
               >
-                <p className="font-display text-xl font-black text-amber-400">
+                <p className="font-display text-xl font-black text-amber-600 dark:text-amber-400">
                   {parsed.otherLeads.length}
                 </p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Redes / Llamar</p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase dark:text-slate-400">
+                  Redes / Llamar
+                </p>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('website')}
                 className={`cursor-pointer rounded-xl border p-3 text-center transition-colors ${
                   activeTab === 'website'
-                    ? 'border-sky-500/50 bg-[#0E1219]'
-                    : 'border-transparent bg-[#0E1219] hover:border-white/15'
+                    ? 'border-sky-400 bg-sky-50/70 dark:border-sky-500/50 dark:bg-[#0E1219]'
+                    : 'border-slate-200/80 bg-slate-50 hover:border-slate-300 dark:border-transparent dark:bg-[#0E1219] dark:hover:border-white/15'
                 }`}
               >
-                <p className="font-display text-xl font-black text-sky-300">
+                <p className="font-display text-xl font-black text-sky-600 dark:text-sky-300">
                   {parsed.websiteLeads.length}
                 </p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Con Web</p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase dark:text-slate-400">
+                  Con Web
+                </p>
               </button>
-              <div className="rounded-xl border border-transparent bg-[#0E1219] p-3 text-center">
-                <p className="font-display text-xl font-black text-slate-300">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3 text-center dark:border-transparent dark:bg-[#0E1219]">
+                <p className="font-display text-xl font-black text-slate-700 dark:text-slate-300">
                   {parsed.duplicatesRemoved}
                 </p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Duplicados</p>
+                <p className="text-[10px] font-bold text-slate-500 uppercase dark:text-slate-400">
+                  Duplicados
+                </p>
               </div>
             </div>
           </div>
@@ -1277,20 +1320,20 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
         {/* Storage Setup Guide / Sync Notice */}
         {(storageStatus === 'unconfigured' && showStorageGuide) || syncError ? (
-          <section className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100">
+          <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <div>
-                  <p className="font-display text-sm font-black text-amber-300">
+                  <p className="font-display text-sm font-black text-amber-800 dark:text-amber-300">
                     {syncError
                       ? syncError
                       : 'Activa Vercel Storage en 3 clics para enviar enlaces cortos (/preview/odontoya)'}
                   </p>
                   {!syncError && (
-                    <p className="mt-1 leading-relaxed text-amber-100/85">
+                    <p className="mt-1 leading-relaxed text-amber-800/85 dark:text-amber-100/85">
                       Mientras no esté conectado Storage, los botones envían el enlace largo seguro para no dar error 404. Para activar links cortos en producción:{' '}
-                      <strong className="text-white">
+                      <strong className="text-amber-950 dark:text-white">
                         Vercel Dashboard → Tu proyecto → Storage → Create Database → Upstash Redis (recomendado, plan gratis 500K/mes) o Vercel Blob → Connect &amp; Redeploy
                       </strong>
                       .
@@ -1302,7 +1345,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 <button
                   type="button"
                   onClick={() => setShowStorageGuide(false)}
-                  className="shrink-0 cursor-pointer rounded-lg border border-amber-400/30 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400/15"
+                  className="shrink-0 cursor-pointer rounded-lg border border-amber-300 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-400/30 dark:text-amber-200 dark:hover:bg-amber-400/15"
                 >
                   Ocultar
                 </button>
@@ -1312,7 +1355,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
         ) : null}
 
         {/* Action Toolbar */}
-        <section className="mt-8 flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[#141820] p-4 sm:flex-row sm:items-center">
+        <section className="mt-8 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#141820] dark:shadow-none">
           {/* Tabs */}
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1321,7 +1364,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm ${
                 activeTab === 'whatsapp'
                   ? 'bg-[#25D366] text-white shadow-lg shadow-[#25D366]/20'
-                  : 'border border-white/10 bg-[#0E1219] text-slate-300 hover:text-white'
+                  : 'border border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <WhatsAppIcon className="h-4 w-4" />
@@ -1334,7 +1377,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm ${
                 activeTab === 'other'
                   ? 'bg-amber-500 text-[#0B0D11] shadow-lg'
-                  : 'border border-white/10 bg-[#0E1219] text-slate-300 hover:text-white'
+                  : 'border border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <MessageCircle className="h-4 w-4" />
@@ -1346,8 +1389,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               onClick={() => setActiveTab('website')}
               className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm ${
                 activeTab === 'website'
-                  ? 'bg-sky-500 text-[#0B0D11] shadow-lg'
-                  : 'border border-white/10 bg-[#0E1219] text-slate-300 hover:text-white'
+                  ? 'bg-sky-500 text-white shadow-lg dark:text-[#0B0D11]'
+                  : 'border border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <Globe className="h-4 w-4" />
@@ -1358,7 +1401,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           {/* Search, Status Filter & Export */}
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
               <input
                 type="text"
                 value={searchTerm}
@@ -1368,8 +1411,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               />
             </div>
 
-            <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-[#0E1219] p-1 text-xs">
-              <Filter className="ml-1.5 h-3.5 w-3.5 text-slate-500" />
+            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 text-xs dark:border-white/10 dark:bg-[#0E1219]">
+              <Filter className="ml-1.5 h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
               {(['all', 'pending', 'contacted'] as const).map((st) => (
                 <button
                   key={st}
@@ -1378,7 +1421,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
                     statusFilter === st
                       ? 'bg-[#EB0A1E] text-white'
-                      : 'text-slate-400 hover:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
                   {st === 'all' ? 'Todos' : st === 'pending' ? `Pendientes (${readyPendingCount})` : `Contactados (${contactedTotalCount})`}
@@ -1391,11 +1434,11 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               onClick={() => setOnlyHighRated((prev) => !prev)}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
                 onlyHighRated
-                  ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
-                  : 'border-white/10 bg-[#0E1219] text-slate-300 hover:border-white/25 hover:text-white'
+                  ? 'border-amber-400 bg-amber-50 text-amber-800 dark:border-amber-400/60 dark:bg-amber-400/15 dark:text-amber-300'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:text-slate-900 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300 dark:hover:border-white/25 dark:hover:text-white'
               }`}
             >
-              <Star className={`h-3.5 w-3.5 ${onlyHighRated ? 'fill-amber-400 text-amber-400' : 'text-amber-400'}`} />
+              <Star className={`h-3.5 w-3.5 ${onlyHighRated ? 'fill-amber-400 text-amber-400' : 'text-amber-500 dark:text-amber-400'}`} />
               <span>Solo 4.5★+</span>
             </button>
 
@@ -1403,10 +1446,10 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               type="button"
               disabled={allLeads.length === 0}
               onClick={handleExportCsv}
-              className={`inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#1C222D] px-3.5 py-2 text-xs font-bold text-white transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-800 transition-colors dark:border-white/15 dark:bg-[#1C222D] dark:text-white ${
                 allLeads.length === 0
                   ? 'cursor-not-allowed opacity-40'
-                  : 'cursor-pointer hover:border-white/35'
+                  : 'cursor-pointer hover:border-slate-300 hover:bg-slate-100 dark:hover:border-white/35 dark:hover:bg-[#1C222D]'
               }`}
             >
               <Download className="h-3.5 w-3.5" />
@@ -1418,7 +1461,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 type="button"
                 onClick={() => persistContacted({})}
                 title="Reiniciar marcas de contactados"
-                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-white/10 bg-[#0E1219] px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-400 dark:hover:text-white"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reiniciar</span>
@@ -1430,8 +1473,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
         {/* Prospects Board */}
         <section className="mt-6">
           {filteredList.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-white/15 bg-[#141820]/60 px-6 py-14 text-center">
-              <p className="font-display text-lg font-bold text-white">
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center dark:border-white/15 dark:bg-[#141820]/60">
+              <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {parsed.totalBlocks === 0
                   ? 'Pega tus primeros resultados de Google Maps arriba'
                   : activeTab === 'whatsapp' &&
@@ -1440,13 +1483,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     ? 'Ningún negocio de este bloque tiene celular WhatsApp sin web'
                     : 'No hay prospectos en esta vista con los filtros actuales'}
               </p>
-              <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
+              <p className="mx-auto mt-2 max-w-xl text-sm text-slate-500 dark:text-slate-400">
                 {parsed.totalBlocks === 0
                   ? 'También puedes hacer clic en "Cargar Ejemplo" para probar el limpiador automático, la vista previa /preview y el envío en 1 clic por WhatsApp.'
                   : activeTab === 'whatsapp' &&
                       parsed.whatsappLeads.length === 0 &&
                       parsed.otherLeads.length + parsed.websiteLeads.length > 0
-                    ? `Google Maps oculta los teléfonos en la lista lateral de algunos rubros (como Barberías y Salones). Hay ${parsed.otherLeads.length} negocios sin web en "Solo Llamada / Buscar IG": entra ahí, abre su Maps en 1 clic y pega su WhatsApp directo en la tarjeta para activarlos.`
+                    ? `Google Maps oculta los teléfonos en la lista lateral de algunos rubros (como Barberías y Salones). Hay ${parsed.otherLeads.length} negocios sin web en "Redes Sociales / Llamar": entra ahí, abre su Maps en 1 clic y pega su WhatsApp directo en la tarjeta para activarlos.`
                     : 'Prueba cambiar de pestaña o quitar el filtro de búsqueda.'}
               </p>
               {parsed.totalBlocks > 0 && (
@@ -1458,14 +1501,14 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                       className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-[#0B0D11] transition hover:bg-amber-400"
                     >
                       <Phone className="h-3.5 w-3.5" />
-                      <span>Ver Solo Llamada / Buscar IG ({parsed.otherLeads.length})</span>
+                      <span>Ver Redes Sociales / Llamar ({parsed.otherLeads.length})</span>
                     </button>
                   )}
                   {parsed.websiteLeads.length > 0 && activeTab !== 'website' && (
                     <button
                       type="button"
                       onClick={() => setActiveTab('website')}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs font-extrabold text-[#0B0D11] transition hover:bg-sky-400"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-sky-400 dark:text-[#0B0D11]"
                     >
                       <Globe className="h-3.5 w-3.5" />
                       <span>Ver Con Web ({parsed.websiteLeads.length})</span>
@@ -1540,36 +1583,36 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 return (
                   <article
                     key={lead.id}
-                    className={`flex flex-col justify-between rounded-3xl border p-5 transition-all ${
+                    className={`flex flex-col justify-between rounded-3xl border p-5 shadow-xs transition-all ${
                       isContacted
-                        ? 'border-emerald-500/40 bg-emerald-950/15'
-                        : 'border-white/10 bg-[#141820] hover:border-white/25'
+                        ? 'border-emerald-300 bg-emerald-50/50 dark:border-emerald-500/40 dark:bg-emerald-950/15'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-md dark:border-white/10 dark:bg-[#141820] dark:hover:border-white/25'
                     }`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300">
-                              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+                              <Star className="h-3 w-3 fill-amber-400 text-amber-500 dark:text-amber-400" />
                               <span>
                                 {lead.rating} ({lead.reviewsCount})
                               </span>
                             </span>
-                            <span className="rounded-full bg-white/8 px-2.5 py-0.5 text-[10px] font-bold text-slate-300 uppercase">
+                            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700 uppercase dark:bg-white/8 dark:text-slate-300">
                               {NICHE_TEMPLATES[niche].shortLabel}
                             </span>
-                            <span className="rounded-full border border-white/10 bg-[#0E1219] px-2.5 py-0.5 text-[10px] font-bold text-sky-300">
+                            <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold text-sky-700 dark:border-white/10 dark:bg-[#0E1219] dark:text-sky-300">
                               {sourceLabel}
                             </span>
                             {lead.hasWebsite && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-extrabold text-sky-300">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-extrabold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
                                 <Globe className="h-2.5 w-2.5" />
                                 <span>Tiene Web</span>
                               </span>
                             )}
                           </div>
-                          <h3 className="mt-2.5 font-display text-lg leading-snug font-black text-white">
+                          <h3 className="mt-2.5 font-display text-lg leading-snug font-black text-slate-900 dark:text-white">
                             {lead.name}
                           </h3>
                         </div>
@@ -1580,31 +1623,33 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           title={isContacted ? 'Marcar como pendiente' : 'Marcar como contactado'}
                           className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all ${
                             isContacted
-                              ? 'border-emerald-400 bg-emerald-500 text-white'
-                              : 'border-white/20 bg-[#0E1219] text-slate-400 hover:border-emerald-400 hover:text-emerald-400'
+                              ? 'border-emerald-500 bg-emerald-500 text-white'
+                              : 'border-slate-300 bg-slate-50 text-slate-400 hover:border-emerald-500 hover:text-emerald-600 dark:border-white/20 dark:bg-[#0E1219] dark:hover:border-emerald-400 dark:hover:text-emerald-400'
                           }`}
                         >
                           <CheckCircle2 className="h-4 w-4" />
                         </button>
                       </div>
 
-                      <div className="mt-4 space-y-2 text-xs text-slate-300">
+                      <div className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
                         <p className="flex items-start gap-2">
                           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EB0A1E]" />
                           <span>{lead.address}</span>
                         </p>
                         <p className="flex items-center gap-2">
-                          <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                          <span className="font-bold text-white">{effLead.phoneDisplay}</span>
+                          <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <span className="font-bold text-slate-900 dark:text-white">
+                            {effLead.phoneDisplay}
+                          </span>
                         </p>
-                        <p className="text-[11px] text-slate-400">{lead.hours}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">{lead.hours}</p>
                       </div>
 
                       {!lead.hasMobileWhatsApp && (
-                        <div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/8 p-2.5">
+                        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 dark:border-amber-500/25 dark:bg-amber-500/8">
                           <label
                             htmlFor={`phone-manual-${lead.id}`}
-                            className="block text-[10px] font-extrabold tracking-wide text-amber-300 uppercase"
+                            className="block text-[10px] font-extrabold tracking-wide text-amber-800 uppercase dark:text-amber-300"
                           >
                             Pegar WhatsApp (actualiza demo y botón)
                           </label>
@@ -1618,7 +1663,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                               className="prospector-input min-w-0 flex-1 rounded-lg px-2.5 py-1.5 font-mono text-xs"
                             />
                             {effLead.hasMobileWhatsApp && (
-                              <span className="shrink-0 rounded-lg bg-emerald-500/20 px-2 py-1 text-[10px] font-extrabold text-emerald-300">
+                              <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-[10px] font-extrabold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                                 Listo ✓
                               </span>
                             )}
@@ -1627,19 +1672,19 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                       )}
 
                       {/* Short Link Slug Editor */}
-                      <div className="mt-4 rounded-xl border border-white/10 bg-[#0E1219] p-2.5">
+                      <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-white/10 dark:bg-[#0E1219]">
                         <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
-                          <span className="inline-flex items-center gap-1 text-slate-400 uppercase">
-                            <Link2 className="h-3 w-3 text-sky-400" />
+                          <span className="inline-flex items-center gap-1 text-slate-500 uppercase dark:text-slate-400">
+                            <Link2 className="h-3 w-3 text-sky-600 dark:text-sky-400" />
                             <span>Link personalizado</span>
                           </span>
                           <span
                             className={
                               isShortPublished
-                                ? 'text-emerald-400'
+                                ? 'text-emerald-600 dark:text-emerald-400'
                                 : storageStatus === 'ready'
-                                  ? 'text-sky-300'
-                                  : 'text-amber-300'
+                                  ? 'text-sky-700 dark:text-sky-300'
+                                  : 'text-amber-700 dark:text-amber-300'
                             }
                           >
                             {isShortPublished
@@ -1663,14 +1708,14 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                               const clean = getEffectiveSlug(lead);
                               setCustomSlugs((prev) => ({ ...prev, [lead.id]: clean }));
                             }}
-                            className="prospector-input min-w-0 flex-1 rounded-lg px-2 py-1 font-mono text-[11px] font-bold text-sky-300"
+                            className="prospector-input min-w-0 flex-1 rounded-lg px-2 py-1 font-mono text-[11px] font-bold text-sky-700 dark:text-sky-300"
                           />
                         </div>
                       </div>
                     </div>
 
                     {/* Card Actions */}
-                    <div className="mt-5 space-y-2.5 border-t border-white/10 pt-4">
+                    <div className="mt-5 space-y-2.5 border-t border-slate-200 pt-4 dark:border-white/10">
                       {/* Open Social / Demo Links */}
                       <div className="grid grid-cols-3 gap-1.5">
                         <a
@@ -1689,9 +1734,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                               s: activeSeller.whatsapp,
                             });
                           }}
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-sky-400"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-sky-400 hover:bg-sky-50 dark:border-white/15 dark:bg-[#1C222D] dark:text-white dark:hover:border-sky-400 dark:hover:bg-[#1C222D]"
                         >
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
                           <span>Demo</span>
                         </a>
 
@@ -1699,9 +1744,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           href={igHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-pink-400"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-pink-400 hover:bg-pink-50 dark:border-white/15 dark:bg-[#1C222D] dark:text-white dark:hover:border-pink-400 dark:hover:bg-[#1C222D]"
                         >
-                          <InstagramIcon className="h-3.5 w-3.5 shrink-0 text-pink-400" />
+                          <InstagramIcon className="h-3.5 w-3.5 shrink-0 text-pink-600 dark:text-pink-400" />
                           <span>IG DM</span>
                         </a>
 
@@ -1709,9 +1754,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           href={tiktokHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-cyan-400"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-cyan-400 hover:bg-cyan-50 dark:border-white/15 dark:bg-[#1C222D] dark:text-white dark:hover:border-cyan-400 dark:hover:bg-[#1C222D]"
                         >
-                          <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
+                          <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-600 dark:text-cyan-300" />
                           <span>TikTok</span>
                         </a>
 
@@ -1719,9 +1764,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           href={fbHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-blue-400"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-blue-400 hover:bg-blue-50 dark:border-white/15 dark:bg-[#1C222D] dark:text-white dark:hover:border-blue-400 dark:hover:bg-[#1C222D]"
                         >
-                          <MessageCircle className="h-3.5 w-3.5 shrink-0 text-blue-400" />
+                          <MessageCircle className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
                           <span>FB Chat</span>
                         </a>
 
@@ -1729,9 +1774,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           href={tgHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-sky-400"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-sky-400 hover:bg-sky-50 dark:border-white/15 dark:bg-[#1C222D] dark:text-white dark:hover:border-sky-400 dark:hover:bg-[#1C222D]"
                         >
-                          <Send className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                          <Send className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
                           <span>Telegram</span>
                         </a>
 
@@ -1739,7 +1784,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           href={mapsHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-[#EB0A1E]"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2 text-[11px] font-bold text-slate-700 transition-colors hover:border-[#EB0A1E] hover:bg-red-50 dark:border-white/15 dark:bg-[#1C222D] dark:text-white dark:hover:border-[#EB0A1E] dark:hover:bg-[#1C222D]"
                         >
                           <MapPin className="h-3.5 w-3.5 shrink-0 text-[#EB0A1E]" />
                           <span>Maps</span>
@@ -1751,12 +1796,12 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                         <button
                           type="button"
                           onClick={() => handleCopySocialDm(lead, 'hook')}
-                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-pink-500/35 bg-pink-500/12 px-2.5 py-2 text-[11px] font-extrabold text-pink-200 transition-colors hover:bg-pink-500/20"
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-pink-200 bg-pink-50 px-2.5 py-2 text-[11px] font-extrabold text-pink-700 transition-colors hover:bg-pink-100 dark:border-pink-500/35 dark:bg-pink-500/12 dark:text-pink-200 dark:hover:bg-pink-500/20"
                         >
                           {copiedId === `hook:${lead.id}` ? (
                             <>
-                              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                              <span className="text-emerald-300">¡DM 1 copiado!</span>
+                              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                              <span className="text-emerald-700 dark:text-emerald-300">¡DM 1 copiado!</span>
                             </>
                           ) : (
                             <>
@@ -1769,12 +1814,12 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                         <button
                           type="button"
                           onClick={() => handleCopySocialDm(lead, 'demo')}
-                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/12 px-2.5 py-2 text-[11px] font-extrabold text-sky-200 transition-colors hover:bg-sky-500/20"
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-2 text-[11px] font-extrabold text-sky-700 transition-colors hover:bg-sky-100 dark:border-sky-500/35 dark:bg-sky-500/12 dark:text-sky-200 dark:hover:bg-sky-500/20"
                         >
                           {copiedId === `demo:${lead.id}` ? (
                             <>
-                              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                              <span className="text-emerald-300">¡DM 2 copiado!</span>
+                              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                              <span className="text-emerald-700 dark:text-emerald-300">¡DM 2 copiado!</span>
                             </>
                           ) : (
                             <>
@@ -1861,7 +1906,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                               void publishLeadsBatch([lead]);
                             }
                           }}
-                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-[#0E1821] px-4 py-3 font-display text-xs font-black text-cyan-200 transition-colors hover:bg-cyan-500/20 sm:text-sm"
+                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-300 bg-cyan-50 px-4 py-3 font-display text-xs font-black text-cyan-900 transition-colors hover:bg-cyan-100 sm:text-sm dark:border-cyan-400/40 dark:bg-[#0E1821] dark:text-cyan-200 dark:hover:bg-cyan-500/20"
                         >
                           <Sparkles className="h-4 w-4" />
                           <span>Abrir TikTok (@{lead.tiktokHandle})</span>
@@ -1895,7 +1940,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           href={igHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-pink-500/35 bg-pink-500/10 px-4 py-3 text-xs font-bold text-pink-200 hover:bg-pink-500/20"
+                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-pink-200 bg-pink-50 px-4 py-3 text-xs font-bold text-pink-700 hover:bg-pink-100 dark:border-pink-500/35 dark:bg-pink-500/10 dark:text-pink-200 dark:hover:bg-pink-500/20"
                         >
                           <InstagramIcon className="h-4 w-4" />
                           <span>Buscar Instagram para enviar DM</span>

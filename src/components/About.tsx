@@ -81,7 +81,7 @@ export function About({ demo }: AboutProps) {
     <section
       id="nosotros"
       ref={sectionRef}
-      className="relative overflow-hidden bg-carbon py-20 text-white sm:py-24"
+      className="relative overflow-hidden bg-slate-50 py-20 text-slate-900 sm:py-24 dark:bg-carbon dark:text-white"
     >
       {/* Subtle Background Accent */}
       <div className="pointer-events-none absolute right-0 bottom-0 h-96 w-96 rounded-full bg-brand/10 blur-3xl" />
@@ -91,7 +91,7 @@ export function About({ demo }: AboutProps) {
           {/* Left Column: Authentic Photo OR Bespoke Authority Emblem Panel + Owner Quote */}
           <div className="lg:col-span-6">
             <div className="relative">
-              <div className="overflow-hidden rounded-3xl border border-white/15 bg-metallic shadow-2xl">
+              <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl dark:border-white/15 dark:bg-metallic dark:shadow-2xl">
                 {demo.about.workshopImage ? (
                   <img
                     src={demo.about.workshopImage}
@@ -105,32 +105,32 @@ export function About({ demo }: AboutProps) {
                       className="pointer-events-none absolute inset-0 opacity-20"
                       style={{
                         backgroundImage:
-                          'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.28) 1px, transparent 0)',
+                          'radial-gradient(circle at 1px 1px, rgba(148,163,184,0.35) 1px, transparent 0)',
                         backgroundSize: '26px 26px',
                       }}
                     />
-                    <div className="pointer-events-none absolute h-64 w-64 rounded-full bg-brand/20 blur-3xl" />
+                    <div className="pointer-events-none absolute h-64 w-64 rounded-full bg-brand/15 blur-3xl dark:bg-brand/20" />
                     <div className="relative z-10 flex flex-col items-center">
                       <BrandMark
                         monogram={demo.identity.monogram}
                         accent={demo.theme.accent}
-                        className="h-20 w-20 shadow-2xl"
+                        className="h-20 w-20 shadow-xl"
                       />
-                      <p className="mt-5 font-display text-2xl font-black tracking-tight text-white">
+                      <p className="mt-5 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white">
                         {demo.identity.shortName}
                         {demo.identity.shortNameAccentSuffix && (
                           <span className="text-brand">{demo.identity.shortNameAccentSuffix}</span>
                         )}
                       </p>
-                      <p className="mt-1 text-xs font-bold tracking-widest text-neutral-300 uppercase">
+                      <p className="mt-1 text-xs font-bold tracking-widest text-slate-500 uppercase dark:text-neutral-300">
                         “{demo.identity.slogan}”
                       </p>
                       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-carbon/80 px-3 py-1 text-xs font-bold text-amber-400">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-amber-600 dark:border-white/15 dark:bg-carbon/80 dark:text-amber-400">
                           <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                           <span>{demo.identity.googleRating} Google</span>
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-carbon/80 px-3 py-1 text-xs font-semibold text-neutral-200">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-white/15 dark:bg-carbon/80 dark:text-neutral-200">
                           <MapPin className="h-3.5 w-3.5 text-brand" />
                           <span>{demo.identity.shortAddress}</span>
                         </span>
@@ -141,7 +141,7 @@ export function About({ demo }: AboutProps) {
               </div>
 
               {/* Years Emblem Overlay */}
-              <div className="absolute -top-4 -left-3 rounded-2xl border border-white/15 bg-brand px-4 py-3 text-white shadow-xl sm:-left-5">
+              <div className="absolute -top-4 -left-3 rounded-2xl border border-white/20 bg-brand px-4 py-3 text-white shadow-xl sm:-left-5">
                 <div className="flex items-center gap-2.5">
                   <Award className="h-6 w-6 shrink-0" />
                   <div className="leading-tight">
@@ -156,14 +156,14 @@ export function About({ demo }: AboutProps) {
               </div>
 
               {/* Floating Real Owner Philosophy Quote */}
-              <div className="relative z-10 mx-3 -mt-10 rounded-2xl border border-white/15 bg-metallic/95 p-5 shadow-2xl backdrop-blur-md sm:mx-6">
+              <div className="relative z-10 mx-3 -mt-10 rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-xl backdrop-blur-md sm:mx-6 dark:border-white/15 dark:bg-metallic/95 dark:shadow-2xl">
                 <div className="flex items-start gap-3">
                   <Quote className="mt-0.5 h-6 w-6 shrink-0 text-brand" />
                   <div>
-                    <p className="text-sm leading-relaxed font-medium text-neutral-100 italic">
+                    <p className="text-sm leading-relaxed font-medium text-slate-700 italic dark:text-neutral-100">
                       “{demo.about.ownerQuote}”
                     </p>
-                    <p className="mt-2 text-xs font-bold tracking-wide text-neutral-400 uppercase">
+                    <p className="mt-2 text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-neutral-400">
                       — Equipo {demo.identity.shortName}
                       {demo.identity.shortNameAccentSuffix ?? ''} · {demo.identity.slogan}
                     </p>
@@ -175,17 +175,17 @@ export function About({ demo }: AboutProps) {
 
           {/* Right Column: Trajectory Story & Animated Counters */}
           <div className="lg:col-span-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/15 px-4 py-1.5 text-xs font-extrabold tracking-widest text-brand uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-brand uppercase dark:border-brand/40 dark:bg-brand/15">
               <HeartHandshake className="h-4 w-4" />
               <span>{demo.about.eyebrow}</span>
             </span>
 
-            <h2 className="mt-5 font-display text-3xl leading-tight font-black tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-5 font-display text-3xl leading-tight font-black tracking-tight text-slate-900 sm:text-4xl dark:text-white">
               {demo.about.titlePrefix}{' '}
               <span className="text-brand">{demo.about.titleAccent}</span> {demo.about.titleSuffix}
             </h2>
 
-            <div className="mt-5 space-y-4 text-base leading-relaxed text-neutral-300">
+            <div className="mt-5 space-y-4 text-base leading-relaxed text-slate-600 dark:text-neutral-300">
               {demo.about.paragraphs.map((paragraph, idx) => (
                 <p key={idx}>{paragraph}</p>
               ))}
@@ -194,7 +194,10 @@ export function About({ demo }: AboutProps) {
             {/* Trust Bullet Highlights */}
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {demo.about.bulletPoints.map((point) => (
-                <div key={point} className="flex items-start gap-2.5 text-sm text-neutral-200">
+                <div
+                  key={point}
+                  className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-neutral-200"
+                >
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
                   <span>{point}</span>
                 </div>
@@ -206,7 +209,7 @@ export function About({ demo }: AboutProps) {
               {demo.about.stats.map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-white/10 bg-metallic p-5 transition-colors hover:border-brand/50"
+                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-colors hover:border-brand/50 dark:border-white/10 dark:bg-metallic dark:shadow-none"
                 >
                   <p className="font-display text-3xl font-black tracking-tight text-brand sm:text-4xl">
                     <AnimatedStat
@@ -217,8 +220,12 @@ export function About({ demo }: AboutProps) {
                       active={inView}
                     />
                   </p>
-                  <p className="mt-2 text-sm font-bold text-white">{stat.label}</p>
-                  <p className="mt-1 text-xs leading-snug text-neutral-400">{stat.sublabel}</p>
+                  <p className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
+                    {stat.label}
+                  </p>
+                  <p className="mt-1 text-xs leading-snug text-slate-500 dark:text-neutral-400">
+                    {stat.sublabel}
+                  </p>
                 </div>
               ))}
             </div>

@@ -47,7 +47,10 @@ export function LandingPage({ demo }: LandingPageProps) {
   } as CSSProperties;
 
   return (
-    <div style={themeStyle} className="min-h-screen bg-carbon text-white">
+    <div
+      style={themeStyle}
+      className="min-h-screen bg-white text-slate-900 transition-colors duration-200 dark:bg-carbon dark:text-white"
+    >
       <Header demo={demo} />
       <main>
         <Hero demo={demo} onSelectQuotePreset={handleSelectQuotePreset} />

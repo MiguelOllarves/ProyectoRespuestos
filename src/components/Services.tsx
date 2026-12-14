@@ -63,18 +63,21 @@ export function Services({ demo, onSelectQuotePreset }: ServicesProps) {
   );
 
   return (
-    <section id="servicios" className="bg-white py-20 text-carbon sm:py-24">
+    <section
+      id="servicios"
+      className="bg-white py-20 text-slate-900 sm:py-24 dark:bg-carbon dark:text-white"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-brand uppercase">
             {demo.services.eyebrow}
           </span>
-          <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-carbon sm:text-4xl lg:text-[2.6rem]">
+          <h2 className="mt-4 font-display text-3xl font-black tracking-tight text-slate-900 sm:text-4xl lg:text-[2.6rem] dark:text-white">
             {demo.services.titlePrefix}{' '}
             <span className="text-brand">{demo.services.titleAccent}</span>
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-neutral-600 sm:text-lg">
+          <p className="mt-4 text-base leading-relaxed text-neutral-600 sm:text-lg dark:text-neutral-300">
             {demo.services.subtitle}
           </p>
         </div>
@@ -84,7 +87,7 @@ export function Services({ demo, onSelectQuotePreset }: ServicesProps) {
           {demo.services.cards.map((service) => (
             <article
               key={service.id}
-              className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200 bg-[#F9FAFB] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:bg-white hover:shadow-xl hover:shadow-black/5 ${
+              className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200 bg-[#F9FAFB] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:bg-white hover:shadow-xl hover:shadow-black/5 dark:border-white/10 dark:bg-metallic dark:hover:bg-metallic/90 ${
                 service.image ? '' : 'p-6'
               }`}
             >
@@ -107,19 +110,19 @@ export function Services({ demo, onSelectQuotePreset }: ServicesProps) {
                   </div>
 
                   <div className="px-6 pt-5">
-                    <h3 className="font-display text-lg leading-snug font-extrabold text-carbon">
+                    <h3 className="font-display text-lg leading-snug font-extrabold text-slate-900 dark:text-white">
                       {service.title}
                     </h3>
 
-                    <p className="mt-2.5 text-sm leading-relaxed text-neutral-600">
+                    <p className="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
                       {service.description}
                     </p>
 
-                    <ul className="mt-5 space-y-2 border-t border-neutral-200/80 pt-4">
+                    <ul className="mt-5 space-y-2 border-t border-neutral-200/80 pt-4 dark:border-white/10">
                       {service.highlights.map((item) => (
                         <li
                           key={item}
-                          className="flex items-start gap-2 text-xs font-semibold text-neutral-700"
+                          className="flex items-start gap-2 text-xs font-semibold text-neutral-700 dark:text-neutral-200"
                         >
                           <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
                           <span>{item}</span>
@@ -131,27 +134,27 @@ export function Services({ demo, onSelectQuotePreset }: ServicesProps) {
               ) : (
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-carbon text-white transition-colors duration-300 group-hover:bg-brand">
+                    <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 text-white transition-colors duration-300 group-hover:bg-brand dark:bg-carbon">
                       <ServiceIcon name={service.iconName} />
                     </div>
-                    <span className="rounded-full bg-metallic/8 px-2.5 py-1 text-[11px] font-bold text-metallic">
+                    <span className="rounded-full bg-slate-200/80 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:bg-white/10 dark:text-neutral-200">
                       {service.badge}
                     </span>
                   </div>
 
-                  <h3 className="mt-5 font-display text-lg leading-snug font-extrabold text-carbon">
+                  <h3 className="mt-5 font-display text-lg leading-snug font-extrabold text-slate-900 dark:text-white">
                     {service.title}
                   </h3>
 
-                  <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+                  <p className="mt-3 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
                     {service.description}
                   </p>
 
-                  <ul className="mt-5 space-y-2 border-t border-neutral-200/80 pt-4">
+                  <ul className="mt-5 space-y-2 border-t border-neutral-200/80 pt-4 dark:border-white/10">
                     {service.highlights.map((item) => (
                       <li
                         key={item}
-                        className="flex items-start gap-2 text-xs font-semibold text-neutral-700"
+                        className="flex items-start gap-2 text-xs font-semibold text-neutral-700 dark:text-neutral-200"
                       >
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
                         <span>{item}</span>
@@ -165,7 +168,7 @@ export function Services({ demo, onSelectQuotePreset }: ServicesProps) {
                 <button
                   type="button"
                   onClick={() => onSelectQuotePreset({ service: service.servicePreset })}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-brand transition-colors hover:text-carbon"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-brand transition-colors hover:text-slate-900 dark:hover:text-white"
                 >
                   <span>{service.ctaText}</span>
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -176,7 +179,7 @@ export function Services({ demo, onSelectQuotePreset }: ServicesProps) {
         </div>
 
         {/* High-Conversion Categories Matrix */}
-        <div className="mt-14 overflow-hidden rounded-3xl bg-carbon text-white shadow-2xl">
+        <div className="mt-14 overflow-hidden rounded-3xl border border-slate-200 bg-slate-900 text-white shadow-xl dark:border-white/10 dark:bg-obsidian dark:shadow-2xl">
           <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-4">
               <div className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/15 px-3.5 py-1 text-xs font-bold tracking-wider text-brand uppercase">
