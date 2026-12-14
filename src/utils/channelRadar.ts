@@ -824,3 +824,418 @@ export function exportSavedChannelsCsv(items: SavedChannelRecord[]): string {
 
   return `\uFEFF${[headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n')}`;
 }
+
+export type VeoVisualStyle =
+  | 'cinematic-realista'
+  | '3d-moderno'
+  | 'ugc-celular'
+  | 'faceless-oscuro'
+  | 'corporativo-limpio';
+
+export type VeoLanguage = 'es' | 'en';
+
+export interface WeeklyVideoPackItem {
+  dayNumber: number;
+  dayLabel: string;
+  formatTag: string;
+  viralTitle: string;
+  veoPrompt: string;
+  voiceoverScript: string;
+  captionSeo: string;
+  hashtags: string;
+  pinnedComment: string;
+}
+
+export const VEO_STYLE_OPTIONS: {
+  id: VeoVisualStyle;
+  label: string;
+  promptDirectiveEs: string;
+  promptDirectiveEn: string;
+}[] = [
+  {
+    id: 'cinematic-realista',
+    label: 'Cinematográfico Realista (4K)',
+    promptDirectiveEs:
+      'estilo cinematográfico realista 4K, iluminación dramática cálida, cámara con movimiento dinámico suave, poca profundidad de campo',
+    promptDirectiveEn:
+      '4K photorealistic cinema style, moody key lighting, smooth dynamic camera dolly, shallow depth of field',
+  },
+  {
+    id: '3d-moderno',
+    label: 'Animación 3D Moderna (Pixar / Blender)',
+    promptDirectiveEs:
+      'animación 3D estilizada ultra nítida estilo Pixar/Blender, colores vibrantes con contraste alto, transiciones fluidas entre escenas',
+    promptDirectiveEn:
+      'crisp stylized 3D motion graphics, high-contrast vibrant palette, smooth fluid transitions between beats',
+  },
+  {
+    id: 'ugc-celular',
+    label: 'UGC Natural / Cámara en Mano',
+    promptDirectiveEs:
+      'toma natural tipo teléfono profesional (UGC auténtico), luz de día realista, ritmo rápido con cortes dinámicos',
+    promptDirectiveEn:
+      'authentic handheld smartphone UGC realism, bright natural daylight, snappy quick-cut pacing',
+  },
+  {
+    id: 'faceless-oscuro',
+    label: 'Faceless Oscuro (Viral / Documental)',
+    promptDirectiveEs:
+      'estética editorial oscura de alto misterio, acentos neón dorados y cian, zoom lento cinematográfico y B-roll atmosférico',
+    promptDirectiveEn:
+      'dark luxury documentary aesthetic, subtle gold and cyan rim lights, atmospheric slow zoom B-roll',
+  },
+  {
+    id: 'corporativo-limpio',
+    label: 'Comercial Limpio / Alta Conversión',
+    promptDirectiveEs:
+      'estética comercial moderna luminosa, fondo limpio arquitectónico, producto o pantalla protagonista perfectamente enfocada',
+    promptDirectiveEn:
+      'bright modern commercial aesthetic, clean minimalist studio framing, sharp hero focus',
+  },
+];
+
+export const STUDIO_SHORTCUTS = [
+  {
+    id: 'gemini',
+    label: 'Abrir Gemini Pro',
+    sublabel: 'Genera el clip',
+    url: 'https://gemini.google.com/app',
+    cls: 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-200',
+  },
+  {
+    id: 'flow',
+    label: 'Google Flow (Veo)',
+    sublabel: 'Créditos Pro mensuales',
+    url: 'https://labs.google/fx/tools/flow',
+    cls: 'border-purple-200 bg-purple-50 text-purple-800 hover:bg-purple-100 dark:border-purple-500/35 dark:bg-purple-500/15 dark:text-purple-200',
+  },
+  {
+    id: 'yt-studio',
+    label: 'YouTube Studio',
+    sublabel: 'Subir y programar 7 días',
+    url: 'https://studio.youtube.com/',
+    cls: 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300',
+  },
+  {
+    id: 'tiktok-studio',
+    label: 'TikTok Studio Web',
+    sublabel: 'Programar TikTok gratis',
+    url: 'https://www.tiktok.com/tiktokstudio/upload',
+    cls: 'border-cyan-200 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-500/35 dark:bg-cyan-500/15 dark:text-cyan-200',
+  },
+  {
+    id: 'meta-suite',
+    label: 'Meta Reels Suite',
+    sublabel: 'Programar IG / FB',
+    url: 'https://business.facebook.com/latest/composer',
+    cls: 'border-pink-200 bg-pink-50 text-pink-700 hover:bg-pink-100 dark:border-pink-500/35 dark:bg-pink-500/15 dark:text-pink-200',
+  },
+] as const;
+
+interface NicheVisualConfig {
+  sceneEs: string;
+  sceneEn: string;
+  hashtagsEs: string;
+  hashtagsEn: string;
+  enTitles: string[];
+}
+
+const NICHE_VISUAL_SCENES: Record<string, NicheVisualConfig> = {
+  'ia-tools': {
+    sceneEs:
+      'escritorio minimalista con laptop futurista mostrando flujos automatizados y hologramas limpios de productividad, manos tecleando rápido',
+    sceneEn:
+      'sleek minimalist desk setup, glowing clean AI workflow dashboard on screen, fast energetic camera movement',
+    hashtagsEs: '#InteligenciaArtificial #HerramientasIA #Productividad #NegociosDigitales #IA',
+    hashtagsEn: '#AITools #ProductivityHacks #ArtificialIntelligence #TechShorts #WorkSmarter',
+    enTitles: [
+      '3 Free AI Tools That Save 5 Hours Every Day',
+      'Stop Paying Monthly Subscriptions — Use This Free AI Instead',
+      'How I Automated Boring Client Work With Zero Code',
+      'The #1 AI Mistake Beginners Keep Making',
+      '60-Second Workflow That Doubles Daily Output',
+      'I Tested 5 Viral AI Tools — Only This One Actually Pays Off',
+      'Want My Free AI Toolkit? Watch Until The End',
+    ],
+  },
+  'finanzas-usd': {
+    sceneEs:
+      'persona trabajando desde cafetería moderna con laptop mostrando gráficas limpias en ascenso, café humeante, ambiente próspero y sobrio',
+    sceneEn:
+      'clean modern workspace, laptop showing ascending growth chart, coffee cup beside keyboard, crisp natural lighting',
+    hashtagsEs: '#FinanzasPersonales #IngresosOnline #NegociosDigitales #Emprender #DineroInteligente',
+    hashtagsEn: '#SideHustle #OnlineIncome #DigitalBusiness #FinanceTips #MoneyHabits',
+    enTitles: [
+      'How Small Local Skills Turn Into Steady Weekly Income',
+      'Why Most Side Hustles Fail In Week One',
+      '3 Repeatable Ways To Get Your First Online Client Fast',
+      'Stop Trading Every Hour — Build Reusable Assets',
+      'Simple Daily Routine That Changed My Cashflow',
+      'Beginner Trap vs Smart Operator Mindset',
+      'The Exact Checklist To Start With $0 Budget',
+    ],
+  },
+  'faceless-viral': {
+    sceneEs:
+      'secuencia visual magnética de objetos históricos, engranajes en cámara lenta, mapas antiguos iluminados y detalles macro impresionantes',
+    sceneEn:
+      'macro cinematic close-ups of historical artifacts, glowing futuristic clockwork, moody museum spotlight, dramatic reveal',
+    hashtagsEs: '#DatosCuriosos #SabiasQue #HistoriasReales #Misterios #ShortsVirales',
+    hashtagsEn: '#DidYouKnow #CrazyFacts #HistoryShorts #MindBlown #ViralFacts',
+    enTitles: [
+      '3 Everyday Objects Invented By Complete Accident',
+      'Why Nobody Talks About What Happened Behind This Photo',
+      'The Strange Story Behind A Billion-Dollar Discovery',
+      'What Looks Ordinary Here Actually Changed History',
+      'You Have Been Looking At This Invention Wrong Your Whole Life',
+      '100 Years Ago vs Today: The Shocking Shift',
+      'Wait Until You Hear The Real Ending Of This Case',
+    ],
+  },
+  'autos-viral': {
+    sceneEs:
+      'taller mecánico moderno iluminado en rojo y acero, toma macro de motor Toyota impecable, mecánico inspeccionando freno de disco nuevo en caja sellada',
+    sceneEn:
+      'modern precision auto workshop, dramatic rim lighting on clean engine bay, mechanic holding brand-new OEM brake rotor',
+    hashtagsEs: '#RepuestosOriginales #MecanicaAutomotriz #ToyotaVenezuela #Caracas #TipsDeAutos',
+    hashtagsEn: '#CarMaintenance #MechanicTips #AutoParts #ToyotaCare #CarHacks',
+    enTitles: [
+      'Hear This Brake Noise? Do Not Buy Parts Before Checking This',
+      '3 Mistakes Drivers Make Buying Car Parts That Ruin Engines',
+      'OEM vs Cheap Copy: Spot The Difference In 10 Seconds',
+      'Why This Tiny $10 Part Saves A $1,500 Repair',
+      'Check These 3 Things Under Your Hood Before A Trip',
+      'Mechanic Reveals What Actually Causes Morning Knocking',
+      'Need Genuine Parts And Installation? Check Description',
+    ],
+  },
+  'salud-estetica': {
+    sceneEs:
+      'clínica estética o barbería de lujo ultra iluminada en tonos blancos y azul cielo, sonrisa radiante o corte fade impecable en cámara lenta',
+    sceneEn:
+      'luxury bright aesthetic studio or barber suite, soft diffused studio lighting, crisp transformation reveal in slow motion',
+    hashtagsEs: '#CuidadoPersonal #SonrisaPerfecta #BarberiaVIP #BellezaCaracas #Transformacion',
+    hashtagsEn: '#GlowUpTips #BarberCraft #SmileCare #BeautyHacks #Transformation',
+    enTitles: [
+      'Never Do This Right After Whitening Or Skincare',
+      'How Choosing The Right Style Changes Your Face In 20 Minutes',
+      '3 Warning Signs Your Routine Is Quietly Damaging Results',
+      'Cheap Fix vs Pro Care: Look At This Side-By-Side',
+      'Simple Daily Habit Professionals Swear By',
+      'Stop Believing This Myth About Hair And Dental Care',
+      'Book Your Evaluation Directly — Link In Bio',
+    ],
+  },
+  'agencias-web': {
+    sceneEs:
+      'pantalla de smartphone de última generación mostrando una landing page profesional ultra rápida pasando a WhatsApp con mensajes entrando en tiempo real',
+    sceneEn:
+      'sleek smartphone mockup showing a high-converting mobile landing page opening WhatsApp lead notifications in real time',
+    hashtagsEs: '#PaginasWeb #NegociosLocales #MarketingDigital #VentasWhatsApp #Caracas',
+    hashtagsEn: '#WebDesign #LocalBusiness #LandingPage #ConversionRate #SmallBusinessMarketing',
+    enTitles: [
+      '4.9 Stars On Google Maps Still Losing Customers? Look Why',
+      'How A 1-Page Mobile Site Doubles WhatsApp Inquiries',
+      '3 Things Every Local Business Website Must Show In 3 Seconds',
+      'No Website vs Custom Demo: Side-By-Side Reality',
+      'We Built A Custom Preview Before Even Pitching The Client',
+      'Why Ugly Link Lists Kill Local Sales Every Day',
+      'Want To See Your Business Demo Live Today?',
+    ],
+  },
+  'negocios-locales': {
+    sceneEs:
+      'comercio local activo preparando pedidos organizados, manos empacando producto con etiqueta limpia mientras llegan notificaciones de compra al móvil',
+    sceneEn:
+      'busy local storefront packing orders neatly, smartphone pinging with customer inquiries, warm welcoming commercial lighting',
+    hashtagsEs: '#VentasPorWhatsApp #EmprendedoresVenezuela #NegocioLocal #CierreDeVentas #MarketingLocal',
+    hashtagsEn: '#LocalBusinessTips #WhatsAppSales #SmallBizGrowth #CustomerService #SalesFunnel',
+    enTitles: [
+      '3 WhatsApp Replies That Close Orders Without Lowering Prices',
+      'Why Leads Ghost You After Asking The Price (And How To Fix It)',
+      'Turn Every Profile Visitor Into A Ready Buyer In 2 Clicks',
+      'Before vs After Organizing Your Catalog And Location Link',
+      'Do This Right Before Answering Any Customer DM',
+      'No Big Following Needed When Your Funnel Works Daily',
+      'Message Us Now To See How This Works For Your Shop',
+    ],
+  },
+  'telegram-ofertas': {
+    sceneEs:
+      'unboxing rápido y atractivo sobre mesa limpia de gadgets tecnológicos modernos, iluminación neón suave, precios y etiquetas llamativas sin ruido visual',
+    sceneEn:
+      'clean overhead desk unboxing of sleek tech gadgets, crisp studio lighting, satisfying tactile reveal shot',
+    hashtagsEs: '#OfertasTech #ComprasInteligentes #Gadgets #TelegramOfertas #Tecnologia',
+    hashtagsEn: '#TechFinds #BestDeals #GadgetReview #SmartShopping #DeskSetup',
+    enTitles: [
+      '3 Under-$30 Tech Finds That Feel Way More Expensive',
+      'Stop Overpaying Locally When This Option Exists',
+      'Best Budget Gadget Setup You Can Build This Week',
+      'Unboxing Today Top-Rated Deal Before It Sells Out',
+      '3 Things To Check Before Buying Any Refurbished Tech',
+      'Side-By-Side Test: Viral Gadget vs Standard Brand',
+      'Join The Channel In Bio For Daily Verified Drops',
+    ],
+  },
+  'afiliados-digitales': {
+    sceneEs:
+      'tablet moderna y libreta limpia sobre escritorio iluminado mostrando una guía digital interactiva y checklists ordenados',
+    sceneEn:
+      'clean illuminated desk with modern tablet displaying sleek digital guide and interactive checklist, smooth overhead pan',
+    hashtagsEs: '#ProductosDigitales #MarketingDeAfiliados #IngresosPasivos #GuiasDigitales #Emprender',
+    hashtagsEn: '#DigitalProducts #AffiliateMarketing #CreatorEconomy #PassiveIncome #OnlineGuide',
+    enTitles: [
+      'Stop Selling Without A Free Mini-Resource First',
+      '3 Digital Templates People Happily Buy Every Day',
+      'Why Simple Checklists Outsell 10-Hour Courses',
+      'How 1 Short Video Sends Targeted Buyers All Month',
+      'The 3-Step Funnel Behind Every Winning Bio Link',
+      'I Simplified My Entire Offer Into One Clear Page',
+      'Comment GUIDE And Get The Starter Checklist',
+    ],
+  },
+  'freelance-ia': {
+    sceneEs:
+      'creador freelance trabajando enfocado con doble monitor limpio mostrando automatizaciones e interfaces web entregables para clientes',
+    sceneEn:
+      'focused solo creator at modern dual-monitor desk building sleek client deliverables with AI tools, warm ambient lamp light',
+    hashtagsEs: '#Freelancer #AgenciaIA #ClientesOnline #TrabajarDesdeCasa #ServiciosDigitales',
+    hashtagsEn: '#FreelanceLife #AIAgency #ClientOutreach #RemoteWork #ServiceBusiness',
+    enTitles: [
+      'Send Finished Previews Instead Of Boring Portfolios',
+      '15-Minute AI Deliverable Local Businesses Happily Pay For',
+      '3 Mistakes Keeping New Freelancers Stuck At $0',
+      'How To Land Your First 3 Clients Without Cold Calling',
+      'Watch Me Turn Raw Google Maps Data Into A Ready Pitch',
+      'Stop Competing On Cheap Price — Compete On Speed And Proof',
+      'DM Or Tap Bio Link To Launch Your First Client System',
+    ],
+  },
+};
+
+const DAY_TEMPLATES = [
+  { dayNumber: 1, dayLabel: 'Día 1 · Lunes', formatTag: 'Gancho de Dolor' },
+  { dayNumber: 2, dayLabel: 'Día 2 · Martes', formatTag: 'Top 3 / Lista' },
+  { dayNumber: 3, dayLabel: 'Día 3 · Miércoles', formatTag: 'Antes vs Después' },
+  { dayNumber: 4, dayLabel: 'Día 4 · Jueves', formatTag: 'Mito vs Realidad' },
+  { dayNumber: 5, dayLabel: 'Día 5 · Viernes', formatTag: 'Tutorial Express' },
+  { dayNumber: 6, dayLabel: 'Día 6 · Sábado', formatTag: 'Prueba / Comparativa' },
+  { dayNumber: 7, dayLabel: 'Día 7 · Domingo', formatTag: 'Oferta / Cierre Directo' },
+] as const;
+
+export function buildWeeklyVeoPack(input: {
+  analysis: ChannelAnalysis;
+  nicheId: string;
+  goalMode: ChannelGoalMode;
+  visualStyle: VeoVisualStyle;
+  language: VeoLanguage;
+  ctaTarget: string;
+}): WeeklyVideoPackItem[] {
+  const { analysis, nicheId, goalMode, visualStyle, language, ctaTarget } = input;
+  const niche = getNicheById(nicheId);
+  const styleObj =
+    VEO_STYLE_OPTIONS.find((s) => s.id === visualStyle) ?? VEO_STYLE_OPTIONS[0];
+  const sceneCfg = NICHE_VISUAL_SCENES[niche.id] ?? NICHE_VISUAL_SCENES['ia-tools'];
+  const isSales = goalMode === 'ventas' || niche.mode === 'ventas';
+  const cleanCta =
+    ctaTarget.trim() ||
+    (isSales
+      ? 'Escríbenos directo al WhatsApp o entra en el link del perfil'
+      : 'Link directo en la bio / perfil');
+
+  const spanishTitles = [
+    niche.exampleHooks[1] ?? `El error #1 en ${niche.shortLabel} que te hace perder tiempo hoy`,
+    niche.exampleHooks[0] ?? `3 claves rápidas en ${niche.shortLabel} que casi nadie aplica`,
+    `Antes y después real aplicando la fórmula correcta en ${niche.shortLabel}`,
+    `Deja de creer este mito sobre ${niche.shortLabel} (lo que sí funciona)`,
+    `Cómo empezar hoy en ${niche.shortLabel} en menos de 60 segundos paso a paso`,
+    `Comparativa real: hacerlo a ciegas vs usar un método probado en ${niche.shortLabel}`,
+    niche.exampleHooks[2] ?? `¿Quieres resultados reales en ${niche.shortLabel} esta semana? Mira esto`,
+  ];
+
+  const titles = language === 'en' ? sceneCfg.enTitles : spanishTitles;
+  const topPattern = analysis.detectedHooks[0]?.name ?? 'Números y Dolor Inmediato';
+
+  return DAY_TEMPLATES.map((tpl, idx) => {
+    const viralTitle = titles[idx] ?? titles[0];
+
+    const veoPrompt =
+      language === 'en'
+        ? [
+            `Vertical video 9:16 aspect ratio (YouTube Shorts & TikTok), 8-12 seconds seamless high-retention visual clip.`,
+            `Visual scene: ${sceneCfg.sceneEn}.`,
+            `Direct visual beat for "${viralTitle}" (Beat ${tpl.dayNumber}: ${tpl.formatTag}).`,
+            `Visual style: ${styleObj.promptDirectiveEn}.`,
+            `Audio & Voice: Energetic confident voiceover speaking clearly in English opening with the hook line, subtle modern background beat, clean sound design swoosh on scene transitions. Do NOT render garbled text overlays on screen.`,
+          ].join(' ')
+        : [
+            `Video vertical formato 9:16 (YouTube Shorts, TikTok y Reels), duración dinámica de alta retención.`,
+            `Escena principal: ${sceneCfg.sceneEs}.`,
+            `Acción visual enfocada en "${viralTitle}" (Enfoque: ${tpl.formatTag}).`,
+            `Estilo visual: ${styleObj.promptDirectiveEs}.`,
+            `Audio y Voz: Voz en español neutro natural, enérgica y cercana narrando el gancho inicial con música moderna sutil de fondo y efectos limpios de transición. Evita textos largos o letras deformadas dentro de la imagen generada.`,
+          ].join(' ');
+
+    const voiceoverScript =
+      language === 'en'
+        ? `Hook (0-3s): "${viralTitle}". Body (3-18s): Notice how top accounts like ${analysis.channelName} avoid slow intros and show real proof right away in ${niche.shortLabel}. CTA (18-25s): Save this clip and check ${cleanCta}.`
+        : `Gancho (0-3s): "${viralTitle}". Desarrollo (3-20s): Mientras la mayoría da vueltas, aplicando este enfoque de ${topPattern} consigues resultados mucho más rápido en ${niche.shortLabel}. Cierre (20-28s): ${isSales ? `Si quieres verlo aplicado hoy, ve a ${cleanCta}.` : `Guarda este video para no perderlo y revisa ${cleanCta}.`}`;
+
+    const captionSeo =
+      language === 'en'
+        ? `${viralTitle}\n\nPractical breakdown inspired by top-performing ${niche.shortLabel} formats.\n👉 Action: ${cleanCta}\n\n${sceneCfg.hashtagsEn}`
+        : `${viralTitle}\n\n${niche.salesAngle}\n👉 Más info aquí: ${cleanCta}\n\n${sceneCfg.hashtagsEs}`;
+
+    const pinnedComment =
+      language === 'en'
+        ? isSales
+          ? `Want this built for your business today? Check 👉 ${cleanCta}`
+          : `Which tip surprised you most? Full resource here 👉 ${cleanCta}`
+        : isSales
+          ? `🔥 ¿Quieres ver cómo se aplica directo a tu negocio? Escribe aquí 👉 ${cleanCta}`
+          : `👇 Guarda este video y entra aquí para ver más recursos 👉 ${cleanCta}`;
+
+    return {
+      dayNumber: tpl.dayNumber,
+      dayLabel: tpl.dayLabel,
+      formatTag: tpl.formatTag,
+      viralTitle,
+      veoPrompt,
+      voiceoverScript,
+      captionSeo,
+      hashtags: language === 'en' ? sceneCfg.hashtagsEn : sceneCfg.hashtagsEs,
+      pinnedComment,
+    };
+  });
+}
+
+export function exportWeeklyPackText(
+  pack: WeeklyVideoPackItem[],
+  channelName: string,
+  nicheLabel: string
+): string {
+  const header = [
+    `==========================================================`,
+    `PAQUETE SEMANAL DE 7 VIDEOS (GEMINI PRO / GOOGLE FLOW VEO)`,
+    `Nicho: ${nicheLabel} | Modelo de referencia: ${channelName}`,
+    `Generado: ${new Date().toISOString().slice(0, 10)} · Maom IA`,
+    `Rutina recomendada: 1) Genera los 7 clips en Gemini Pro / Flow`,
+    `2) Sube y programa 1 por día en YouTube Studio + TikTok Studio`,
+    `==========================================================`,
+  ].join('\n');
+
+  const body = pack
+    .map((item) =>
+      [
+        `\n--- ${item.dayLabel.toUpperCase()} (${item.formatTag}) ---`,
+        `TÍTULO VIRAL: ${item.viralTitle}`,
+        `\nPROMPT PARA GEMINI PRO / VEO:\n${item.veoPrompt}`,
+        `\nGUION DE VOZ:\n${item.voiceoverScript}`,
+        `\nDESCRIPCIÓN + HASHTAGS:\n${item.captionSeo}`,
+        `\nPRIMER COMENTARIO FIJADO:\n${item.pinnedComment}`,
+      ].join('\n')
+    )
+    .join('\n\n');
+
+  return `${header}\n${body}\n`;
+}

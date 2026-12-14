@@ -3,16 +3,19 @@ import {
   ArrowLeft,
   BookmarkCheck,
   BookmarkPlus,
+  CalendarCheck,
   Check,
   CheckCircle2,
   Copy,
   Download,
   ExternalLink,
+  Film,
   Flame,
   Lightbulb,
   Link2,
   Radar,
   Rocket,
+  RotateCcw,
   Sparkles,
   Target,
   Trash2,
@@ -24,16 +27,22 @@ import {
   PROVEN_NICHES,
   SAMPLE_SALES_CHANNEL_DUMP,
   SAMPLE_YOUTUBE_CHANNEL_DUMP,
+  STUDIO_SHORTCUTS,
   TARGET_MARKETS,
+  VEO_STYLE_OPTIONS,
   analyzePastedChannel,
   buildChannelDiscoveryLinks,
   buildReplicaBlueprint,
+  buildWeeklyVeoPack,
   exportSavedChannelsCsv,
+  exportWeeklyPackText,
   getNicheById,
   type ChannelGoalMode,
   type ChannelPlatform,
   type ChannelStatus,
   type SavedChannelRecord,
+  type VeoLanguage,
+  type VeoVisualStyle,
 } from '../utils/channelRadar';
 
 interface ChannelSpyToolProps {
@@ -44,6 +53,8 @@ const STORAGE_BANK_KEY = 'maom_channels_bank_v1';
 const STORAGE_NICHE_KEY = 'maom_channels_niche_v1';
 const STORAGE_MARKET_KEY = 'maom_channels_market_v1';
 const STORAGE_GOAL_KEY = 'maom_channels_goal_v1';
+const STORAGE_VEO_CTA_KEY = 'maom_veo_cta_v1';
+const STORAGE_VEO_SCHEDULED_KEY = 'maom_veo_scheduled_v1';
 
 const STATUS_META: Record<
   ChannelStatus,
@@ -120,9 +131,34 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
   const [platformHint, setPlatformHint] = useState<ChannelPlatform>('youtube');
   const [rawText, setRawText] = useState(SAMPLE_YOUTUBE_CHANNEL_DUMP);
   const [channelNotes, setChannelNotes] = useState('');
-  const [blueprintTab, setBlueprintTab] = useState<'identity' | 'scripts' | 'roadmap' | 'prompt'>(
-    'identity'
-  );
+  const [blueprintTab, setBlueprintTab] = useState<
+    'veo' | 'identity' | 'scripts' | 'roadmap' | 'prompt'
+  >('veo');
+  const [veoStyle, setVeoStyle] = useState<VeoVisualStyle>('cinematic-realista');
+  const [veoLang, setVeoLang] = useState<VeoLanguage>('es');
+  const [veoCtaTarget, setVeoCtaTarget] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'WhatsApp directo / link en bio · demos-para-ti.vercel.app';
+    try {
+      return (
+        window.localStorage.getItem(STORAGE_VEO_CTA_KEY) ??
+        'WhatsApp directo / link en bio · demos-para-ti.vercel.app'
+      );
+    } catch {
+      return 'WhatsApp directo / link en bio · demos-para-ti.vercel.app';
+    }
+  });
+  const [selectedPackDay, setSelectedPackDay] = useState<number>(1);
+  const [scheduledDaysMap, setScheduledDaysMap] = useState<Record<string, number[]>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = window.localStorage.getItem(STORAGE_VEO_SCHEDULED_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, number[]>;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
   const [bankFilter, setBankFilter] = useState<'all' | ChannelStatus>('all');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [savedToast, setSavedToast] = useState(false);
@@ -203,6 +239,70 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
     () => buildReplicaBlueprint(analysis, selectedNicheId, goalMode),
     [analysis, selectedNicheId, goalMode]
   );
+
+  const weeklyPack = useMemo(
+    () =>
+      buildWeeklyVeoPack({
+        analysis,
+        nicheId: selectedNicheId,
+        goalMode,
+        visualStyle: veoStyle,
+        language: veoLang,
+        ctaTarget: veoCtaTarget,
+      }),
+    [analysis, selectedNicheId, goalMode, veoStyle, veoLang, veoCtaTarget]
+  );
+
+  const activePackItem =
+    weeklyPack.find((item) => item.dayNumber === selectedPackDay) ?? weeklyPack[0];
+  const scheduledDaysForNiche = scheduledDaysMap[selectedNicheId] ?? [];
+
+  const updateVeoCta = (value: string) => {
+    setVeoCtaTarget(value);
+    try {
+      window.localStorage.setItem(STORAGE_VEO_CTA_KEY, value);
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleScheduledDay = (dayNumber: number) => {
+    const current = scheduledDaysMap[selectedNicheId] ?? [];
+    const exists = current.includes(dayNumber);
+    const updatedDays = exists
+      ? current.filter((d) => d !== dayNumber)
+      : [...current, dayNumber].sort((a, b) => a - b);
+    const nextMap = { ...scheduledDaysMap, [selectedNicheId]: updatedDays };
+    setScheduledDaysMap(nextMap);
+    try {
+      window.localStorage.setItem(STORAGE_VEO_SCHEDULED_KEY, JSON.stringify(nextMap));
+    } catch {
+      // ignore
+    }
+  };
+
+  const resetScheduledWeek = () => {
+    const nextMap = { ...scheduledDaysMap, [selectedNicheId]: [] };
+    setScheduledDaysMap(nextMap);
+    try {
+      window.localStorage.setItem(STORAGE_VEO_SCHEDULED_KEY, JSON.stringify(nextMap));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleDownloadPackTxt = () => {
+    const content = exportWeeklyPackText(weeklyPack, analysis.channelName, activeNiche.shortLabel);
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lote-7-videos-${selectedNicheId}-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   const filteredBank = useMemo(() => {
     if (bankFilter === 'all') return savedBank;
@@ -777,6 +877,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
             <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 dark:border-white/10 dark:bg-[#0E1219]">
               {(
                 [
+                  { id: 'veo', label: 'Fábrica Veo (7 Días) 🎬' },
                   { id: 'identity', label: 'Identidad y Bio' },
                   { id: 'scripts', label: 'Ganchos y Guion' },
                   { id: 'roadmap', label: 'Monetización y 7 Días' },
@@ -798,6 +899,415 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
               ))}
             </div>
           </div>
+
+          {blueprintTab === 'veo' && (
+            <div className="mt-6 space-y-6">
+              {/* Batching Shortcuts & 20-Min Weekly Workflow */}
+              <div className="rounded-2xl border border-indigo-200 bg-linear-to-r from-indigo-50/80 via-white to-sky-50/80 p-4 dark:border-indigo-500/30 dark:from-indigo-950/25 dark:via-[#0E1219] dark:to-sky-950/20">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="max-w-2xl">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-indigo-700 uppercase dark:text-indigo-300">
+                      <Film className="h-3.5 w-3.5" />
+                      <span>Rutina sin editar (1 vez por semana = 7 días publicando solos)</span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      1) Copia el <strong>Prompt Veo</strong> de cada día y genéralo con tus créditos
+                      de <strong>Gemini Pro / Google Flow</strong> → 2) Descarga los 7 clips → 3)
+                      Arrástralos a <strong>YouTube Studio</strong> y <strong>TikTok Studio Web</strong>{' '}
+                      y prográmalos 1 por día gratis (0 edición manual).
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {STUDIO_SHORTCUTS.map((sc) => (
+                      <a
+                        key={sc.id}
+                        href={sc.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-extrabold transition-transform hover:-translate-y-0.5 ${sc.cls}`}
+                      >
+                        <ExternalLink className="h-3 w-3 shrink-0" />
+                        <span>{sc.label}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Controls: Style, Language, CTA, Batch Export */}
+              <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 lg:grid-cols-12 dark:border-white/10 dark:bg-[#0E1219]">
+                <div className="lg:col-span-4">
+                  <label
+                    htmlFor="veo-style-select"
+                    className="block text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400"
+                  >
+                    Estilo visual de los videos (Gemini Pro / Veo)
+                  </label>
+                  <select
+                    id="veo-style-select"
+                    value={veoStyle}
+                    onChange={(e) => setVeoStyle(e.target.value as VeoVisualStyle)}
+                    className="prospector-input mt-1 w-full rounded-xl px-3 py-2 text-xs font-semibold"
+                  >
+                    {VEO_STYLE_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="lg:col-span-3">
+                  <p className="block text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+                    Idioma del video / nicho
+                  </p>
+                  <div className="mt-1 grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setVeoLang('es')}
+                      className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-colors ${
+                        veoLang === 'es'
+                          ? 'border-[#EB0A1E] bg-[#EB0A1E] text-white'
+                          : 'border-slate-200 bg-white text-slate-700 dark:border-white/15 dark:bg-[#141820] dark:text-slate-300'
+                      }`}
+                    >
+                      Español
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVeoLang('en')}
+                      className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-colors ${
+                        veoLang === 'en'
+                          ? 'border-sky-600 bg-sky-600 text-white'
+                          : 'border-slate-200 bg-white text-slate-700 dark:border-white/15 dark:bg-[#141820] dark:text-slate-300'
+                      }`}
+                    >
+                      English (RPM)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-3">
+                  <label
+                    htmlFor="veo-cta-input"
+                    className="block text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400"
+                  >
+                    Tu enlace o WhatsApp en descripciones
+                  </label>
+                  <input
+                    id="veo-cta-input"
+                    type="text"
+                    value={veoCtaTarget}
+                    onChange={(e) => updateVeoCta(e.target.value)}
+                    placeholder="Ej. wa.me/584160695955 o demos-para-ti.vercel.app"
+                    className="prospector-input mt-1 w-full rounded-xl px-3 py-2 text-xs font-medium"
+                  />
+                </div>
+
+                <div className="flex items-end gap-2 lg:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyValue(
+                        'pack-all',
+                        exportWeeklyPackText(
+                          weeklyPack,
+                          analysis.channelName,
+                          activeNiche.shortLabel
+                        )
+                      )
+                    }
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-extrabold text-slate-800 hover:border-[#EB0A1E] dark:border-white/15 dark:bg-[#141820] dark:text-slate-200"
+                    title="Copiar todo el lote de 7 días"
+                  >
+                    {copiedKey === 'pack-all' ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-500" />
+                        <span>¡Copiado!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Lote 7D</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPackTxt}
+                    className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 py-2 text-[11px] font-extrabold text-white hover:bg-[#EB0A1E] dark:bg-white/10"
+                    title="Descargar paquete semanal .TXT"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>.TXT</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 7-Day Selector Strip + Scheduled Progress */}
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-extrabold tracking-wide text-slate-700 uppercase dark:text-slate-300">
+                    Semana de {activeNiche.shortLabel}: {scheduledDaysForNiche.length}/7 videos
+                    generados o programados
+                  </p>
+                  {scheduledDaysForNiche.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={resetScheduledWeek}
+                      className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-[#EB0A1E] dark:text-slate-400"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Reiniciar semana</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                  {weeklyPack.map((day) => {
+                    const isActive = day.dayNumber === activePackItem.dayNumber;
+                    const isScheduled = scheduledDaysForNiche.includes(day.dayNumber);
+                    return (
+                      <button
+                        key={day.dayNumber}
+                        type="button"
+                        onClick={() => setSelectedPackDay(day.dayNumber)}
+                        className={`flex cursor-pointer flex-col justify-between rounded-2xl border p-3 text-left transition-all ${
+                          isActive
+                            ? 'border-[#EB0A1E] bg-red-50/80 ring-2 ring-[#EB0A1E]/20 dark:border-[#EB0A1E] dark:bg-[#EB0A1E]/15'
+                            : isScheduled
+                              ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-500/10'
+                              : 'border-slate-200 bg-slate-50 hover:border-slate-300 dark:border-white/10 dark:bg-[#0E1219]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[11px] font-black text-slate-900 dark:text-white">
+                            Día {day.dayNumber}
+                          </span>
+                          {isScheduled && (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          )}
+                        </div>
+                        <span className="mt-1 truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                          {day.formatTag}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Active Day Production Workspace */}
+              <div className="rounded-3xl border border-slate-200 bg-slate-50/80 p-5 sm:p-6 dark:border-white/10 dark:bg-[#0E1219]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-white/10">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-[#EB0A1E] px-3 py-0.5 text-[11px] font-extrabold text-white">
+                        {activePackItem.dayLabel}
+                      </span>
+                      <span className="rounded-full border border-slate-200 bg-white px-3 py-0.5 text-[11px] font-bold text-slate-700 dark:border-white/15 dark:bg-[#141820] dark:text-slate-200">
+                        {activePackItem.formatTag}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 font-display text-lg font-black text-slate-900 dark:text-white">
+                      {activePackItem.viralTitle}
+                    </h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleScheduledDay(activePackItem.dayNumber)}
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-extrabold transition-all ${
+                      scheduledDaysForNiche.includes(activePackItem.dayNumber)
+                        ? 'border-emerald-500 bg-emerald-500 text-white shadow'
+                        : 'border-slate-300 bg-white text-slate-800 hover:border-emerald-500 dark:border-white/15 dark:bg-[#141820] dark:text-slate-200'
+                    }`}
+                  >
+                    <CalendarCheck className="h-4 w-4" />
+                    <span>
+                      {scheduledDaysForNiche.includes(activePackItem.dayNumber)
+                        ? 'Programado ✅'
+                        : 'Marcar Programado'}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="mt-5 grid gap-5 lg:grid-cols-12">
+                  {/* Left 7 Cols: Veo Prompt + Voiceover */}
+                  <div className="space-y-4 lg:col-span-7">
+                    <div className="rounded-2xl border border-indigo-200 bg-white p-4 shadow-xs dark:border-indigo-500/30 dark:bg-[#141820]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold tracking-wide text-indigo-700 uppercase dark:text-indigo-300">
+                          Prompt Listo para Gemini Pro / Google Flow (Veo 9:16)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyValue(
+                              `veo-prompt-${activePackItem.dayNumber}`,
+                              activePackItem.veoPrompt
+                            )
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-xs hover:bg-indigo-500"
+                        >
+                          {copiedKey === `veo-prompt-${activePackItem.dayNumber}` ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              <span>¡Prompt copiado!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Copiar Prompt Veo</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <pre className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-800 dark:border-white/10 dark:bg-[#0B0D11] dark:text-slate-200">
+                        {activePackItem.veoPrompt}
+                      </pre>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-[#141820]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold tracking-wide text-slate-700 uppercase dark:text-slate-300">
+                          Guion de Voz / Subtítulos (Si ajustas narración)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyValue(
+                              `veo-voice-${activePackItem.dayNumber}`,
+                              activePackItem.voiceoverScript
+                            )
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#EB0A1E] dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-200"
+                        >
+                          {copiedKey === `veo-voice-${activePackItem.dayNumber}` ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-500" />
+                              <span>¡Copiado!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Copiar Guion</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <p className="mt-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                        {activePackItem.voiceoverScript}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right 5 Cols: Title, SEO Caption + Hashtags, Pinned Comment */}
+                  <div className="space-y-4 lg:col-span-5">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-[#141820]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold tracking-wide text-slate-600 uppercase dark:text-slate-400">
+                          Título (Shorts / TikTok)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyValue(
+                              `veo-title-${activePackItem.dayNumber}`,
+                              activePackItem.viralTitle
+                            )
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#EB0A1E] dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-200"
+                        >
+                          {copiedKey === `veo-title-${activePackItem.dayNumber}` ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-500" />
+                              <span>¡Copiado!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Copiar</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <p className="mt-2 text-xs font-bold text-slate-900 dark:text-white">
+                        {activePackItem.viralTitle}
+                      </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-[#141820]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold tracking-wide text-slate-600 uppercase dark:text-slate-400">
+                          Descripción SEO + Hashtags
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyValue(
+                              `veo-desc-${activePackItem.dayNumber}`,
+                              activePackItem.captionSeo
+                            )
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#EB0A1E] dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-200"
+                        >
+                          {copiedKey === `veo-desc-${activePackItem.dayNumber}` ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-500" />
+                              <span>¡Copiada!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Copiar</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <pre className="mt-2 font-sans text-xs leading-relaxed whitespace-pre-wrap text-slate-700 dark:text-slate-300">
+                        {activePackItem.captionSeo}
+                      </pre>
+                    </div>
+
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
+                          Primer Comentario Fijado (CTA)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyValue(
+                              `veo-comment-${activePackItem.dayNumber}`,
+                              activePackItem.pinnedComment
+                            )
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-[#141820] dark:text-emerald-200"
+                        >
+                          {copiedKey === `veo-comment-${activePackItem.dayNumber}` ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              <span>¡Copiado!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Copiar</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <p className="mt-2 text-xs font-medium text-emerald-950 dark:text-emerald-100">
+                        {activePackItem.pinnedComment}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {blueprintTab === 'identity' && (
             <div className="mt-6 grid gap-6 lg:grid-cols-12">
