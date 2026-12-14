@@ -33,10 +33,13 @@ export interface ParseResult {
 }
 
 const NOISE_LINE_RE =
-  /^(patrocinado|resultados?|ordenar|todas|guardar|compartir|cerca|enviar al tel[eé]fono|indicaciones|c[oó]mo llegar|sitio web|agregar|descripci[oó]n general|opiniones|acerca de|fotos|videos|todo|interior|del propietario|llamada|reservar|en la tienda|compras en tienda|retiros? en (?:la puerta|tienda)|entrega a domicilio|no hay opiniones|sin opiniones|no hay m[aá]s resultados\.?|·|\u00b7|\s*)$/i;
+  /^(patrocinado|resultados?|ordenar|todas|guardar|compartir|cerca|enviar al tel[eé]fono|indicaciones|c[oó]mo llegar|sitio web|agregar|descripci[oó]n general|opiniones|acerca de|fotos|fotos y videos|videos|todo|exterior|interior|peinado|del propietario|agregar fotos y videos|resumen de opiniones|escribir una opini[oó]n|m[aá]s opiniones(?:\s*\(\d+\))?|me gusta|llamada|reservar|en la tienda|compras en tienda|retiros? en (?:la puerta|tienda)|entrega a domicilio|no hay opiniones|sin opiniones|no hay m[aá]s resultados\.?|tu historial de google maps|agregar una etiqueta|sugerir una edici[oó]n|agregar la informaci[oó]n que falta|(?:agregar|a[ñn]adir|add)\s+(?:un\s+)?(?:sitio\s+web|website)|ver m[aá]s horas|horarios de mayor concurrencia|en tiempo real.*|poco concurrido|menos concurrido.*|m[aá]s concurrido.*|servicios|local guide.*|\d+\s+opiniones?(?:\s*[·•]\s*\d+\s+fotos?)?|\d+\s+fotos?|(?:editado\s+)?hace\s+.*|\+\d+|m[aá]s|\d+|·|\u00b7|\s*)$/i;
 
 const WEBSITE_BLOCK_RE =
   /\bsitio\s+web\b|https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com\.ve|com|net|org|ve|io)\b/i;
+
+const MISSING_WEBSITE_CTA_RE =
+  /\b(?:agregar|a[ñn]adir|add)\s+(?:un\s+)?(?:sitio\s+web|website)\b/gi;
 
 const MAPS_OR_SOCIAL_URL_RE =
   /https?:\/\/(?:www\.)?(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[^\s]+|maps\b[^\s]*|instagram\.com[^\s]*|facebook\.com[^\s]*|tiktok\.com[^\s]*|wa\.me[^\s]*|api\.whatsapp\.com[^\s]*)|\bapp\.goo\.gl\/[^\s]+/gi;
@@ -52,9 +55,12 @@ const RATING_SPLIT_MARKER_RE =
   /^(?:[1-5][.,]\d(?:\s*\([\d.,]+\))?|no hay opiniones|sin opiniones|no reviews)$/i;
 const HOURS_RE = /(?:abierto|cerrado|abre\s+a\s+las|cierra\s+a\s+las|\b(?:lun|mar|mi[eé]|jue|vie|s[aá]b|dom)\b|\d{1,2}\s*(?:a\.?m\.?|p\.?m\.?))/i;
 const PURE_CATEGORY_RE =
-  /^(?:cl[ií]nica\s+dental|consultorio\s+dental|dentista|odont[oó]logo|centro\s+odontol[oó]gico|proveedor\s+de\s+repuestos[^·•]*|tienda\s+de\s+(?:piezas|repuestos)[^·•]*|taller\s+de\s+reparaci[oó]n[^·•]*|taller\s+mec[aá]nico|mercado\s+de\s+autom[oó]viles|automoci[oó]n|importador|tienda\s+de\s+electr[oó]nica|barber[ií]a|peluquer[ií]a|restaurante)$/i;
+  /^(?:cl[ií]nica\s+dental|consultorio\s+dental|dentista|odont[oó]logo|centro\s+odontol[oó]gico|proveedor\s+de\s+repuestos[^·•]*|tienda\s+de\s+(?:piezas|repuestos)[^·•]*|taller\s+de\s+reparaci[oó]n[^·•]*|taller\s+mec[aá]nico|mercado\s+de\s+autom[oó]viles|automoci[oó]n|importador|tienda\s+de\s+electr[oó]nica|barber[ií]a(?:\s+y\s+peluquer[ií]a)?|barber\s*shop|peluquer[ií]a|sal[oó]n\s+de\s+belleza|sal[oó]n\s+de\s+(?:manicura|u[ñn]as)[^·•]*|centro\s+de\s+est[eé]tica|spa|nail\s*(?:salon|bar)|beauty\s+salon|tienda\s+de\s+belleza|restaurante)$/i;
 const ADDRESS_HINT_RE =
   /(?:av\.?|avenida|calle|\bc\.\s*\d|\bc\.\s+[a-záéíóú]|carrera|vereda|cc\.?|c\.c\.|centro\s+comercial|torre|edif\.?|edificio|local|piso|pb|planta\s+baja|urb\.?|urbanizaci[oó]n|sector|zona|pl\.|plaza|chacao|las\s+mercedes|altamira|caracas|miranda|distrito\s+capital|maracay|valencia|barquisimeto|maracaibo|lecher[ií]a|puerto\s+la\s+cruz|fuerte\s+tiuna|los\s+palos\s+grandes|sabana\s+grande|la\s+candelaria|el\s+rosal|bole[ií]ta)/i;
+const PLUS_CODE_RE = /^[A-Z0-9]{4}\+[A-Z0-9]{2,4}\b/i;
+const DETAIL_TAIL_CUTOFF_RE =
+  /^(?:fotos\s+y\s+videos|horarios\s+de\s+mayor\s+concurrencia|resumen\s+de\s+opiniones|escribir\s+una\s+opini[oó]n|m[aá]s\s+opiniones(?:\s*\(\d+\))?|local\s+guide\s*·)/i;
 
 export function normalizeBusinessName(name: string): string {
   return name
@@ -87,12 +93,14 @@ function isLikelyCategoryOrNoise(line: string): boolean {
 }
 
 function blockHasRealWebsite(block: string, businessName: string): boolean {
-  if (/\bsitio\s+web\b/i.test(block)) return true;
+  const withoutAddWebsiteCta = block.replace(MISSING_WEBSITE_CTA_RE, ' ');
+  if (/\bsitio\s+web\b/i.test(withoutAddWebsiteCta)) return true;
 
   const normalizedTitle = normalizeBusinessName(businessName);
-  const rawLines = block.split(/\r?\n/).map(cleanLine).filter(Boolean);
+  const rawLines = withoutAddWebsiteCta.split(/\r?\n/).map(cleanLine).filter(Boolean);
 
   for (const line of rawLines) {
+    if (DETAIL_TAIL_CUTOFF_RE.test(line)) break;
     if (/^"/.test(line)) continue;
     if (normalizedTitle && normalizeBusinessName(line) === normalizedTitle) continue;
     const withoutMapsOrSocial = line.replace(MAPS_OR_SOCIAL_URL_RE, ' ');
@@ -101,6 +109,54 @@ function blockHasRealWebsite(block: string, businessName: string): boolean {
     }
   }
 
+  return false;
+}
+
+function isDetailPanelText(rawText: string): boolean {
+  return (
+    /descripci[oó]n\s+general[\s\S]{0,220}(?:indicaciones|guardar|enviar\s+al\s+tel[eé]fono)/i.test(
+      rawText
+    ) ||
+    /indicaciones\s*\r?\n+[\s\S]{0,120}guardar\s*\r?\n+[\s\S]{0,120}(?:cerca|enviar\s+al\s+tel[eé]fono|compartir)/i.test(
+      rawText
+    )
+  );
+}
+
+function stripDetailReviewsTail(rawLines: string[]): string[] {
+  let passedShareOrSaveBar = false;
+  const out: string[] = [];
+
+  for (const line of rawLines) {
+    if (/^(?:guardar|enviar\s+al\s+tel[eé]fono|compartir)$/i.test(line)) {
+      passedShareOrSaveBar = true;
+    }
+
+    if (DETAIL_TAIL_CUTOFF_RE.test(line)) {
+      break;
+    }
+    if (passedShareOrSaveBar && /^opiniones$/i.test(line)) {
+      break;
+    }
+
+    out.push(line);
+  }
+
+  return out;
+}
+
+function isInvalidBusinessName(line: string): boolean {
+  if (!/[a-zA-ZÀ-ÿ]{2,}/.test(line)) return true;
+  if (PLUS_CODE_RE.test(line)) return true;
+  if (/^\d{4}\s*,\s*[a-zA-ZÀ-ÿ]/i.test(line)) return true;
+  if (
+    /^(?:local\s+guide|hace\s+|editado\s+hace|me\s+gusta|compartir|servicios|opiniones|m[aá]s\s+opiniones|resumen\s+de|agregar\s+|sugerir\s+|tu\s+historial|fotos\s+y\s+videos|descripci[oó]n\s+general|horario)/i.test(
+      line
+    )
+  ) {
+    return true;
+  }
+  if (line.length > 110) return true;
   return false;
 }
 
@@ -116,7 +172,85 @@ function findCardStartIndex(rawLines: string[], ratingIdx: number, minIndex: num
   return startIdx;
 }
 
+function splitDetailPanels(rawText: string): string[] {
+  const allLines = rawText
+    .split(/\r?\n/)
+    .map(cleanLine)
+    .filter((l) => l.length > 0);
+
+  if (allLines.length === 0) return [];
+
+  const panelAnchors: number[] = [];
+  for (let i = 0; i < allLines.length; i += 1) {
+    const line = allLines[i];
+    if (/^descripci[oó]n\s+general$/i.test(line)) {
+      panelAnchors.push(i);
+      continue;
+    }
+    if (/^indicaciones$/i.test(line)) {
+      const prevAnchor = panelAnchors[panelAnchors.length - 1];
+      if (prevAnchor !== undefined && i - prevAnchor <= 12) continue;
+      const nearby = allLines.slice(i + 1, i + 7).join('\n');
+      if (/\bguardar\b/i.test(nearby) && /\b(?:cerca|compartir|enviar\s+al\s+tel[eé]fono)\b/i.test(nearby)) {
+        panelAnchors.push(i);
+      }
+    }
+  }
+
+  if (panelAnchors.length === 0) {
+    const trimmed = stripDetailReviewsTail(allLines).join('\n').trim();
+    return trimmed ? [trimmed] : [];
+  }
+
+  const starts: number[] = [];
+  for (let k = 0; k < panelAnchors.length; k += 1) {
+    const anchor = panelAnchors[k];
+    const minSearch = k === 0 ? 0 : panelAnchors[k - 1] + 5;
+    let start = Math.max(minSearch, anchor - 5);
+
+    for (let j = anchor - 1; j >= Math.max(minSearch, anchor - 6); j -= 1) {
+      const candidate = allLines[j];
+      if (
+        DETAIL_TAIL_CUTOFF_RE.test(candidate) ||
+        /^(?:compartir|me\s+gusta|agregar\s+|sugerir\s+|tu\s+historial)$/i.test(candidate)
+      ) {
+        start = j + 1;
+        break;
+      }
+      if (
+        !isLikelyCategoryOrNoise(candidate) &&
+        !isInvalidBusinessName(candidate) &&
+        !HOURS_RE.test(candidate) &&
+        !MOBILE_PHONE_RE.test(candidate) &&
+        !LANDLINE_PHONE_RE.test(candidate)
+      ) {
+        start = j;
+      }
+    }
+
+    if (starts.length === 0 || start > starts[starts.length - 1]) {
+      starts.push(start);
+    }
+  }
+
+  const blocks: string[] = [];
+  for (let s = 0; s < starts.length; s += 1) {
+    const from = starts[s];
+    const to = s + 1 < starts.length ? starts[s + 1] : allLines.length;
+    const stripped = stripDetailReviewsTail(allLines.slice(from, to)).join('\n').trim();
+    if (stripped.length > 6) {
+      blocks.push(stripped);
+    }
+  }
+
+  return blocks;
+}
+
 function splitIntoBusinessBlocks(rawText: string): string[] {
+  if (isDetailPanelText(rawText)) {
+    return splitDetailPanels(rawText);
+  }
+
   const initialChunks = rawText
     .split(/\bIndicaciones\b/i)
     .map((chunk) => chunk.trim())
@@ -125,10 +259,12 @@ function splitIntoBusinessBlocks(rawText: string): string[] {
   const subBlocks: string[] = [];
 
   for (const chunk of initialChunks) {
-    const rawLines = chunk
-      .split(/\r?\n/)
-      .map(cleanLine)
-      .filter((l) => l.length > 0);
+    const rawLines = stripDetailReviewsTail(
+      chunk
+        .split(/\r?\n/)
+        .map(cleanLine)
+        .filter((l) => l.length > 0)
+    );
 
     if (rawLines.length === 0) continue;
 
@@ -143,7 +279,7 @@ function splitIntoBusinessBlocks(rawText: string): string[] {
     }
 
     if (ratingAnchors.length === 0) {
-      subBlocks.push(chunk);
+      subBlocks.push(rawLines.join('\n'));
       continue;
     }
 
@@ -214,19 +350,31 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
 
     if (lines.length === 0) continue;
 
-    // Extract rating & review count
+    // Extract rating & review count (capture FIRST valid rating & count)
     let rating = '5.0';
     let reviewsCount = '12';
+    let hasRating = false;
+    let hasCount = false;
     const combinedRatingMatch = block.match(RATING_AND_REVIEWS_RE);
     if (combinedRatingMatch) {
       rating = combinedRatingMatch[1].replace(',', '.');
       reviewsCount = combinedRatingMatch[2];
     } else {
       for (const l of lines) {
-        const rOnly = l.match(RATING_ONLY_RE);
-        if (rOnly) rating = rOnly[1].replace(',', '.');
-        const cOnly = l.match(REVIEWS_ONLY_RE);
-        if (cOnly) reviewsCount = cOnly[1];
+        if (!hasRating) {
+          const rOnly = l.match(RATING_ONLY_RE);
+          if (rOnly) {
+            rating = rOnly[1].replace(',', '.');
+            hasRating = true;
+          }
+        }
+        if (!hasCount) {
+          const cOnly = l.match(REVIEWS_ONLY_RE);
+          if (cOnly) {
+            reviewsCount = cOnly[1];
+            hasCount = true;
+          }
+        }
       }
     }
 
@@ -255,6 +403,7 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
     // Extract name (first clean candidate line that isn't an address, rating, phone or hours)
     let name = '';
     let address = '';
+    let fallbackPlusCodeAddress = '';
     let hours = '';
 
     for (const line of lines) {
@@ -265,7 +414,7 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
         const hourParts: string[] = [];
         for (const p of parts) {
           if (MOBILE_PHONE_RE.test(p) || LANDLINE_PHONE_RE.test(p)) continue;
-          if (!address && ADDRESS_HINT_RE.test(p)) {
+          if (!address && ADDRESS_HINT_RE.test(p) && !PLUS_CODE_RE.test(p)) {
             address = p;
           } else if (HOURS_RE.test(p)) {
             hourParts.push(p);
@@ -278,8 +427,8 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
       }
 
       if (!name) {
-        // If first line doesn't look like hours or pure address, take it as business name
-        if (!HOURS_RE.test(line) && !/^\d{1,3}\s*m$/.test(line)) {
+        // If first line doesn't look like hours or non-business noise, take it as business name
+        if (!HOURS_RE.test(line) && !/^\d{1,3}\s*m$/.test(line) && !isInvalidBusinessName(line)) {
           name = line;
           continue;
         }
@@ -293,12 +442,22 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
         continue;
       }
 
+      if (PLUS_CODE_RE.test(line)) {
+        if (!fallbackPlusCodeAddress) {
+          fallbackPlusCodeAddress = line;
+        }
+        continue;
+      }
+
       if (!address && (ADDRESS_HINT_RE.test(line) || /,\s*[A-Za-zÁÉÍÓÚáéíóú]/.test(line))) {
         const parts = line
           .split(/[·|•]/)
           .map((p) => p.trim())
           .filter((p) => p.length > 0 && !PURE_CATEGORY_RE.test(p));
-        const addrPart = parts.find((p) => ADDRESS_HINT_RE.test(p)) ?? parts[parts.length - 1];
+        const addrPart =
+          parts.find((p) => ADDRESS_HINT_RE.test(p) && !PLUS_CODE_RE.test(p)) ??
+          parts.find((p) => !PLUS_CODE_RE.test(p)) ??
+          parts[parts.length - 1];
         if (addrPart && !PURE_CATEGORY_RE.test(addrPart)) {
           address = addrPart.replace(/[·•]\s*$/, '').trim();
         }
@@ -306,7 +465,7 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
     }
 
     // Fallback name / address / hours
-    if (!name) continue;
+    if (!name || isInvalidBusinessName(name)) continue;
     const hasWebsite = blockHasRealWebsite(block, name);
     const normalizedTargetName = normalizeBusinessName(name);
     if (!address) {
@@ -318,9 +477,10 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
           !isLikelyCategoryOrNoise(l) &&
           !MOBILE_PHONE_RE.test(l) &&
           !LANDLINE_PHONE_RE.test(l) &&
+          !PLUS_CODE_RE.test(l) &&
           l.length > 6
       );
-      address = fallbackLine ?? 'Caracas, Venezuela';
+      address = fallbackLine ?? fallbackPlusCodeAddress ?? 'Caracas, Venezuela';
     }
     if (!hours) {
       hours = 'Lun a Sáb · Horario comercial';
@@ -384,6 +544,52 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
     discardedWithWebsite: websiteLeads.length,
     duplicatesRemoved,
   };
+}
+
+export function detectNicheFromGoogleMaps(rawText: string): PreviewNiche | null {
+  const sample = rawText.slice(0, 4500);
+  if (!sample.trim()) return null;
+
+  if (/\b(?:barber[ií]a|barber\s*shop)\b/i.test(sample)) {
+    return 'barberia';
+  }
+  if (
+    /\b(?:sal[oó]n\s+de\s+belleza|sal[oó]n\s+de\s+(?:manicura|u[ñn]as)|nail\s*(?:bar|salon)|u[ñn]as\s+acr[ií]licas|cirug[ií]a\s+capilar|keratina|peluquer[ií]a|centro\s+de\s+est[eé]tica)\b/i.test(
+      sample
+    )
+  ) {
+    return 'salon';
+  }
+  if (
+    /\b(?:cl[ií]nica\s+dental|odontolog[ií]a|odont[oó]logo|dentista|consultorio\s+dental|ortodoncia)\b/i.test(
+      sample
+    )
+  ) {
+    return 'salud';
+  }
+  if (
+    /\b(?:repuestos\s+para\s+autom[oó]viles|piezas\s+de\s+autom[oó]vil|taller\s+mec[aá]nico|taller\s+de\s+reparaci[oó]n\s+de\s+autom[oó]viles|autopartes|autorepuestos|auto\s+repuestos)\b/i.test(
+      sample
+    )
+  ) {
+    return 'automotriz';
+  }
+  if (
+    /\b(?:aire\s+acondicionado|refrigeraci[oó]n|servicio\s+t[eé]cnico|reparaci[oó]n\s+de\s+electrodom[eé]sticos)\b/i.test(
+      sample
+    )
+  ) {
+    return 'tecnico';
+  }
+  if (
+    /\b(?:restaurante|restaurant|pizzer[ií]a|hamburgueser[ií]a|parrilla|cafeter[ií]a|comida\s+r[aá]pida)\b/i.test(
+      sample
+    )
+  ) {
+    return 'gastronomia';
+  }
+
+  return null;
 }
 
 export function computeLeadVariantIndex(seed: string): number {

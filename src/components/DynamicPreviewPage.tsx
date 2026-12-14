@@ -47,15 +47,17 @@ interface DynamicPreviewPageProps {
 function getInitialSlugRecord(cleanSlug: string): PreviewQueryParams | null {
   if (!cleanSlug || typeof window === 'undefined') return null;
 
-  const boot = window.__MAOM_PREVIEW__;
-  if (boot && sanitizeSlug(boot.slug) === cleanSlug) {
-    return normalizePreviewRecord(boot);
-  }
-
+  const rawBoot = window.__MAOM_PREVIEW__;
+  const boot = rawBoot && sanitizeSlug(rawBoot.slug) === cleanSlug ? rawBoot : null;
   const cached = loadLocalPreviewCache(cleanSlug);
-  if (cached) {
-    return normalizePreviewRecord(cached);
+
+  if (boot && cached) {
+    const bootTime = boot.updatedAt ?? '';
+    const cachedTime = cached.updatedAt ?? '';
+    return normalizePreviewRecord(cachedTime > bootTime ? cached : boot);
   }
+  if (boot) return normalizePreviewRecord(boot);
+  if (cached) return normalizePreviewRecord(cached);
 
   return null;
 }

@@ -28,6 +28,7 @@ import {
   SAMPLE_GOOGLE_MAPS_DUMP,
   buildProspectWhatsAppPitch,
   computeLeadVariantIndex,
+  detectNicheFromGoogleMaps,
   exportLeadsToCsv,
   parseGoogleMapsText,
   type ParsedProspect,
@@ -44,6 +45,7 @@ import {
 } from '../utils/previewBuilder';
 
 const STORAGE_CONTACTED_KEY = 'maom_prospector_contacted_v1';
+const STORAGE_NICHE_KEY = 'maom_prospector_niche_v1';
 const STORAGE_WA_MODE_KEY = 'maom_prospector_wa_mode_v2';
 const STORAGE_ACTIVE_SELLER_KEY = 'maom_prospector_active_seller_v1';
 const STORAGE_CUSTOM_SELLER_KEY = 'maom_prospector_custom_seller_v1';
@@ -53,6 +55,19 @@ type StorageHealthStatus = 'checking' | 'ready' | 'unconfigured';
 type StorageProvider = 'redis' | 'none';
 type WhatsAppLaunchMode = 'desktop' | 'web' | 'mobile';
 type ActiveSellerId = 'linea-1' | 'linea-2' | 'custom';
+
+function loadSavedNiche(): PreviewNiche {
+  if (typeof window === 'undefined') return 'salud';
+  try {
+    const val = window.localStorage.getItem(STORAGE_NICHE_KEY);
+    if (val && val in NICHE_TEMPLATES) {
+      return val as PreviewNiche;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'salud';
+}
 
 function getTodayDateKey(): string {
   const now = new Date();
@@ -140,7 +155,8 @@ interface ProspectorToolProps {
 
 export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [rawText, setRawText] = useState('');
-  const [niche, setNiche] = useState<PreviewNiche>('salud');
+  const [niche, setNiche] = useState<PreviewNiche>(() => loadSavedNiche());
+  const [autoDetectedNiche, setAutoDetectedNiche] = useState<PreviewNiche | null>(null);
   const [priceUsd, setPriceUsd] = useState<number>(150);
   const [includePrice, setIncludePrice] = useState<boolean>(false);
   const [includeClosingHook, setIncludeClosingHook] = useState<boolean>(true);
@@ -287,6 +303,31 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     }
   };
 
+  const selectNiche = (nextNiche: PreviewNiche, fromAuto = false) => {
+    setNiche(nextNiche);
+    setAutoDetectedNiche(fromAuto ? nextNiche : null);
+    try {
+      window.localStorage.setItem(STORAGE_NICHE_KEY, nextNiche);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleRawTextChange = (nextText: string) => {
+    const wasEmpty = !rawText.trim();
+    setRawText(nextText);
+    if (!nextText.trim()) {
+      setAutoDetectedNiche(null);
+      return;
+    }
+    if (wasEmpty) {
+      const detected = detectNicheFromGoogleMaps(nextText);
+      if (detected) {
+        selectNiche(detected, true);
+      }
+    }
+  };
+
   const markContacted = (id: string, value: boolean) => {
     persistContacted({ ...contactedMap, [id]: value });
   };
@@ -397,13 +438,29 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   );
 
   useEffect(() => {
+    for (const lead of allLeads) {
+      const slug = getEffectiveSlug(lead);
+      saveLocalPreviewCache(slug, {
+        n: lead.name,
+        t: lead.phoneDisplay,
+        d: lead.address,
+        r: lead.rating,
+        c: lead.reviewsCount,
+        h: lead.hours,
+        nicho: niche,
+        s: activeSeller.whatsapp,
+      });
+    }
+  }, [activeSeller.whatsapp, allLeads, getEffectiveSlug, niche]);
+
+  useEffect(() => {
     if (storageStatus !== 'ready' || allLeads.length === 0) return;
     const pendingLeads = allLeads.filter((lead) => !publishedSlugs[getPublishKey(lead)]);
     if (pendingLeads.length === 0) return;
 
     const timer = window.setTimeout(() => {
       void publishLeadsBatch(pendingLeads);
-    }, 600);
+    }, 250);
 
     return () => window.clearTimeout(timer);
   }, [allLeads, getPublishKey, publishLeadsBatch, publishedSlugs, storageStatus]);
@@ -614,7 +671,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setRawText(SAMPLE_GOOGLE_MAPS_DUMP)}
+                  onClick={() => handleRawTextChange(SAMPLE_GOOGLE_MAPS_DUMP)}
                   className="cursor-pointer rounded-xl border border-white/15 bg-[#1C222D] px-3 py-2 text-xs font-bold text-slate-200 transition-colors hover:border-white/30 hover:text-white"
                 >
                   Cargar Ejemplo
@@ -622,7 +679,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 {rawText && (
                   <button
                     type="button"
-                    onClick={() => setRawText('')}
+                    onClick={() => handleRawTextChange('')}
                     className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-400 hover:bg-red-500/20"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -636,15 +693,15 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               aria-label="Bloque de resultados copiados de Google Maps"
               rows={9}
               value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
-              placeholder="Selecciona y copia 10, 50 o 100 resultados de Google Maps (Ctrl+A / arrastrando sobre la lista lateral) y pégalos aquí. El motor filtra automáticamente los que NO tienen 'Sitio web', elimina duplicados y extrae teléfonos WhatsApp venezolanos (0412/0414/0416/0424/0426)..."
+              onChange={(e) => handleRawTextChange(e.target.value)}
+              placeholder="Pega aquí una lista de resultados o la ficha completa de un negocio en Google Maps (incluso con reseñas y 'Agregar sitio web'). El motor extrae nombre, teléfono WhatsApp, rating y descarta reseñas falsas..."
               className="prospector-input mt-4 w-full resize-y rounded-2xl p-4 font-mono text-xs leading-relaxed"
             />
 
             <p className="mt-2.5 text-xs text-slate-400">
-              Tip: Copia el panel izquierdo de resultados en Google Maps (incluyendo la palabra{' '}
+              Tip: Funciona tanto con la lista lateral de resultados (
               <code className="rounded bg-white/10 px-1.5 py-0.5 text-slate-200">Indicaciones</code>
-              ). Puedes pegar varias búsquedas seguidas; los repetidos se eliminan solos.
+              ) como con fichas completas con reseñas. Puedes pegar varias búsquedas seguidas; los repetidos se eliminan solos.
             </p>
           </div>
 
@@ -662,16 +719,23 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
               {/* Niche Selector */}
               <div>
-                <label
-                  htmlFor="prospector-niche"
-                  className="block text-xs font-bold tracking-wide text-slate-300 uppercase"
-                >
-                  Nicho / Plantilla a asignar
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="prospector-niche"
+                    className="block text-xs font-bold tracking-wide text-slate-300 uppercase"
+                  >
+                    Nicho / Plantilla a asignar
+                  </label>
+                  {autoDetectedNiche === niche && (
+                    <span className="rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                      Auto-detectado ✓
+                    </span>
+                  )}
+                </div>
                 <select
                   id="prospector-niche"
                   value={niche}
-                  onChange={(e) => setNiche(e.target.value as PreviewNiche)}
+                  onChange={(e) => selectNiche(e.target.value as PreviewNiche, false)}
                   className="prospector-input mt-1.5 w-full rounded-xl px-4 py-3 text-sm font-semibold"
                 >
                   {(Object.keys(NICHE_TEMPLATES) as PreviewNiche[]).map((key) => (
@@ -1329,6 +1393,18 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           href={previewHref}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={() => {
+                            saveLocalPreviewCache(effectiveSlug, {
+                              n: lead.name,
+                              t: lead.phoneDisplay,
+                              d: lead.address,
+                              r: lead.rating,
+                              c: lead.reviewsCount,
+                              h: lead.hours,
+                              nicho: niche,
+                              s: activeSeller.whatsapp,
+                            });
+                          }}
                           className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2.5 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
                         >
                           <ExternalLink className="h-3.5 w-3.5 text-sky-400" />

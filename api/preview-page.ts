@@ -128,7 +128,7 @@ export async function GET(request: Request): Promise<Response> {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': record ? 'public, s-maxage=60, stale-while-revalidate=300' : 'no-store',
+      'Cache-Control': 'no-store, max-age=0, must-revalidate',
     },
   });
 }

@@ -62,7 +62,7 @@ export async function GET(request: Request): Promise<Response> {
       { ok: true, slug, data: record },
       {
         headers: {
-          'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=300',
+          'Cache-Control': 'no-store, max-age=0, must-revalidate',
         },
       }
     );
