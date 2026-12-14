@@ -6,6 +6,8 @@ import {
   type PreviewNiche,
 } from './previewBuilder.ts';
 
+export type ProspectSource = 'maps' | 'instagram' | 'tiktok' | 'facebook' | 'telegram';
+
 export interface ParsedProspect {
   id: string;
   slug: string;
@@ -20,7 +22,13 @@ export interface ParsedProspect {
   whatsappNumber: string;
   hasMobileWhatsApp: boolean;
   hasWebsite: boolean;
+  source?: ProspectSource;
   mapsUrl?: string;
+  instagramHandle?: string;
+  tiktokHandle?: string;
+  facebookUrl?: string;
+  facebookHandle?: string;
+  telegramHandle?: string;
   rawBlock: string;
 }
 
@@ -47,7 +55,45 @@ const GOOGLE_MAPS_URL_RE =
   /^https?:\/\/(?:www\.)?(?:google\.com\/maps|maps\.google\.|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
 
 const MAPS_OR_SOCIAL_URL_RE =
-  /https?:\/\/(?:www\.)?(?:google\.com\/maps[^\s)]*|maps\.app\.goo\.gl[^\s)]*|goo\.gl\/maps[^\s)]*|maps\.google\.[^\s)]*|maps\b[^\s)]*|instagram\.com[^\s)]*|facebook\.com[^\s)]*|tiktok\.com[^\s)]*|wa\.me[^\s)]*|api\.whatsapp\.com[^\s)]*)|\bapp\.goo\.gl\/[^\s)]+/gi;
+  /https?:\/\/(?:www\.|m\.)?(?:google\.com\/maps[^\s)]*|maps\.app\.goo\.gl[^\s)]*|goo\.gl\/maps[^\s)]*|maps\.google\.[^\s)]*|maps\b[^\s)]*|instagram\.com[^\s)]*|facebook\.com[^\s)]*|fb\.com[^\s)]*|fb\.me[^\s)]*|m\.me[^\s)]*|tiktok\.com[^\s)]*|t\.me[^\s)]*|telegram\.me[^\s)]*|wa\.me[^\s)]*|wa\.link[^\s)]*|api\.whatsapp\.com[^\s)]*|linktr\.ee[^\s)]*|bio\.site[^\s)]*|beacons\.ai[^\s)]*|bit\.ly[^\s)]*|taplink\.cc[^\s)]*)|\bapp\.goo\.gl\/[^\s)]+/gi;
+
+const WA_LINK_PHONE_RE =
+  /(?:wa\.me\/|api\.whatsapp\.com\/send\?[^)\s]*phone=)\+?58(4(?:12|14|16|22|24|26)\d{7})\b/i;
+
+const IG_RESERVED_PATHS = new Set([
+  'p',
+  'reel',
+  'reels',
+  'explore',
+  'stories',
+  'tv',
+  'accounts',
+  'direct',
+  'tags',
+  'locations',
+]);
+const FB_RESERVED_PATHS = new Set([
+  'p',
+  'pages',
+  'groups',
+  'watch',
+  'posts',
+  'videos',
+  'share',
+  'profile.php',
+  'sharer',
+  'photo',
+  'events',
+  'reel',
+]);
+const TG_RESERVED_PATHS = new Set(['s', 'joinchat', 'share']);
+
+const SOCIAL_URL_ANY_RE =
+  /https?:\/\/(?:www\.|m\.)?(?:instagram\.com|tiktok\.com|facebook\.com|t\.me|telegram\.me)\/[^\s)]+/i;
+const SOCIAL_BREADCRUMB_RE =
+  /^(?:instagram|tiktok|facebook|telegram)\s*(?:·|›|>)\s*\S+/i;
+const SOCIAL_SEARCH_NOISE_RE =
+  /^(?:saltar al contenido principal|ayuda sobre accesibilidad|accesibilidad|comentarios sobre accesibilidad|idioma|configuraci[oó]n|todos|im[aá]genes|videos|noticias|shopping|maps|m[aá]s|herramientas|resultados de b[uú]squeda|resultados principales|otras personas tambi[eé]n buscan|traducir esta p[aá]gina|ver foto del perfil|seguidores|seguidos|publicaciones|\d+(?:[.,]\d+)?\s*(?:mil|k|m)?\s*seguidores.*|\d+\s+seguidos.*|\d+\s+publicaciones.*)$/i;
 
 const MOBILE_PHONE_RE =
   /(?:\+?58[\s.-]?)?\(?0?(4(?:12|14|16|22|24|26))\)?[\s.-]?(\d{3})[\s.-]?(\d{2})[\s.-]?(\d{2})\b/;
@@ -86,6 +132,348 @@ function cleanLine(line: string): string {
     .trim();
 }
 
+function extractSocialContacts(block: string): {
+  source?: ProspectSource;
+  instagramHandle?: string;
+  tiktokHandle?: string;
+  facebookUrl?: string;
+  facebookHandle?: string;
+  telegramHandle?: string;
+} {
+  let instagramHandle: string | undefined;
+  let tiktokHandle: string | undefined;
+  let facebookUrl: string | undefined;
+  let facebookHandle: string | undefined;
+  let telegramHandle: string | undefined;
+
+  const igUrlMatch = block.match(/instagram\.com\/([a-zA-Z0-9._]{2,30})(?:\/|\?|$|\s|\))/i);
+  if (igUrlMatch && !IG_RESERVED_PATHS.has(igUrlMatch[1].toLowerCase())) {
+    instagramHandle = igUrlMatch[1].replace(/\.$/, '').toLowerCase();
+  } else {
+    const igCrumb = block.match(/instagram\s*(?:·|›|>)\s*@?([a-zA-Z0-9._]{2,30})/i);
+    if (igCrumb && !IG_RESERVED_PATHS.has(igCrumb[1].toLowerCase())) {
+      instagramHandle = igCrumb[1].replace(/\.$/, '').toLowerCase();
+    } else if (/instagram|seguidores/i.test(block)) {
+      const atMatch = block.match(/(?:^|[\s(])@([a-zA-Z0-9._]{2,30})\b/);
+      if (atMatch) {
+        instagramHandle = atMatch[1].replace(/\.$/, '').toLowerCase();
+      }
+    }
+  }
+
+  const ttUrlMatch = block.match(/tiktok\.com\/@([a-zA-Z0-9._]{2,30})/i);
+  if (ttUrlMatch) {
+    tiktokHandle = ttUrlMatch[1].replace(/\.$/, '').toLowerCase();
+  } else {
+    const ttCrumb = block.match(/tiktok\s*(?:·|›|>)\s*@?([a-zA-Z0-9._]{2,30})/i);
+    if (ttCrumb) {
+      tiktokHandle = ttCrumb[1].replace(/\.$/, '').toLowerCase();
+    }
+  }
+
+  const fbUrlMatch = block.match(/(https?:\/\/(?:www\.|m\.)?facebook\.com\/[^\s)]+)/i);
+  if (fbUrlMatch) {
+    facebookUrl = fbUrlMatch[1].replace(/[.,;]+$/, '');
+    const slugMatch = facebookUrl.match(/facebook\.com\/([a-zA-Z0-9._-]{2,60})/i);
+    if (slugMatch && !FB_RESERVED_PATHS.has(slugMatch[1].toLowerCase())) {
+      facebookHandle = slugMatch[1];
+    }
+  } else {
+    const fbCrumb = block.match(/facebook\s*(?:·|›|>)\s*([a-zA-Z0-9._-]{2,60})/i);
+    if (fbCrumb && !FB_RESERVED_PATHS.has(fbCrumb[1].toLowerCase())) {
+      facebookHandle = fbCrumb[1];
+      facebookUrl = `https://www.facebook.com/${fbCrumb[1]}`;
+    }
+  }
+
+  const tgUrlMatch = block.match(/(?:t\.me|telegram\.me)\/([a-zA-Z0-9_]{3,32})/i);
+  if (tgUrlMatch && !TG_RESERVED_PATHS.has(tgUrlMatch[1].toLowerCase())) {
+    telegramHandle = tgUrlMatch[1];
+  } else {
+    const tgCrumb = block.match(/telegram\s*(?:·|›|>)\s*@?([a-zA-Z0-9_]{3,32})/i);
+    if (tgCrumb && !TG_RESERVED_PATHS.has(tgCrumb[1].toLowerCase())) {
+      telegramHandle = tgCrumb[1];
+    }
+  }
+
+  let source: ProspectSource | undefined;
+  if (instagramHandle) source = 'instagram';
+  else if (tiktokHandle) source = 'tiktok';
+  else if (facebookUrl || facebookHandle) source = 'facebook';
+  else if (telegramHandle) source = 'telegram';
+
+  return {
+    ...(source ? { source } : {}),
+    ...(instagramHandle ? { instagramHandle } : {}),
+    ...(tiktokHandle ? { tiktokHandle } : {}),
+    ...(facebookUrl ? { facebookUrl } : {}),
+    ...(facebookHandle ? { facebookHandle } : {}),
+    ...(telegramHandle ? { telegramHandle } : {}),
+  };
+}
+
+function cleanSocialSearchTitle(rawTitle: string): string {
+  return rawTitle
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\(@[a-zA-Z0-9._]{2,30}\)/g, '')
+    .replace(/\s*[•·|–-]\s*(?:fotos y videos de instagram|instagram photos and videos|instagram|tiktok|facebook|telegram|reels).*$/i, '')
+    .replace(/\s*-\s*p[aá]gina\s+oficial\b.*$/i, '')
+    .replace(/\s*\.\.\.\s*$/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function extractPhoneFromBlock(block: string): {
+  phoneDisplay: string;
+  phoneTel: string;
+  whatsappNumber: string;
+  hasMobileWhatsApp: boolean;
+} {
+  const mobileMatch = block.match(MOBILE_PHONE_RE);
+  if (mobileMatch) {
+    const normalized = normalizeVenezuelanPhone(
+      `${mobileMatch[1]}${mobileMatch[2]}${mobileMatch[3]}${mobileMatch[4]}`
+    );
+    return {
+      phoneDisplay: normalized.display,
+      phoneTel: normalized.tel,
+      whatsappNumber: normalized.whatsapp,
+      hasMobileWhatsApp: normalized.isMobile,
+    };
+  }
+
+  const waLinkMatch = block.match(WA_LINK_PHONE_RE);
+  if (waLinkMatch) {
+    const normalized = normalizeVenezuelanPhone(waLinkMatch[1]);
+    return {
+      phoneDisplay: normalized.display,
+      phoneTel: normalized.tel,
+      whatsappNumber: normalized.whatsapp,
+      hasMobileWhatsApp: normalized.isMobile,
+    };
+  }
+
+  const landlineMatch = block.match(LANDLINE_PHONE_RE);
+  if (landlineMatch) {
+    return {
+      phoneDisplay: `0${landlineMatch[1]}-${landlineMatch[2]}${landlineMatch[3]}${landlineMatch[4]}`,
+      phoneTel: `+58${landlineMatch[1]}${landlineMatch[2]}${landlineMatch[3]}${landlineMatch[4]}`,
+      whatsappNumber: '',
+      hasMobileWhatsApp: false,
+    };
+  }
+
+  return {
+    phoneDisplay: 'Sin teléfono',
+    phoneTel: '',
+    whatsappNumber: '',
+    hasMobileWhatsApp: false,
+  };
+}
+
+function isSocialSearchOrBioText(rawText: string): boolean {
+  if (isDetailPanelText(rawText)) return false;
+  if (/\bIndicaciones\b/i.test(rawText)) return false;
+  if (/^[1-5][.,]\d\s*\(\d+\)\s*$/m.test(rawText)) return false;
+
+  if (SOCIAL_URL_ANY_RE.test(rawText)) return true;
+  if (/^(?:instagram|tiktok|facebook|telegram)\s*(?:·|›|>)/im.test(rawText)) return true;
+  if (/seguidores/i.test(rawText) && /seguidos/i.test(rawText)) return true;
+  return false;
+}
+
+function splitSocialBlocks(rawText: string): string[] {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !SOCIAL_SEARCH_NOISE_RE.test(l));
+
+  if (lines.length === 0) return [];
+
+  const starts: number[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const isAnchor =
+      SOCIAL_URL_ANY_RE.test(line) ||
+      SOCIAL_BREADCRUMB_RE.test(line) ||
+      /^\[[^\]]+\]\(https?:\/\/(?:www\.|m\.)?(?:instagram\.com|tiktok\.com|facebook\.com|t\.me)/i.test(
+        line
+      );
+
+    if (!isAnchor) continue;
+
+    // Avoid double-splitting inside the same search snippet (URL line right above breadcrumb line)
+    if (starts.length > 0) {
+      const prevStart = starts[starts.length - 1];
+      if (i - prevStart <= 2) continue;
+    }
+
+    let candidateStart = i;
+    if (
+      i > 0 &&
+      !SOCIAL_URL_ANY_RE.test(lines[i - 1]) &&
+      !SOCIAL_BREADCRUMB_RE.test(lines[i - 1]) &&
+      !/^https?:\/\//i.test(lines[i - 1]) &&
+      lines[i - 1].length <= 120
+    ) {
+      candidateStart = i - 1;
+    }
+
+    if (starts.length === 0 || candidateStart > starts[starts.length - 1]) {
+      starts.push(candidateStart);
+    }
+  }
+
+  if (starts.length === 0) {
+    return [lines.join('\n')];
+  }
+
+  const blocks: string[] = [];
+  for (let s = 0; s < starts.length; s += 1) {
+    const from = starts[s];
+    const to = s + 1 < starts.length ? starts[s + 1] : lines.length;
+    const slice = lines.slice(from, to).join('\n').trim();
+    if (slice.length > 5) {
+      blocks.push(slice);
+    }
+  }
+
+  return blocks;
+}
+
+function parseSocialProspectBlocks(rawText: string): ParseResult {
+  const rawChunks = splitSocialBlocks(rawText);
+  const whatsappLeads: ParsedProspect[] = [];
+  const otherLeads: ParsedProspect[] = [];
+  const websiteLeads: ParsedProspect[] = [];
+
+  const seenNames = new Set<string>();
+  const seenPhones = new Set<string>();
+  const seenHandles = new Set<string>();
+  const seenSlugs = new Set<string>();
+  let duplicatesRemoved = 0;
+
+  for (const block of rawChunks) {
+    const social = extractSocialContacts(block);
+    const lines = block
+      .split(/\r?\n/)
+      .map(cleanLine)
+      .filter(
+        (l) =>
+          l.length > 0 &&
+          !SOCIAL_SEARCH_NOISE_RE.test(l) &&
+          !SOCIAL_BREADCRUMB_RE.test(l)
+      );
+
+    if (lines.length === 0) continue;
+
+    let name = '';
+    for (const line of lines) {
+      if (/^https?:\/\//i.test(line)) continue;
+      if (/^\[[^\]]+\]\(https?:\/\//.test(line)) {
+        const mdLabel = line.replace(/^\[([^\]]+)\].*$/, '$1');
+        const cleaned = cleanSocialSearchTitle(mdLabel);
+        if (cleaned.length >= 2) {
+          name = cleaned;
+          break;
+        }
+      }
+      const cleaned = cleanSocialSearchTitle(line);
+      if (cleaned.length >= 2 && /[a-zA-ZÀ-ÿ]{2,}/.test(cleaned)) {
+        name = cleaned;
+        break;
+      }
+    }
+
+    if (!name) {
+      const handleFallback =
+        social.instagramHandle || social.tiktokHandle || social.telegramHandle || social.facebookHandle;
+      if (!handleFallback) continue;
+      name = handleFallback.replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+
+    const phone = extractPhoneFromBlock(block);
+    const addressLine = lines.find(
+      (l) => !/^https?:\/\//i.test(l) && l !== name && (ADDRESS_HINT_RE.test(l) || /📍/.test(l))
+    );
+    let address = 'Caracas, Venezuela';
+    if (addressLine) {
+      const pinMatch = addressLine.match(/📍\s*([^|\n·]+)/);
+      address = (pinMatch ? pinMatch[1] : addressLine).slice(0, 90).trim() || 'Caracas, Venezuela';
+    }
+
+    const hoursLine = lines.find((l) => !/^https?:\/\//i.test(l) && HOURS_RE.test(l));
+    const hours = hoursLine ? hoursLine.slice(0, 70).trim() : 'Lun a Sáb · Horario comercial';
+
+    const handleKey =
+      social.instagramHandle || social.tiktokHandle || social.telegramHandle || social.facebookHandle || '';
+    const normalizedName = normalizeBusinessName(name);
+    const phoneKey = phone.whatsappNumber || (phone.phoneTel ? phone.phoneTel.replace(/\D/g, '') : '');
+
+    if (
+      (normalizedName && seenNames.has(normalizedName)) ||
+      (phoneKey && seenPhones.has(phoneKey)) ||
+      (handleKey && seenHandles.has(handleKey))
+    ) {
+      duplicatesRemoved += 1;
+      continue;
+    }
+
+    if (normalizedName) seenNames.add(normalizedName);
+    if (phoneKey) seenPhones.add(phoneKey);
+    if (handleKey) seenHandles.add(handleKey);
+
+    const baseSlug = slugifyBusinessName(name);
+    let slug = baseSlug;
+    if (seenSlugs.has(slug)) {
+      let suffix = 2;
+      while (seenSlugs.has(`${baseSlug}-${suffix}`)) {
+        suffix += 1;
+      }
+      slug = `${baseSlug}-${suffix}`;
+    }
+    seenSlugs.add(slug);
+
+    const hasWebsite = blockHasRealWebsite(block, name);
+    const id = `${normalizedName || 'social'}-${handleKey || phoneKey || whatsappLeads.length + otherLeads.length}`;
+    const prospect: ParsedProspect = {
+      id,
+      slug,
+      normalizedName: normalizedName || id,
+      name,
+      rating: '5.0',
+      reviewsCount: '0',
+      address,
+      hours,
+      phoneDisplay: phone.phoneDisplay,
+      phoneTel: phone.phoneTel,
+      whatsappNumber: phone.whatsappNumber,
+      hasMobileWhatsApp: phone.hasMobileWhatsApp,
+      hasWebsite,
+      ...social,
+      source: social.source ?? 'instagram',
+      rawBlock: block,
+    };
+
+    if (hasWebsite) {
+      websiteLeads.push(prospect);
+    } else if (phone.hasMobileWhatsApp) {
+      whatsappLeads.push(prospect);
+    } else {
+      otherLeads.push(prospect);
+    }
+  }
+
+  return {
+    whatsappLeads,
+    otherLeads,
+    websiteLeads,
+    totalBlocks: rawChunks.length,
+    discardedWithWebsite: websiteLeads.length,
+    duplicatesRemoved,
+  };
+}
+
 function unwrapMarkdownLine(line: string): { text: string; mapsUrl?: string } {
   const match = MARKDOWN_LINK_LINE_RE.exec(line.trim());
   if (!match) {
@@ -119,8 +507,11 @@ function blockHasRealWebsite(block: string, businessName: string): boolean {
   for (const line of rawLines) {
     if (DETAIL_TAIL_CUTOFF_RE.test(line)) break;
     if (/^"/.test(line)) continue;
+    if (SOCIAL_BREADCRUMB_RE.test(line)) continue;
     if (normalizedTitle && normalizeBusinessName(line) === normalizedTitle) continue;
-    const withoutMapsOrSocial = line.replace(MAPS_OR_SOCIAL_URL_RE, ' ');
+    const withoutMapsOrSocial = line
+      .replace(MAPS_OR_SOCIAL_URL_RE, ' ')
+      .replace(/@[a-zA-Z0-9._]{2,40}/g, ' ');
     if (WEBSITE_BLOCK_RE.test(withoutMapsOrSocial)) {
       return true;
     }
@@ -348,6 +739,10 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
     };
   }
 
+  if (isSocialSearchOrBioText(trimmed)) {
+    return parseSocialProspectBlocks(trimmed);
+  }
+
   const rawChunks = splitIntoBusinessBlocks(trimmed);
 
   const whatsappLeads: ParsedProspect[] = [];
@@ -405,27 +800,9 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
       }
     }
 
-    // Extract phone (prioritize Venezuelan mobile numbers for WhatsApp)
-    const mobileMatch = block.match(MOBILE_PHONE_RE);
-    const landlineMatch = block.match(LANDLINE_PHONE_RE);
-
-    let phoneDisplay = 'Sin teléfono';
-    let phoneTel = '';
-    let whatsappNumber = '';
-    let hasMobileWhatsApp = false;
-
-    if (mobileMatch) {
-      const normalized = normalizeVenezuelanPhone(
-        `${mobileMatch[1]}${mobileMatch[2]}${mobileMatch[3]}${mobileMatch[4]}`
-      );
-      phoneDisplay = normalized.display;
-      phoneTel = normalized.tel;
-      whatsappNumber = normalized.whatsapp;
-      hasMobileWhatsApp = normalized.isMobile;
-    } else if (landlineMatch) {
-      phoneDisplay = `0${landlineMatch[1]}-${landlineMatch[2]}${landlineMatch[3]}${landlineMatch[4]}`;
-      phoneTel = `+58${landlineMatch[1]}${landlineMatch[2]}${landlineMatch[3]}${landlineMatch[4]}`;
-    }
+    // Extract phone (prioritize Venezuelan mobile numbers & wa.me links for WhatsApp)
+    const { phoneDisplay, phoneTel, whatsappNumber, hasMobileWhatsApp } = extractPhoneFromBlock(block);
+    const socialContacts = extractSocialContacts(block);
 
     // Extract name (first clean candidate line that isn't an address, rating, phone or hours)
     let name = '';
@@ -551,6 +928,8 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
       whatsappNumber,
       hasMobileWhatsApp,
       hasWebsite,
+      source: socialContacts.source ?? 'maps',
+      ...socialContacts,
       ...(mapsUrl ? { mapsUrl } : {}),
       rawBlock: block,
     };
@@ -719,6 +1098,140 @@ export function buildProspectWhatsAppPitch(opts: {
   ].join('\n');
 }
 
+export function buildSocialDmPitch(opts: {
+  prospect: ParsedProspect;
+  previewUrl: string;
+  step: 'hook' | 'demo';
+  platform?: 'instagram' | 'tiktok' | 'facebook' | 'telegram';
+  includeClosingHook: boolean;
+  closingHookText: string;
+  priceUsd?: number;
+  includePrice?: boolean;
+  variantIndex?: number;
+}): string {
+  const {
+    prospect,
+    previewUrl,
+    step,
+    platform = 'instagram',
+    includeClosingHook,
+    closingHookText,
+    priceUsd = 150,
+    includePrice = false,
+    variantIndex = 0,
+  } = opts;
+
+  const idx = Math.abs(variantIndex) % 5;
+  const platformLabel =
+    platform === 'tiktok'
+      ? 'TikTok'
+      : platform === 'facebook'
+        ? 'Facebook'
+        : platform === 'telegram'
+          ? 'Telegram'
+          : 'Instagram';
+
+  if (step === 'hook') {
+    const hookVariants = [
+      `Hola, equipo de ${prospect.name} 👋 Vi su perfil en ${platformLabel} y me encantó su trabajo. Les diseñé sin compromiso una vista previa de cómo se vería su propia página web con reservas directo a su WhatsApp. ¿Se las puedo pasar por aquí para que la vean?`,
+      `Saludos, amigos de ${prospect.name} 👋 Estaba viendo su cuenta en ${platformLabel} y noté que aún no tienen web propia para captar clientes desde Google. Les armé una muestra personalizada lista para teléfono. ¿Les gustaría ver el enlace?`,
+      `Hola ${prospect.name} ✨ Vi lo bien que trabajan por ${platformLabel}. Como desarrollador web, preparé sin costo ni compromiso una propuesta funcional con sus servicios y botón directo a WhatsApp. ¿Me confirman si se las paso?`,
+      `Qué tal, equipo de ${prospect.name} 👋 Les escribo rápido porque ya dejé armada una muestra web con el nombre y ubicación de su negocio para que reciban más citas por WhatsApp. ¿Les interesa echarle un vistazo?`,
+      `Buenas tardes, gente de ${prospect.name} 👋 Vi su perfil aquí en ${platformLabel} y les diseñé un prototipo de página web optimizada para móvil. ¿Se los envío por aquí para que me den su opinión?`,
+    ];
+    return hookVariants[idx];
+  }
+
+  const deliveryIntros = [
+    `¡Genial! Aquí tienen la vista previa personalizada de ${prospect.name}:`,
+    `Perfecto, aquí está el enlace de la propuesta web para ${prospect.name}:`,
+    `Aquí la tienen lista para probar desde el teléfono:`,
+    `Con gusto, este es el demo funcional de ${prospect.name}:`,
+    `Aquí les dejo la muestra que armé para ${prospect.name}:`,
+  ];
+
+  const hookLine = includePrice
+    ? includeClosingHook
+      ? `Si les gusta, la activamos con ${closingHookText.trim()} por una inversión única de $${priceUsd} USD. ¿Qué les pareció?`
+      : `Si les gusta, podemos activarla lista para recibir clientes por $${priceUsd} USD pago único. ¿Qué les pareció?`
+    : includeClosingHook
+      ? `Si les gusta cómo quedó, podemos activarla con ${closingHookText.trim()}. ¿Qué les pareció?`
+      : `Pueden probar todos los botones y avisarme si desean activarla con sus fotos reales y dominio propio.`;
+
+  return [deliveryIntros[idx], `👉 ${previewUrl}`, ``, hookLine].join('\n');
+}
+
+export const VENEZUELA_ZONES: readonly string[] = [
+  'Caracas',
+  'Las Mercedes Caracas',
+  'Chacao Caracas',
+  'Altamira Caracas',
+  'Sabana Grande Caracas',
+  'Valencia',
+  'Maracay',
+  'Lechería',
+  'Barquisimeto',
+  'Maracaibo',
+];
+
+export const NICHE_DISCOVERY_KEYWORDS: Record<
+  PreviewNiche,
+  { label: string; queryTerm: string }
+> = {
+  barberia: { label: 'Barberías', queryTerm: 'barberia' },
+  salon: { label: 'Salones / Uñas / Keratina', queryTerm: '"salon de belleza" OR "manicure" OR "peluqueria"' },
+  salud: { label: 'Odontología / Clínicas', queryTerm: '"clinica dental" OR odontologia' },
+  automotriz: { label: 'Repuestos / Talleres', queryTerm: '"repuestos" OR "taller mecanico"' },
+  tecnico: { label: 'Aires / Servicio Técnico', queryTerm: '"aire acondicionado" OR "refrigeracion"' },
+  gastronomia: { label: 'Restaurantes / Comida', queryTerm: 'restaurante OR hamburguesas OR pizza' },
+};
+
+export type DiscoveryPlatform =
+  | 'ig-wa'
+  | 'ig'
+  | 'tiktok'
+  | 'facebook'
+  | 'telegram'
+  | 'google-local';
+
+export function buildSocialDiscoveryUrl(
+  platform: DiscoveryPlatform,
+  niche: PreviewNiche,
+  zone: string
+): string {
+  const cleanZone = zone.trim() || 'Caracas';
+  const term = NICHE_DISCOVERY_KEYWORDS[niche]?.queryTerm || 'negocio';
+
+  switch (platform) {
+    case 'ig-wa': {
+      const q = `site:instagram.com ${term} "${cleanZone}" ("0412" OR "0414" OR "0424" OR "wa.me") -inurl:/p/ -inurl:/reel/`;
+      return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
+    case 'ig': {
+      const q = `site:instagram.com ${term} "${cleanZone}" -inurl:/p/ -inurl:/reel/ -inurl:/explore/`;
+      return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
+    case 'tiktok': {
+      const q = `site:tiktok.com/@ ${term} "${cleanZone}"`;
+      return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
+    case 'facebook': {
+      const q = `site:facebook.com ${term} "${cleanZone}" ("0412" OR "0414" OR "0424" OR "whatsapp") -inurl:/posts/ -inurl:/videos/`;
+      return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
+    case 'telegram': {
+      const q = `site:t.me ${term} "${cleanZone}"`;
+      return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
+    case 'google-local': {
+      const cleanPlainTerm = term.replace(/"/g, '').replace(/\s+OR\s+/g, ' ');
+      return `https://www.google.com/search?tbm=lcl&q=${encodeURIComponent(
+        `${cleanPlainTerm} en ${cleanZone}`
+      )}`;
+    }
+  }
+}
+
 function escapeCsvCell(value: string): string {
   const safe = value.replace(/"/g, '""');
   return `"${safe}"`;
@@ -738,10 +1251,15 @@ export function exportLeadsToCsv(
   const headers = [
     'Nombre',
     'Estado',
+    'Origen',
     'Rating',
     'Reseñas',
     'Teléfono',
     'WhatsApp',
+    'Instagram',
+    'TikTok',
+    'Facebook',
+    'Telegram',
     'Dirección',
     'Horario',
     'Nicho',
@@ -778,10 +1296,15 @@ export function exportLeadsToCsv(
     return [
       lead.name,
       status,
+      lead.source ?? 'maps',
       lead.rating,
       lead.reviewsCount,
       lead.phoneDisplay,
       lead.whatsappNumber,
+      lead.instagramHandle ? `@${lead.instagramHandle}` : '',
+      lead.tiktokHandle ? `@${lead.tiktokHandle}` : '',
+      lead.facebookUrl ?? '',
+      lead.telegramHandle ? `@${lead.telegramHandle}` : '',
       lead.address,
       lead.hours,
       niche,

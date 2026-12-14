@@ -14,23 +14,30 @@ import {
   Layers,
   Link2,
   MapPin,
+  MessageCircle,
   Phone,
+  Radar,
   RefreshCw,
   RotateCcw,
   Search,
+  Send,
   Sparkles,
   Star,
   Trash2,
   Users,
 } from 'lucide-react';
-import { WhatsAppIcon } from '../components/Icons';
+import { InstagramIcon, WhatsAppIcon } from '../components/Icons';
 import {
   SAMPLE_GOOGLE_MAPS_DUMP,
+  VENEZUELA_ZONES,
   buildProspectWhatsAppPitch,
+  buildSocialDiscoveryUrl,
+  buildSocialDmPitch,
   computeLeadVariantIndex,
   detectNicheFromGoogleMaps,
   exportLeadsToCsv,
   parseGoogleMapsText,
+  type DiscoveryPlatform,
   type ParsedProspect,
 } from '../utils/googleMapsParser';
 import {
@@ -47,6 +54,7 @@ import {
 const STORAGE_CONTACTED_KEY = 'maom_prospector_contacted_v1';
 const STORAGE_CUSTOM_PHONES_KEY = 'maom_prospector_custom_phones_v1';
 const STORAGE_NICHE_KEY = 'maom_prospector_niche_v1';
+const STORAGE_ZONE_KEY = 'maom_prospector_zone_v1';
 const STORAGE_WA_MODE_KEY = 'maom_prospector_wa_mode_v2';
 const STORAGE_ACTIVE_SELLER_KEY = 'maom_prospector_active_seller_v1';
 const STORAGE_CUSTOM_SELLER_KEY = 'maom_prospector_custom_seller_v1';
@@ -68,6 +76,15 @@ function loadSavedNiche(): PreviewNiche {
     // ignore storage errors
   }
   return 'salud';
+}
+
+function loadSavedZone(): string {
+  if (typeof window === 'undefined') return 'Caracas';
+  try {
+    return window.localStorage.getItem(STORAGE_ZONE_KEY) || 'Caracas';
+  } catch {
+    return 'Caracas';
+  }
 }
 
 function loadCustomPhonesMap(): Record<string, string> {
@@ -169,6 +186,7 @@ interface ProspectorToolProps {
 export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [rawText, setRawText] = useState('');
   const [niche, setNiche] = useState<PreviewNiche>(() => loadSavedNiche());
+  const [radarZone, setRadarZone] = useState<string>(() => loadSavedZone());
   const [autoDetectedNiche, setAutoDetectedNiche] = useState<PreviewNiche | null>(null);
   const [priceUsd, setPriceUsd] = useState<number>(150);
   const [includePrice, setIncludePrice] = useState<boolean>(false);
@@ -324,6 +342,15 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     setAutoDetectedNiche(fromAuto ? nextNiche : null);
     try {
       window.localStorage.setItem(STORAGE_NICHE_KEY, nextNiche);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const updateRadarZone = (nextZone: string) => {
+    setRadarZone(nextZone);
+    try {
+      window.localStorage.setItem(STORAGE_ZONE_KEY, nextZone);
     } catch {
       // ignore storage errors
     }
@@ -543,7 +570,10 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       return (
         lead.name.toLowerCase().includes(query) ||
         lead.address.toLowerCase().includes(query) ||
-        lead.phoneDisplay.toLowerCase().includes(query)
+        lead.phoneDisplay.toLowerCase().includes(query) ||
+        (lead.instagramHandle ?? '').toLowerCase().includes(query) ||
+        (lead.tiktokHandle ?? '').toLowerCase().includes(query) ||
+        (lead.telegramHandle ?? '').toLowerCase().includes(query)
       );
     });
   }, [currentList, contactedMap, statusFilter, onlyHighRated, searchTerm]);
@@ -573,28 +603,44 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     });
   };
 
-  const handleCopyPitch = async (lead: ParsedProspect) => {
+  const handleCopySocialDm = async (lead: ParsedProspect, step: 'hook' | 'demo') => {
     const eff = resolveEffectiveLead(lead);
-    const pubKey = getPublishKey(lead);
-    let extraPublished: Record<string, string> | undefined;
-    if (storageStatus === 'ready' && !publishedSlugs[pubKey]) {
-      extraPublished = await publishLeadsBatch([lead]);
+    let previewUrl = '';
+    if (step === 'demo') {
+      const pubKey = getPublishKey(lead);
+      let extraPublished: Record<string, string> | undefined;
+      if (storageStatus === 'ready' && !publishedSlugs[pubKey]) {
+        extraPublished = await publishLeadsBatch([lead]);
+      }
+      previewUrl = getPreviewLink(lead, extraPublished);
     }
 
-    const previewUrl = getPreviewLink(lead, extraPublished);
-    const pitch = buildProspectWhatsAppPitch({
+    const platform: 'instagram' | 'tiktok' | 'facebook' | 'telegram' =
+      lead.source === 'tiktok'
+        ? 'tiktok'
+        : lead.source === 'facebook'
+          ? 'facebook'
+          : lead.source === 'telegram'
+            ? 'telegram'
+            : 'instagram';
+
+    const dmText = buildSocialDmPitch({
       prospect: eff,
       previewUrl,
-      priceUsd,
-      includePrice,
+      step,
+      platform,
       includeClosingHook,
       closingHookText,
+      priceUsd,
+      includePrice,
       variantIndex: rotateCopy ? computeLeadVariantIndex(eff.id) : 0,
     });
+
+    const feedbackKey = `${step}:${eff.id}`;
     try {
-      await navigator.clipboard.writeText(pitch);
-      setCopiedId(eff.id);
-      setTimeout(() => setCopiedId((prev) => (prev === eff.id ? null : prev)), 2200);
+      await navigator.clipboard.writeText(dmText);
+      setCopiedId(feedbackKey);
+      setTimeout(() => setCopiedId((prev) => (prev === feedbackKey ? null : prev)), 2200);
     } catch {
       setCopiedId(null);
     }
@@ -714,6 +760,112 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       </header>
 
       <main className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        {/* Omnichannel Free Social & Maps Discovery Radar */}
+        <section className="mb-6 rounded-3xl border border-sky-500/25 bg-linear-to-r from-[#131926] via-[#141820] to-[#1A1423] p-5 shadow-xl sm:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/12 px-3 py-1 text-[11px] font-extrabold tracking-widest text-sky-300 uppercase">
+                <Radar className="h-3.5 w-3.5" />
+                <span>Radar Omnicanal Gratis · Cero API Keys</span>
+              </div>
+              <h2 className="mt-2 font-display text-lg font-black text-white sm:text-xl">
+                Busca negocios de <span className="text-sky-300">{NICHE_TEMPLATES[niche].shortLabel}</span> en Redes y Google en 1 clic
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                1) Elige ciudad y abre cualquier red → 2) Copia los resultados (<code className="rounded bg-white/10 px-1 py-0.5 text-slate-100">Ctrl+A</code> y <code className="rounded bg-white/10 px-1 py-0.5 text-slate-100">Ctrl+C</code>) → 3) Pégalos abajo y generamos sus demos <code className="rounded bg-white/10 px-1 py-0.5 text-sky-300">/preview</code> + DMs anti-spam.
+              </p>
+            </div>
+
+            <div className="w-full max-w-xs shrink-0">
+              <label
+                htmlFor="radar-zone"
+                className="block text-[10px] font-extrabold tracking-wider text-slate-400 uppercase"
+              >
+                Ciudad o Zona en Venezuela
+              </label>
+              <input
+                id="radar-zone"
+                type="text"
+                value={radarZone}
+                onChange={(e) => updateRadarZone(e.target.value)}
+                placeholder="Ej. Caracas, Chacao, Valencia..."
+                className="prospector-input mt-1 w-full rounded-xl px-3.5 py-2 text-xs font-bold"
+              />
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {VENEZUELA_ZONES.map((z) => (
+              <button
+                key={z}
+                type="button"
+                onClick={() => updateRadarZone(z)}
+                className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  radarZone === z
+                    ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                    : 'border-white/10 bg-[#0E1219] text-slate-400 hover:border-white/25 hover:text-white'
+                }`}
+              >
+                {z}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {(
+              [
+                {
+                  id: 'ig-wa',
+                  label: 'IG + WhatsApp 🔥',
+                  sub: 'Bios con celular',
+                  cls: 'border-pink-500/40 bg-linear-to-r from-pink-600/25 to-amber-500/20 text-pink-200 hover:border-pink-400',
+                },
+                {
+                  id: 'ig',
+                  label: 'Instagram Perfiles',
+                  sub: 'Cuentas @ de nicho',
+                  cls: 'border-pink-500/30 bg-pink-500/12 text-pink-200 hover:border-pink-400',
+                },
+                {
+                  id: 'tiktok',
+                  label: 'TikTok @Negocios',
+                  sub: 'Creadores locales',
+                  cls: 'border-cyan-500/30 bg-cyan-500/12 text-cyan-200 hover:border-cyan-400',
+                },
+                {
+                  id: 'facebook',
+                  label: 'Facebook Páginas',
+                  sub: 'Con WhatsApp / Messenger',
+                  cls: 'border-blue-500/30 bg-blue-500/12 text-blue-200 hover:border-blue-400',
+                },
+                {
+                  id: 'telegram',
+                  label: 'Telegram t.me',
+                  sub: 'Canales y chats',
+                  cls: 'border-sky-500/30 bg-sky-500/12 text-sky-200 hover:border-sky-400',
+                },
+                {
+                  id: 'google-local',
+                  label: 'Google Más Sitios',
+                  sub: 'Lista con teléfonos',
+                  cls: 'border-emerald-500/30 bg-emerald-500/12 text-emerald-200 hover:border-emerald-400',
+                },
+              ] as Array<{ id: DiscoveryPlatform; label: string; sub: string; cls: string }>
+            ).map((btn) => (
+              <a
+                key={btn.id}
+                href={buildSocialDiscoveryUrl(btn.id, niche, radarZone)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex flex-col justify-center rounded-2xl border px-3.5 py-2.5 transition-all hover:-translate-y-0.5 ${btn.cls}`}
+              >
+                <span className="text-xs font-extrabold">{btn.label}</span>
+                <span className="mt-0.5 text-[10px] opacity-80">{btn.sub}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+
         {/* Top Config + Bulk Paste Module */}
         <section className="grid gap-6 lg:grid-cols-12">
           {/* Left 7 Cols: Bulk Google Maps Textarea */}
@@ -1097,7 +1249,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 <p className="font-display text-xl font-black text-amber-400">
                   {parsed.otherLeads.length}
                 </p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase">Llamar / IG</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase">Redes / Llamar</p>
               </button>
               <button
                 type="button"
@@ -1185,8 +1337,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   : 'border border-white/10 bg-[#0E1219] text-slate-300 hover:text-white'
               }`}
             >
-              <Phone className="h-4 w-4" />
-              <span>Solo Llamada / Buscar IG ({parsed.otherLeads.length})</span>
+              <MessageCircle className="h-4 w-4" />
+              <span>Redes Sociales / Llamar ({parsed.otherLeads.length})</span>
             </button>
 
             <button
@@ -1341,14 +1493,49 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                   variantIndex: rotateCopy ? computeLeadVariantIndex(lead.id) : 0,
                 });
                 const waHref = buildWhatsAppDirectHref(effLead.whatsappNumber, pitchText, waMode);
-                const igSearchHref = `https://www.google.com/search?q=${encodeURIComponent(
-                  `site:instagram.com "${lead.name}" Caracas`
-                )}`;
+                const igHref = lead.instagramHandle
+                  ? `https://ig.me/m/${lead.instagramHandle}`
+                  : `https://www.google.com/search?q=${encodeURIComponent(
+                      `site:instagram.com "${lead.name}" ${radarZone || 'Venezuela'}`
+                    )}`;
+                const tiktokHref = lead.tiktokHandle
+                  ? `https://www.tiktok.com/@${lead.tiktokHandle}`
+                  : `https://www.google.com/search?q=${encodeURIComponent(
+                      `site:tiktok.com/@ "${lead.name}"`
+                    )}`;
+                const fbHref = lead.facebookHandle
+                  ? `https://m.me/${lead.facebookHandle}`
+                  : lead.facebookUrl ||
+                    `https://www.google.com/search?q=${encodeURIComponent(
+                      `site:facebook.com "${lead.name}"`
+                    )}`;
+                const tgHref = lead.telegramHandle
+                  ? `https://t.me/${lead.telegramHandle}`
+                  : `https://www.google.com/search?q=${encodeURIComponent(
+                      `site:t.me "${lead.name}"`
+                    )}`;
                 const mapsHref =
                   lead.mapsUrl ||
                   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                     `${lead.name} ${lead.address}`
                   )}`;
+
+                const sourceLabel =
+                  lead.source === 'instagram'
+                    ? lead.instagramHandle
+                      ? `IG @${lead.instagramHandle}`
+                      : 'Instagram'
+                    : lead.source === 'tiktok'
+                      ? lead.tiktokHandle
+                        ? `TikTok @${lead.tiktokHandle}`
+                        : 'TikTok'
+                      : lead.source === 'facebook'
+                        ? 'Facebook'
+                        : lead.source === 'telegram'
+                          ? lead.telegramHandle
+                            ? `Telegram @${lead.telegramHandle}`
+                            : 'Telegram'
+                          : 'Google Maps';
 
                 return (
                   <article
@@ -1371,6 +1558,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                             </span>
                             <span className="rounded-full bg-white/8 px-2.5 py-0.5 text-[10px] font-bold text-slate-300 uppercase">
                               {NICHE_TEMPLATES[niche].shortLabel}
+                            </span>
+                            <span className="rounded-full border border-white/10 bg-[#0E1219] px-2.5 py-0.5 text-[10px] font-bold text-sky-300">
+                              {sourceLabel}
                             </span>
                             {lead.hasWebsite && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-extrabold text-sky-300">
@@ -1481,7 +1671,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
                     {/* Card Actions */}
                     <div className="mt-5 space-y-2.5 border-t border-white/10 pt-4">
-                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {/* Open Social / Demo Links */}
+                      <div className="grid grid-cols-3 gap-1.5">
                         <a
                           href={previewHref}
                           target="_blank"
@@ -1498,46 +1689,97 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                               s: activeSeller.whatsapp,
                             });
                           }}
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-sky-400"
                         >
                           <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sky-400" />
                           <span>Demo</span>
                         </a>
 
                         <a
+                          href={igHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-pink-400"
+                        >
+                          <InstagramIcon className="h-3.5 w-3.5 shrink-0 text-pink-400" />
+                          <span>IG DM</span>
+                        </a>
+
+                        <a
+                          href={tiktokHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-cyan-400"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
+                          <span>TikTok</span>
+                        </a>
+
+                        <a
+                          href={fbHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-blue-400"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5 shrink-0 text-blue-400" />
+                          <span>FB Chat</span>
+                        </a>
+
+                        <a
+                          href={tgHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-sky-400"
+                        >
+                          <Send className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                          <span>Telegram</span>
+                        </a>
+
+                        <a
                           href={mapsHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
+                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-[#EB0A1E]"
                         >
                           <MapPin className="h-3.5 w-3.5 shrink-0 text-[#EB0A1E]" />
                           <span>Maps</span>
                         </a>
+                      </div>
 
-                        <a
-                          href={igSearchHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
-                        >
-                          <Search className="h-3.5 w-3.5 shrink-0 text-pink-400" />
-                          <span>IG</span>
-                        </a>
-
+                      {/* 2-Step Safe Anti-Spam DM Copy Buttons */}
+                      <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
-                          onClick={() => handleCopyPitch(lead)}
-                          className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-white/15 bg-[#1C222D] px-2 py-2 text-[11px] font-bold text-white transition-colors hover:border-white/35"
+                          onClick={() => handleCopySocialDm(lead, 'hook')}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-pink-500/35 bg-pink-500/12 px-2.5 py-2 text-[11px] font-extrabold text-pink-200 transition-colors hover:bg-pink-500/20"
                         >
-                          {copiedId === lead.id ? (
+                          {copiedId === `hook:${lead.id}` ? (
                             <>
                               <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                              <span className="text-emerald-400">Listo</span>
+                              <span className="text-emerald-300">¡DM 1 copiado!</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="h-3.5 w-3.5 shrink-0 text-slate-300" />
-                              <span>Texto</span>
+                              <Copy className="h-3.5 w-3.5 shrink-0" />
+                              <span>DM 1 (Sin link)</span>
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCopySocialDm(lead, 'demo')}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/12 px-2.5 py-2 text-[11px] font-extrabold text-sky-200 transition-colors hover:bg-sky-500/20"
+                        >
+                          {copiedId === `demo:${lead.id}` ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                              <span className="text-emerald-300">¡DM 2 copiado!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Link2 className="h-3.5 w-3.5 shrink-0" />
+                              <span>DM 2 (Con Demo)</span>
                             </>
                           )}
                         </button>
@@ -1572,6 +1814,74 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                                 : 'Enviar WhatsApp'}
                           </span>
                         </a>
+                      ) : lead.instagramHandle ? (
+                        <a
+                          href={igHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            markContacted(lead.id, true);
+                            if (storageStatus === 'ready' && !isShortPublished) {
+                              void publishLeadsBatch([lead]);
+                            }
+                          }}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#833AB4] via-[#E1306C] to-[#F77737] px-4 py-3 font-display text-xs font-black text-white shadow-lg transition-all hover:brightness-110 sm:text-sm"
+                        >
+                          <InstagramIcon className="h-4 w-4" />
+                          <span>
+                            {isContacted
+                              ? `Abrir DM IG (@${lead.instagramHandle}) ✅`
+                              : `Enviar DM en Instagram (@${lead.instagramHandle})`}
+                          </span>
+                        </a>
+                      ) : lead.telegramHandle ? (
+                        <a
+                          href={tgHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            markContacted(lead.id, true);
+                            if (storageStatus === 'ready' && !isShortPublished) {
+                              void publishLeadsBatch([lead]);
+                            }
+                          }}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0088CC] px-4 py-3 font-display text-xs font-black text-white shadow-lg transition-all hover:brightness-110 sm:text-sm"
+                        >
+                          <Send className="h-4 w-4" />
+                          <span>Abrir Telegram (@{lead.telegramHandle})</span>
+                        </a>
+                      ) : lead.tiktokHandle ? (
+                        <a
+                          href={tiktokHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            markContacted(lead.id, true);
+                            if (storageStatus === 'ready' && !isShortPublished) {
+                              void publishLeadsBatch([lead]);
+                            }
+                          }}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-[#0E1821] px-4 py-3 font-display text-xs font-black text-cyan-200 transition-colors hover:bg-cyan-500/20 sm:text-sm"
+                        >
+                          <Sparkles className="h-4 w-4" />
+                          <span>Abrir TikTok (@{lead.tiktokHandle})</span>
+                        </a>
+                      ) : lead.facebookUrl ? (
+                        <a
+                          href={fbHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            markContacted(lead.id, true);
+                            if (storageStatus === 'ready' && !isShortPublished) {
+                              void publishLeadsBatch([lead]);
+                            }
+                          }}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1877F2] px-4 py-3 font-display text-xs font-black text-white transition-all hover:brightness-110 sm:text-sm"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                          <span>Abrir Chat Facebook / Messenger</span>
+                        </a>
                       ) : effLead.phoneTel ? (
                         <a
                           href={`tel:${effLead.phoneTel}`}
@@ -1582,13 +1892,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                         </a>
                       ) : (
                         <a
-                          href={igSearchHref}
+                          href={igHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#0E1219] px-4 py-3 text-xs font-bold text-slate-300 hover:text-white"
+                          className="flex w-full items-center justify-center gap-2 rounded-xl border border-pink-500/35 bg-pink-500/10 px-4 py-3 text-xs font-bold text-pink-200 hover:bg-pink-500/20"
                         >
-                          <Search className="h-4 w-4" />
-                          <span>Sin teléfono — Contactar por IG</span>
+                          <InstagramIcon className="h-4 w-4" />
+                          <span>Buscar Instagram para enviar DM</span>
                         </a>
                       )}
                     </div>
