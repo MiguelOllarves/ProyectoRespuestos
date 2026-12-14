@@ -8,6 +8,9 @@ const CoronaDentalLanding = lazy(() =>
 const LandingPage = lazy(() =>
   import('./LandingPage').then((m) => ({ default: m.LandingPage }))
 );
+const SalonBeautyLanding = lazy(() =>
+  import('./SalonBeautyLanding').then((m) => ({ default: m.SalonBeautyLanding }))
+);
 const SuperShaiLanding = lazy(() =>
   import('./SuperShaiLanding').then((m) => ({ default: m.SuperShaiLanding }))
 );
@@ -162,6 +165,13 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
           />
         ) : renderer === 'shai' ? (
           <SuperShaiLanding
+            key={previewKey}
+            demo={demo}
+            isPreview
+            reviewCountLabel={reviewCount}
+          />
+        ) : renderer === 'salon' ? (
+          <SalonBeautyLanding
             key={previewKey}
             demo={demo}
             isPreview

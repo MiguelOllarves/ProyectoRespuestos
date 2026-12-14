@@ -3,6 +3,7 @@ import { barberiaImperialDemo } from './barberiaImperial.ts';
 import { brasaUrbanaDemo } from './brasaUrbana.ts';
 import { coronaOdontologiaDemo } from './coronaOdontologia.ts';
 import { frioExpressDemo } from './frioExpress.ts';
+import { salonBellezaDemo } from './salonBelleza.ts';
 import { sonrisaCaracasDemo } from './sonrisaCaracas.ts';
 import { superJunin1212Demo } from './superJunin1212.ts';
 import { superShaiDemo } from './superShai.ts';
@@ -17,6 +18,7 @@ export const DEMOS: DemoConfig[] = [
   coronaOdontologiaDemo,
   sonrisaCaracasDemo,
   barberiaImperialDemo,
+  salonBellezaDemo,
   frioExpressDemo,
   brasaUrbanaDemo,
 ];

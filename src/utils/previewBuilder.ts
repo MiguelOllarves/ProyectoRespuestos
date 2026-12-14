@@ -2,11 +2,18 @@ import { barberiaImperialDemo } from '../data/demos/barberiaImperial.ts';
 import { brasaUrbanaDemo } from '../data/demos/brasaUrbana.ts';
 import { coronaOdontologiaDemo } from '../data/demos/coronaOdontologia.ts';
 import { frioExpressDemo } from '../data/demos/frioExpress.ts';
+import { salonBellezaDemo } from '../data/demos/salonBelleza.ts';
 import { superShaiDemo } from '../data/demos/superShai.ts';
 import type { DemoConfig, DemoTestimonial } from '../types/demo.ts';
 
-export type PreviewNiche = 'salud' | 'automotriz' | 'barberia' | 'tecnico' | 'gastronomia';
-export type PreviewRenderer = 'corona' | 'shai' | 'default';
+export type PreviewNiche =
+  | 'salud'
+  | 'automotriz'
+  | 'barberia'
+  | 'salon'
+  | 'tecnico'
+  | 'gastronomia';
+export type PreviewRenderer = 'corona' | 'shai' | 'salon' | 'default';
 
 export interface SellerLineConfig {
   id: string;
@@ -55,6 +62,13 @@ const SLUG_GENERIC_STOPWORDS = new Set([
   'barberia',
   'barber',
   'peluqueria',
+  'salon',
+  'estetica',
+  'spa',
+  'nails',
+  'unas',
+  'studio',
+  'estudio',
   'restaurante',
   'restaurant',
   'servicios',
@@ -149,13 +163,22 @@ export const NICHE_TEMPLATES: Record<
     baseDemo: superShaiDemo,
   },
   barberia: {
-    label: 'Belleza y Barbería VIP (Gold Dark)',
-    shortLabel: 'Barbería / Estética',
+    label: 'Barbería VIP & Grooming (Gold Dark)',
+    shortLabel: 'Barbería VIP',
     renderer: 'default',
     defaultBusinessName: 'Barbería & Grooming VIP',
     defaultAddress: 'Caracas, Venezuela',
     defaultHours: 'Mar a Dom · 9:00 a.m. – 9:00 p.m.',
     baseDemo: barberiaImperialDemo,
+  },
+  salon: {
+    label: 'Salón de Belleza & Uñas (Rose Luxury)',
+    shortLabel: 'Salón de Belleza',
+    renderer: 'salon',
+    defaultBusinessName: 'Salón de Belleza & Estética',
+    defaultAddress: 'Caracas, Venezuela',
+    defaultHours: 'Mar a Dom · 9:00 a.m. – 7:00 p.m.',
+    baseDemo: salonBellezaDemo,
   },
   tecnico: {
     label: 'Servicios Técnicos / Refrigeración (Sky Tech)',
@@ -225,7 +248,18 @@ export function normalizeNicheParam(raw: string | null): PreviewNiche {
   if (val === 'automotriz' || val === 'repuestos' || val === 'taller' || val === 'auto') {
     return 'automotriz';
   }
-  if (val === 'barberia' || val === 'belleza' || val === 'estetica') return 'barberia';
+  if (
+    val === 'salon' ||
+    val === 'peluqueria' ||
+    val === 'belleza' ||
+    val === 'estetica' ||
+    val === 'unas' ||
+    val === 'manicure' ||
+    val === 'spa'
+  ) {
+    return 'salon';
+  }
+  if (val === 'barberia' || val === 'barber') return 'barberia';
   if (val === 'tecnico' || val === 'servicios' || val === 'refrigeracion') return 'tecnico';
   if (val === 'gastronomia' || val === 'restaurante' || val === 'comida') return 'gastronomia';
   return 'salud';
@@ -354,6 +388,68 @@ function buildNeutralReviews(niche: PreviewNiche, businessName: string, address:
         rating: 5,
         text: `Diligentes, responsables y repuestos garantizados. Siempre resuelven cuando uno los necesita.`,
         tags: ['Confianza', 'Garantía'],
+      },
+    ];
+  }
+
+  if (niche === 'barberia') {
+    return [
+      {
+        id: 'preview-barber-1',
+        author: 'Daniel Gómez',
+        role: 'Local Guide · Google Maps',
+        isLocalGuide: true,
+        rating: 5,
+        featured: true,
+        text: `Excelente trabajo en ${businessName}. El degradado queda súper limpio, la toalla caliente en la barba es otro nivel y te pasan puntual cuando apartas por WhatsApp.`,
+        tags: ['Skin Fade', 'Puntualidad', 'Toalla Caliente'],
+      },
+      {
+        id: 'preview-barber-2',
+        author: 'José Villarroel',
+        role: 'Cliente verificado · Google Maps',
+        rating: 5,
+        text: `Buen ambiente, sillas cómodas e higiene impecable en ${zone}. Siempre salgo satisfecho con el corte y perfilado.`,
+        tags: ['Higiene', 'Ambiente VIP'],
+      },
+      {
+        id: 'preview-barber-3',
+        author: 'Carlos Vera',
+        role: 'Cliente verificado · Google Maps',
+        rating: 5,
+        text: `Súper atentos desde que escribes por WhatsApp para reservar tu silla. Recomendados al 100%.`,
+        tags: ['Atención', 'Precisión'],
+      },
+    ];
+  }
+
+  if (niche === 'salon') {
+    return [
+      {
+        id: 'preview-salon-1',
+        author: 'Valeria Rojas',
+        role: 'Clienta verificada · Google Maps',
+        rating: 5,
+        featured: true,
+        text: `Excelente atención en ${businessName}. Me hice hidratación y manicure semipermanente y el resultado quedó hermoso y súper duradero.`,
+        tags: ['Brillo Espejo', 'Uñas Impecables', 'Atención Cálida'],
+      },
+      {
+        id: 'preview-salon-2',
+        author: 'Camila Mendoza',
+        role: 'Local Guide · Google Maps',
+        isLocalGuide: true,
+        rating: 5,
+        text: `Muy limpio, asesoría honesta y súper puntuales en ${zone}. Reservar por WhatsApp fue comodísimo.`,
+        tags: ['Puntualidad', 'Higiene', 'WhatsApp Rápido'],
+      },
+      {
+        id: 'preview-salon-3',
+        author: 'Daniela Pérez',
+        role: 'Clienta verificada · Google Maps',
+        rating: 5,
+        text: `Excelente equipo y productos de calidad en ${businessName}. Mi lugar favorito para consentirme.`,
+        tags: ['Calidad', 'Trato Amable'],
       },
     ];
   }

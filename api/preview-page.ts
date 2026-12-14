@@ -50,7 +50,7 @@ function injectRecordIntoHtml(
   record: StoredPreviewRecord
 ): string {
   const canonicalUrl = `${origin}/preview/${encodeURIComponent(record.slug)}`;
-  const ogImageUrl = `${origin}${PREVIEW_OG_IMAGES[record.nicho]}?v=4`;
+  const ogImageUrl = `${origin}${PREVIEW_OG_IMAGES[record.nicho]}?v=5`;
   const title = `${record.n} | Propuesta Web Personalizada`;
   const ogTitle = `${record.n} — Vista Previa Exclusiva`;
   const description = `Propuesta web funcional para ${record.n} (${record.r}★ en Google · ${record.d}). Lista para cotizar y agendar citas directo por WhatsApp.`;

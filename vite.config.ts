@@ -130,13 +130,13 @@ function multiDemoStaticPagesPlugin(): Plugin {
         url: `${SITE_ORIGIN}/catalogo`,
         title: 'DEMOS PARA TI | Landing Pages de Alta Conversión para Negocios Locales',
         description:
-          'Portafolio de landing pages de alta conversión diseñadas para negocios locales en Caracas y Latinoamérica: Automotriz, Odontología, Barberías, Aire Acondicionado y Gastronomía.',
+          'Portafolio de landing pages de alta conversión diseñadas para negocios locales en Caracas y Latinoamérica: Automotriz, Odontología, Barberías, Salones de Belleza, Aire Acondicionado y Gastronomía.',
         keywords:
           'demos para ti, paginas web caracas, landing page alta conversion, diseno web negocios locales venezuela, paginas web whatsapp',
         siteName: 'DEMOS PARA TI · Miguel Ollarves',
         ogTitle: 'DEMOS PARA TI | Plantillas Web de Alta Conversión (CRO)',
         ogDescription:
-          'Demos listas para vender más por WhatsApp: Automotriz, Odontología, Barbería VIP, Servicios Técnicos y Gastronomía · Diseño Mobile-First.',
+          'Demos listas para vender más por WhatsApp: Automotriz, Odontología, Barbería VIP, Salones de Belleza, Servicios Técnicos y Gastronomía · Diseño Mobile-First.',
         ogImage: '/og/catalogo.jpg',
         themeColor: '#0B0D11',
         jsonLd: {

@@ -80,4 +80,22 @@
     box-shadow: 0 0 0 4px rgb(235 10 30 / 0.16);
     outline: none;
   }
+
+  .salon-input {
+    border: 1px solid #f0d7e0;
+    background-color: #fffbfc;
+    color: #241720;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .salon-input::placeholder {
+    color: #9d8590;
+  }
+
+  .salon-input:focus {
+    border-color: #be185d;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 4px rgb(190 24 93 / 0.14);
+    outline: none;
+  }
 }

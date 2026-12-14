@@ -36,6 +36,18 @@ export interface DemoServiceCard {
   ctaText: string;
   servicePreset: string;
   iconName: ServiceIconName;
+  image?: string;
+  imageAlt?: string;
+}
+
+export interface DemoGalleryItem {
+  id: string;
+  image: string;
+  alt: string;
+  tag: string;
+  title: string;
+  caption: string;
+  servicePreset?: string;
 }
 
 export interface DemoCategoryItem {
@@ -231,6 +243,13 @@ export interface DemoConfig {
     desktopLabel: string;
     mobileWhatsAppLabel: string;
     whatsappMessage: string;
+  };
+  gallery?: {
+    eyebrow: string;
+    titlePrefix: string;
+    titleAccent: string;
+    subtitle: string;
+    items: DemoGalleryItem[];
   };
 }
 

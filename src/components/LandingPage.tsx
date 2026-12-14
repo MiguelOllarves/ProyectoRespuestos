@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import type { DemoConfig } from '../types/demo';
 import { About } from './About';
 import { FloatingActions } from './FloatingActions';
+import { GalleryShowcase } from './GalleryShowcase';
 import { Header } from './Header';
 import { Hero } from './Hero';
 import { LocationFooter } from './LocationFooter';
@@ -51,6 +52,7 @@ export function LandingPage({ demo }: LandingPageProps) {
       <main>
         <Hero demo={demo} onSelectQuotePreset={handleSelectQuotePreset} />
         <Services demo={demo} onSelectQuotePreset={handleSelectQuotePreset} />
+        <GalleryShowcase demo={demo} onSelectQuotePreset={handleSelectQuotePreset} />
         <About demo={demo} />
         <QuoteFormSection
           demo={demo}

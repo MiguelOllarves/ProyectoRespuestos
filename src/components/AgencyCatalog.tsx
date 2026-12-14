@@ -156,6 +156,17 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
                     className="relative overflow-hidden border-b border-white/10 p-6"
                     style={{ backgroundColor: demo.theme.bg }}
                   >
+                    {demo.hero.heroImage && (
+                      <>
+                        <img
+                          src={demo.hero.heroImage}
+                          alt={demo.hero.heroImageAlt}
+                          loading="lazy"
+                          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/85 via-black/60 to-black/40" />
+                      </>
+                    )}
                     <div
                       className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full opacity-25 blur-2xl"
                       style={{ backgroundColor: demo.theme.accent }}

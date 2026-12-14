@@ -84,47 +84,93 @@ export function Services({ demo, onSelectQuotePreset }: ServicesProps) {
           {demo.services.cards.map((service) => (
             <article
               key={service.id}
-              className="group relative flex flex-col justify-between rounded-2xl border border-neutral-200 bg-[#F9FAFB] p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:bg-white hover:shadow-xl hover:shadow-black/5"
+              className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200 bg-[#F9FAFB] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:bg-white hover:shadow-xl hover:shadow-black/5 ${
+                service.image ? '' : 'p-6'
+              }`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-carbon text-white transition-colors duration-300 group-hover:bg-brand">
-                    <ServiceIcon name={service.iconName} />
+              {service.image ? (
+                <div>
+                  <div className="relative aspect-4/3 w-full overflow-hidden bg-carbon">
+                    <img
+                      src={service.image}
+                      alt={service.imageAlt ?? service.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/65 via-black/15 to-transparent" />
+                    <div className="absolute bottom-3 left-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-carbon/90 text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors duration-300 group-hover:bg-brand">
+                      <ServiceIcon name={service.iconName} />
+                    </div>
+                    <span className="absolute top-3 right-3 rounded-full bg-black/75 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/15 backdrop-blur-sm">
+                      {service.badge}
+                    </span>
                   </div>
-                  <span className="rounded-full bg-metallic/8 px-2.5 py-1 text-[11px] font-bold text-metallic">
-                    {service.badge}
-                  </span>
+
+                  <div className="px-6 pt-5">
+                    <h3 className="font-display text-lg leading-snug font-extrabold text-carbon">
+                      {service.title}
+                    </h3>
+
+                    <p className="mt-2.5 text-sm leading-relaxed text-neutral-600">
+                      {service.description}
+                    </p>
+
+                    <ul className="mt-5 space-y-2 border-t border-neutral-200/80 pt-4">
+                      {service.highlights.map((item) => (
+                        <li
+                          key={item}
+                          className="flex items-start gap-2 text-xs font-semibold text-neutral-700"
+                        >
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-carbon text-white transition-colors duration-300 group-hover:bg-brand">
+                      <ServiceIcon name={service.iconName} />
+                    </div>
+                    <span className="rounded-full bg-metallic/8 px-2.5 py-1 text-[11px] font-bold text-metallic">
+                      {service.badge}
+                    </span>
+                  </div>
 
-                <h3 className="mt-5 font-display text-lg leading-snug font-extrabold text-carbon">
-                  {service.title}
-                </h3>
+                  <h3 className="mt-5 font-display text-lg leading-snug font-extrabold text-carbon">
+                    {service.title}
+                  </h3>
 
-                <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-                  {service.description}
-                </p>
+                  <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+                    {service.description}
+                  </p>
 
-                <ul className="mt-5 space-y-2 border-t border-neutral-200/80 pt-4">
-                  {service.highlights.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-2 text-xs font-semibold text-neutral-700"
-                    >
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                  <ul className="mt-5 space-y-2 border-t border-neutral-200/80 pt-4">
+                    {service.highlights.map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2 text-xs font-semibold text-neutral-700"
+                      >
+                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className={service.image ? 'px-6 pt-5 pb-6' : 'pt-6'}>
+                <button
+                  type="button"
+                  onClick={() => onSelectQuotePreset({ service: service.servicePreset })}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-brand transition-colors hover:text-carbon"
+                >
+                  <span>{service.ctaText}</span>
+                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => onSelectQuotePreset({ service: service.servicePreset })}
-                className="mt-6 inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-brand transition-colors hover:text-carbon"
-              >
-                <span>{service.ctaText}</span>
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </button>
             </article>
           ))}
         </div>

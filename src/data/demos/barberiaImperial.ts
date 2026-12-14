@@ -78,7 +78,8 @@ export const barberiaImperialDemo: DemoConfig = {
       'Toalla Caliente y Vapor',
       'Abierto hasta 9:00 p.m.',
     ],
-    heroImageAlt: 'Barbería Imperial VIP en Las Mercedes, Caracas',
+    heroImage: '/images/barberia/hero.jpg',
+    heroImageAlt: 'Barbería Imperial VIP en Las Mercedes, Caracas — Sillas de barbero y cortes de precisión',
     specCard: {
       eyebrow: 'Sillas Disponibles Hoy',
       statusLabel: 'Abierto',
@@ -120,6 +121,8 @@ export const barberiaImperialDemo: DemoConfig = {
         ctaText: 'Reservar corte',
         servicePreset: 'Solo Corte',
         iconName: 'scissors',
+        image: '/images/barberia/fade.jpg',
+        imageAlt: 'Corte Fade de precisión con degradado limpio a navaja',
       },
       {
         id: 'combo',
@@ -131,6 +134,8 @@ export const barberiaImperialDemo: DemoConfig = {
         ctaText: 'Apartar combo VIP',
         servicePreset: 'Combo Imperial (Corte + Barba)',
         iconName: 'award',
+        image: '/images/barberia/barba.jpg',
+        imageAlt: 'Ritual de barba con toalla caliente, vapor y perfilado a navaja',
       },
       {
         id: 'spa',
@@ -142,6 +147,8 @@ export const barberiaImperialDemo: DemoConfig = {
         ctaText: 'Agregar grooming',
         servicePreset: 'Experiencia Full VIP',
         iconName: 'sparkles',
+        image: '/images/barberia/facial.jpg',
+        imageAlt: 'Cuidado facial masculino, perfilado y grooming VIP en barbería',
       },
       {
         id: 'horario',
@@ -153,6 +160,8 @@ export const barberiaImperialDemo: DemoConfig = {
         ctaText: 'Ver horas libres hoy',
         servicePreset: 'Combo Imperial (Corte + Barba)',
         iconName: 'clock',
+        image: '/images/barberia/estilo.jpg',
+        imageAlt: 'Estilizado masculino moderno y corte con máquina profesional',
       },
     ],
     matrix: {
@@ -182,7 +191,8 @@ export const barberiaImperialDemo: DemoConfig = {
     titleSuffix: 'en Caracas.',
     badgeTitle: '9 Años',
     badgeSubtitle: 'En Las Mercedes',
-    workshopImageAlt: 'Interior elegante de Barbería Imperial en Las Mercedes',
+    workshopImage: '/images/barberia/interior.jpg',
+    workshopImageAlt: 'Interior elegante con sillas de barbero en Barbería Imperial, Las Mercedes',
     ownerQuote:
       'Tu imagen habla antes que tú. Aquí cuidamos cada milímetro para que salgas con la mejor versión de tu estilo.',
     paragraphs: [
@@ -337,5 +347,50 @@ export const barberiaImperialDemo: DemoConfig = {
     mobileWhatsAppLabel: 'Reservar Silla',
     whatsappMessage:
       'Hola Barbería Imperial 👋 Quisiera ver disponibilidad de sillas para hoy.',
+  },
+  gallery: {
+    eyebrow: 'Galería de Estilos',
+    titlePrefix: 'Resultados reales en cada',
+    titleAccent: 'corte y perfilado',
+    subtitle:
+      'Degradados limpios, barbas esculpidas a navaja y cuidado facial con acabado de primera.',
+    items: [
+      {
+        id: 'gal-fade',
+        image: '/images/barberia/fade.jpg',
+        alt: 'Skin Fade y degradado limpio con navaja',
+        tag: 'Skin & Mid Fade',
+        title: 'Skin Fade / Degradado',
+        caption: 'Transición limpia sin líneas marcadas, acabado con navaja y cera mate.',
+        servicePreset: 'Solo Corte',
+      },
+      {
+        id: 'gal-barba',
+        image: '/images/barberia/barba.jpg',
+        alt: 'Ritual de barba con toalla caliente y perfilado a navaja',
+        tag: 'Ritual VIP',
+        title: 'Ritual Toalla Caliente',
+        caption: 'Vapor hidratante, perfilado de precisión y bálsamo nutritivo.',
+        servicePreset: 'Combo Imperial (Corte + Barba)',
+      },
+      {
+        id: 'gal-facial',
+        image: '/images/barberia/facial.jpg',
+        alt: 'Grooming facial y cuidado de piel masculino',
+        tag: 'Grooming Facial',
+        title: 'Limpieza Facial Black Mask',
+        caption: 'Exfoliación purificante para retirar impurezas y revitalizar el rostro.',
+        servicePreset: 'Experiencia Full VIP',
+      },
+      {
+        id: 'gal-estilo',
+        image: '/images/barberia/estilo.jpg',
+        alt: 'Corte moderno a tijera y texturizado masculino',
+        tag: 'Estilizado',
+        title: 'Taper & Textura Moderna',
+        caption: 'Asesoría de visagismo para definir volumen natural en rizos o cabello liso.',
+        servicePreset: 'Solo Corte',
+      },
+    ],
   },
 };

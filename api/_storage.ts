@@ -1,6 +1,12 @@
 import { Redis } from '@upstash/redis';
 
-export type PreviewNicheKey = 'salud' | 'automotriz' | 'barberia' | 'tecnico' | 'gastronomia';
+export type PreviewNicheKey =
+  | 'salud'
+  | 'automotriz'
+  | 'barberia'
+  | 'salon'
+  | 'tecnico'
+  | 'gastronomia';
 export type StorageProvider = 'redis' | 'none';
 
 export interface StoredPreviewRecord {
@@ -19,7 +25,8 @@ export interface StoredPreviewRecord {
 export const PREVIEW_OG_IMAGES: Record<PreviewNicheKey, string> = {
   salud: '/og/preview-salud.jpg',
   automotriz: '/og/preview-automotriz.jpg',
-  barberia: '/og/preview-exclusiva.jpg',
+  barberia: '/og/preview-barberia.jpg',
+  salon: '/og/preview-salon.jpg',
   tecnico: '/og/preview-exclusiva.jpg',
   gastronomia: '/og/preview-exclusiva.jpg',
 };
@@ -28,6 +35,7 @@ const VALID_NICHES = new Set<PreviewNicheKey>([
   'salud',
   'automotriz',
   'barberia',
+  'salon',
   'tecnico',
   'gastronomia',
 ]);
@@ -51,6 +59,13 @@ const SLUG_GENERIC_STOPWORDS = new Set([
   'barberia',
   'barber',
   'peluqueria',
+  'salon',
+  'estetica',
+  'spa',
+  'nails',
+  'unas',
+  'studio',
+  'estudio',
   'restaurante',
   'restaurant',
   'servicios',
@@ -130,7 +145,18 @@ export function normalizeNicheKey(raw: unknown): PreviewNicheKey {
   }
   if (val === 'odontologia' || val === 'clinica') return 'salud';
   if (val === 'repuestos' || val === 'taller' || val === 'auto') return 'automotriz';
-  if (val === 'belleza' || val === 'estetica') return 'barberia';
+  if (
+    val === 'salon' ||
+    val === 'peluqueria' ||
+    val === 'belleza' ||
+    val === 'estetica' ||
+    val === 'unas' ||
+    val === 'manicure' ||
+    val === 'spa'
+  ) {
+    return 'salon';
+  }
+  if (val === 'barberia' || val === 'barber') return 'barberia';
   if (val === 'servicios' || val === 'refrigeracion') return 'tecnico';
   if (val === 'restaurante' || val === 'comida') return 'gastronomia';
   return 'salud';
