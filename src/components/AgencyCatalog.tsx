@@ -9,6 +9,7 @@ import {
   Radar,
   Sparkles,
   Star,
+  TrendingUp,
 } from 'lucide-react';
 import { DEMOS, NICHE_CATEGORIES } from '../data/demos';
 import type { DemoConfig, NicheCategory } from '../types/demo';
@@ -84,6 +85,15 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
               {DEMOS.length} Plantillas Activas · WhatsApp OG Propio
             </span>
             <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => onNavigate('/canales')}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-800 shadow-xs transition hover:border-amber-400 hover:bg-amber-100 sm:px-3.5 sm:text-sm dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+            >
+              <TrendingUp className="h-4 w-4" />
+              <span className="hidden sm:inline">Canales Exitosos</span>
+              <span className="sm:hidden">Canales</span>
+            </button>
             <button
               type="button"
               onClick={() => onNavigate('/prospector')}

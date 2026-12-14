@@ -22,6 +22,9 @@ const SuperShaiLanding = lazy(() =>
 const ProspectorTool = lazy(() =>
   import('./pages/ProspectorTool').then((m) => ({ default: m.ProspectorTool }))
 );
+const ChannelSpyTool = lazy(() =>
+  import('./pages/ChannelSpyTool').then((m) => ({ default: m.ChannelSpyTool }))
+);
 
 function RouteLoader() {
   return (
@@ -34,6 +37,7 @@ function RouteLoader() {
 type RouteState =
   | { view: 'catalog' }
   | { view: 'prospector' }
+  | { view: 'canales' }
   | { view: 'preview'; search: string; slug?: string }
   | { view: 'demo'; slug: string };
 
@@ -42,6 +46,10 @@ function resolveRoute(pathname: string, search: string): RouteState {
 
   if (cleanPath === '/prospector') {
     return { view: 'prospector' };
+  }
+
+  if (cleanPath === '/canales' || cleanPath === '/radar-canales') {
+    return { view: 'canales' };
   }
 
   if (cleanPath === '/preview' || cleanPath === '/demo-express') {
@@ -107,6 +115,14 @@ export function App() {
     return (
       <Suspense fallback={<RouteLoader />}>
         <ProspectorTool onNavigate={navigate} />
+      </Suspense>
+    );
+  }
+
+  if (route.view === 'canales') {
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <ChannelSpyTool onNavigate={navigate} />
       </Suspense>
     );
   }

@@ -198,6 +198,30 @@ function multiDemoStaticPagesPlugin(): Plugin {
       });
       fs.writeFileSync(path.join(distDir, 'prospector.html'), prospectorHtml, 'utf-8');
 
+      // Generate static HTML for /canales & /radar-canales (internal channel spy lab, noindex)
+      const canalesHtml = renderCustomMetaHtml(baseHtml, {
+        url: `${SITE_ORIGIN}/canales`,
+        title: 'Radar de Canales Exitosos | Maom IA · Demos Para Ti',
+        description:
+          'Encuentra canales rentables en YouTube, TikTok, Instagram, Telegram y Meta Ads Library gratis y genera su fórmula de réplica con IA.',
+        keywords: 'canales exitosos, youtube faceless, espia meta ads, maom ia',
+        siteName: 'Maom IA · Canales Exitosos',
+        ogTitle: 'Radar de Canales Exitosos | Maom IA',
+        ogDescription:
+          'Buscador gratuito de canales ganadores y generador de plan de réplica en 7 días.',
+        ogImage: '/og/catalogo.jpg',
+        themeColor: '#F8FAFC',
+        robots: 'noindex, nofollow',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'WebApplication',
+          name: 'Radar de Canales Exitosos — Maom IA',
+          url: `${SITE_ORIGIN}/canales`,
+        },
+      });
+      fs.writeFileSync(path.join(distDir, 'canales.html'), canalesHtml, 'utf-8');
+      fs.writeFileSync(path.join(distDir, 'radar-canales.html'), canalesHtml, 'utf-8');
+
       // Generate updated sitemap.xml with all demos
       const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls
         .map(

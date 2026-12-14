@@ -1,0 +1,826 @@
+export type ChannelGoalMode = 'ambos' | 'contenido' | 'ventas';
+
+export type ChannelPlatform = 'youtube' | 'tiktok' | 'instagram' | 'telegram' | 'meta-ads';
+
+export type ChannelStatus = 'investigando' | 'modelando' | 'publicando' | 'monetizando';
+
+export interface ChannelNiche {
+  id: string;
+  label: string;
+  shortLabel: string;
+  mode: 'contenido' | 'ventas';
+  speedLabel: string;
+  monetizationSummary: string;
+  bestPlatforms: ChannelPlatform[];
+  searchQueryEs: string;
+  searchQueryEn: string;
+  salesAngle: string;
+  exampleHooks: string[];
+}
+
+export interface ChannelDiscoveryLink {
+  id: string;
+  platform: ChannelPlatform;
+  label: string;
+  sublabel: string;
+  badge: string;
+  url: string;
+}
+
+export interface DetectedHookPattern {
+  name: string;
+  count: number;
+  explanation: string;
+}
+
+export interface ChannelAnalysis {
+  platform: ChannelPlatform;
+  channelName: string;
+  handle: string;
+  subscribersLabel: string;
+  viewsHighlights: string[];
+  extractedTitles: string[];
+  detectedHooks: DetectedHookPattern[];
+  monetizationSignals: string[];
+  replicabilityScore: number;
+  verdict: string;
+}
+
+export interface ReplicaBlueprint {
+  differentiatorAngle: string;
+  suggestedNames: string[];
+  optimizedBio: string;
+  readyHooks: string[];
+  scriptTemplate: {
+    hook: string;
+    tension: string;
+    value: string;
+    cta: string;
+  };
+  monetizationRoadmap: {
+    fastCash: string;
+    mediumTerm: string;
+    scale: string;
+  };
+  sevenDayPlan: string[];
+  aiMasterPrompt: string;
+}
+
+export interface SavedChannelRecord {
+  id: string;
+  createdAt: string;
+  channelName: string;
+  handle: string;
+  channelUrl: string;
+  platform: ChannelPlatform;
+  nicheId: string;
+  goalMode: ChannelGoalMode;
+  subscribersLabel: string;
+  replicabilityScore: number;
+  status: ChannelStatus;
+  notes: string;
+  topHooks: string[];
+  monetizationSignals: string[];
+  completedDays: number[];
+  rawSnippet: string;
+}
+
+export const TARGET_MARKETS = [
+  'Venezuela',
+  'Latinoamérica',
+  'Colombia / México',
+  'España',
+  'USA en Español',
+  'Global Inglés (RPM alto)',
+] as const;
+
+export const PROVEN_NICHES: ChannelNiche[] = [
+  {
+    id: 'ia-tools',
+    label: 'IA, Herramientas Gratis y Productividad',
+    shortLabel: 'IA & Tools',
+    mode: 'contenido',
+    speedLabel: 'Escala / Viral Rápido',
+    monetizationSummary: 'Afiliados de software (20-40%), plantillas, consultoría y YouTube RPM medio-alto.',
+    bestPlatforms: ['tiktok', 'youtube', 'instagram'],
+    searchQueryEs: 'herramientas ia gratis productividad automatizar',
+    searchQueryEn: 'best free ai tools productivity workflow',
+    salesAngle: 'Muestra herramientas concretas en 30s con "comenta IA y te paso el link".',
+    exampleHooks: [
+      '3 herramientas de IA gratis que hacen el trabajo de 5 horas en 2 minutos',
+      'Deja de pagar suscripciones: esta IA gratis lo hace mejor en 2026',
+      'Cómo automatizé mi negocio sin saber programar (paso a paso)',
+    ],
+  },
+  {
+    id: 'finanzas-usd',
+    label: 'Finanzas, Ingresos en USD y Negocios Digitales',
+    shortLabel: 'Finanzas USD',
+    mode: 'contenido',
+    speedLabel: 'Alto RPM / Infoproductos',
+    monetizationSummary: 'Uno de los RPM más altos en YouTube + guías pagas + afiliados y mentorías.',
+    bestPlatforms: ['youtube', 'tiktok', 'telegram'],
+    searchQueryEs: 'como ganar dolares internet negocios digitales sin invertir',
+    searchQueryEn: 'make money online side hustle blueprint',
+    salesAngle: 'Desglosa casos reales con números transparentes y herramientas verificables.',
+    exampleHooks: [
+      'Cómo pasar de $0 a $500 mensuales vendiendo servicios locales con IA',
+      'El error #1 por el que la gente no gana dinero en internet (y cómo corregirlo hoy)',
+      'Probé este método 7 días para facturar en USD desde Venezuela',
+    ],
+  },
+  {
+    id: 'faceless-viral',
+    label: 'Curiosidades, Datos y Misterios (Faceless)',
+    shortLabel: 'Faceless Viral',
+    mode: 'contenido',
+    speedLabel: 'Alto Volumen / Shorts',
+    monetizationSummary: 'No requiere mostrar rostro; monetiza por volumen (YouTube Shorts, TikTok, canales en inglés).',
+    bestPlatforms: ['youtube', 'tiktok'],
+    searchQueryEs: 'datos curiosos historia tecnologia top misterios faceless',
+    searchQueryEn: 'crazy facts history shorts documentary faceless',
+    salesAngle: 'Gancho visual en 1.5 segundos + subtítulos dinámicos + ritmo sin pausas.',
+    exampleHooks: [
+      'Nadie te dijo por qué este objeto cotidiano cuesta $10,000 hoy',
+      '3 inventos que cambiaron el mundo por un accidente absurdo',
+      'Así se veía hace 100 años... lo que pasó después te sorprenderá',
+    ],
+  },
+  {
+    id: 'autos-viral',
+    label: 'Autos, Repuestos y Mecánica Viral',
+    shortLabel: 'Autos & Mecánica',
+    mode: 'contenido',
+    speedLabel: 'Sinergia Demos + Ads',
+    monetizationSummary: 'Combina vistas masivas con venta directa de webs/embudos a talleres y repuesteras.',
+    bestPlatforms: ['tiktok', 'instagram', 'youtube'],
+    searchQueryEs: 'fallas carro mecanica repuestos toyota chery consejos',
+    searchQueryEn: 'car mechanic hacks maintenance mistakes shorts',
+    salesAngle: 'Tips de fallas reales que atraen conductores y dueños de talleres listos para comprar.',
+    exampleHooks: [
+      'Si tu carro hace este ruido al frenar, no cambies el repuesto todavía',
+      '3 errores al comprar repuestos en Caracas que te hacen perder dinero',
+      'Cómo saber si un repuesto es original o imitación en 10 segundos',
+    ],
+  },
+  {
+    id: 'salud-estetica',
+    label: 'Salud Dental, Belleza y Barbería',
+    shortLabel: 'Salud & Belleza',
+    mode: 'contenido',
+    speedLabel: 'Sinergia Clínicas / Salones',
+    monetizationSummary: 'Transformaciones antes/después virales + venta directa de demos web a clínicas, salones y barberías.',
+    bestPlatforms: ['instagram', 'tiktok', 'youtube'],
+    searchQueryEs: 'diseno sonrisa odontologia barberia fade salon belleza consejos',
+    searchQueryEn: 'dentist transformation barber fade beauty salon tips',
+    salesAngle: 'Demuestra autoridad visual con cambios reales y agenda directa por WhatsApp.',
+    exampleHooks: [
+      'Lo que nunca debes hacer después de un blanqueamiento dental',
+      'Así cambia tu rostro en 20 minutos con el corte correcto según tu cara',
+      '3 señales de alerta que tu cabello necesita keratina urgente',
+    ],
+  },
+  {
+    id: 'agencias-web',
+    label: 'Agencias Web y Diseño de Landings (Modelar Ventas)',
+    shortLabel: 'Agencias Web',
+    mode: 'ventas',
+    speedLabel: 'Dinero Rápido ($150-$500)',
+    monetizationSummary: 'Espía qué promesas, demos y anuncios usan quienes ya venden páginas web todos los días.',
+    bestPlatforms: ['instagram', 'tiktok', 'meta-ads'],
+    searchQueryEs: 'paginas web negocios locales clientes whatsapp landing page',
+    searchQueryEn: 'web design agency local business landing page',
+    salesAngle: 'Muestra el antes/después de un negocio sin web a una demo lista en vivo.',
+    exampleHooks: [
+      'Tu negocio tiene 4.9★ en Google Maps pero estás regalando clientes por no tener web',
+      'Así convertimos un perfil sin web en una máquina de citas por WhatsApp en 24h',
+      'Deja de perder ventas cuando cierras: mira esta demo hecha para un negocio real',
+    ],
+  },
+  {
+    id: 'negocios-locales',
+    label: 'Negocios Locales que Venden por WhatsApp',
+    shortLabel: 'Ventas WhatsApp',
+    mode: 'ventas',
+    speedLabel: 'Dinero Rápido (Cierre Directo)',
+    monetizationSummary: 'Replica cómo estructuran historias, catálogos y cierres por WhatsApp/DM negocios con alta rotación.',
+    bestPlatforms: ['instagram', 'meta-ads', 'tiktok'],
+    searchQueryEs: 'ventas por whatsapp envios caracas pedidos al mayor detal',
+    searchQueryEn: 'whatsapp sales funnel local business offer',
+    salesAngle: 'Oferta irresistible + prueba social de clientes + botón de pedido en 1 clic.',
+    exampleHooks: [
+      '3 frases en WhatsApp que duplican los pedidos sin bajar tus precios',
+      'Así vendemos todos los días sin depender de seguidores (solo embudo)',
+      'Lo que primero mira el cliente antes de enviarte un mensaje',
+    ],
+  },
+  {
+    id: 'telegram-ofertas',
+    label: 'Canales de Telegram de Ofertas, Tech y Remates',
+    shortLabel: 'Telegram Ofertas',
+    mode: 'ventas',
+    speedLabel: 'Dinero Rápido / Comisiones',
+    monetizationSummary: 'Comisiones por dropshipping/referidos, enlaces de afiliado y menciones pagas en canales curados.',
+    bestPlatforms: ['telegram', 'tiktok'],
+    searchQueryEs: 'ofertas chollos tecnologia importado venezuela catalogo',
+    searchQueryEn: 'tech deals telegram channel finds',
+    salesAngle: 'Curaduría diaria de gangas reales con formato corto: foto + precio + urgencia + link.',
+    exampleHooks: [
+      'REMATES DE HOY: 3 laptops / accesorios por debajo de precio de tienda',
+      'Cupón activo solo por 4 horas — ahorro real comprobado',
+      'Lo más pedido de la semana (quedan pocas unidades)',
+    ],
+  },
+  {
+    id: 'afiliados-digitales',
+    label: 'Afiliados, Cursos y Productos Digitales',
+    shortLabel: 'Afiliados / Hotmart',
+    mode: 'ventas',
+    speedLabel: 'Sin Inventario ($10-$97)',
+    monetizationSummary: 'Videos cortos resolviendo un problema + embudo hacia producto digital o plantilla propia.',
+    bestPlatforms: ['tiktok', 'instagram', 'meta-ads'],
+    searchQueryEs: 'curso plantilla guia pdf digital aprende desde casa',
+    searchQueryEn: 'digital product funnel template guide link in bio',
+    salesAngle: 'Regala un recurso mini gratis y vende la solución completa automatizada.',
+    exampleHooks: [
+      'Si quieres dominar esto sin perder meses, hice esta guía paso a paso',
+      'Comenta GUÍA y te envío el checklist completo que usamos todos los días',
+      'Probé 5 estrategias y esta es la única que funciona en 2026',
+    ],
+  },
+  {
+    id: 'freelance-ia',
+    label: 'Servicios Freelance y Automatización con IA',
+    shortLabel: 'Freelance & IA',
+    mode: 'ventas',
+    speedLabel: 'Dinero Rápido (Tickets $100+)',
+    monetizationSummary: 'Vende resultados concretos (webs, automatizaciones, edición, chatbots) usando IA como palanca.',
+    bestPlatforms: ['youtube', 'instagram', 'meta-ads'],
+    searchQueryEs: 'como vender servicios ia clientes automatizacion agencia',
+    searchQueryEn: 'sell ai services local businesses outreach',
+    salesAngle: 'Demuestra en pantalla el trabajo ya hecho para el cliente (como haces con /preview).',
+    exampleHooks: [
+      'Cómo consigo mis primeros 5 clientes enviando muestras ya hechas',
+      'Esto me toma 15 minutos con IA y los negocios locales pagan $150 felizmente',
+      'Deja de mandar portafolios aburridos: haz esto en su lugar',
+    ],
+  },
+];
+
+export const PLATFORM_META: Record<
+  ChannelPlatform,
+  { label: string; badgeCls: string; lightHint: string }
+> = {
+  youtube: {
+    label: 'YouTube',
+    badgeCls:
+      'border-red-200 bg-red-50 text-red-700 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300',
+    lightHint: 'Ideal para RPM + autoridad',
+  },
+  tiktok: {
+    label: 'TikTok',
+    badgeCls:
+      'border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-500/35 dark:bg-cyan-500/15 dark:text-cyan-300',
+    lightHint: 'Ideal para alcance rápido desde 0',
+  },
+  instagram: {
+    label: 'Instagram',
+    badgeCls:
+      'border-pink-200 bg-pink-50 text-pink-700 dark:border-pink-500/35 dark:bg-pink-500/15 dark:text-pink-300',
+    lightHint: 'Ideal para cierre por DM / WhatsApp',
+  },
+  telegram: {
+    label: 'Telegram',
+    badgeCls:
+      'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300',
+    lightHint: 'Ideal para comunidad, ofertas y VIP',
+  },
+  'meta-ads': {
+    label: 'Meta Ads Library',
+    badgeCls:
+      'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300',
+    lightHint: 'Anuncios activos = ya les funciona',
+  },
+};
+
+export const SAMPLE_YOUTUBE_CHANNEL_DUMP = `IA Práctica Latam
+@iapracticalatam · 148 K suscriptores · 64 videos
+Compartimos 3 herramientas de IA gratis cada semana para ahorrar tiempo, crear negocios y vender más por WhatsApp. Link de recursos: https://linktr.ee/iapracticalatam
+Inicio
+Videos
+Shorts
+En vivo
+5 herramientas de IA GRATIS que reemplazan suscripciones caras en 2026
+412 K vistas · hace 2 semanas
+El error #1 al intentar hacer dinero con IA desde cero (nadie te dice esto)
+289 K vistas · hace 3 semanas
+Cómo creé una página web para un negocio local en 10 minutos paso a paso
+530 K vistas · hace 1 mes
+Deja de perder clientes: automatiza tus respuestas de WhatsApp gratis hoy
+195 K vistas · hace 1 mes
+Probé este truco 7 días para conseguir mis primeros $300 como freelancer
+340 K vistas · hace 2 meses`;
+
+export const SAMPLE_SALES_CHANNEL_DUMP = `Impulso Web Caracas
+@impulsoweb.ccs · 24.8K seguidores
+Creamos tu Landing Page lista para vender por WhatsApp en 48 horas 🚀
+Más de 120 negocios locales en Caracas facturando todos los días.
+📲 Cotiza directo aquí 👇 wa.me/584129998877
+Publicaciones
+Reels
+Así pierde clientes un taller sin página web vs con demo en WhatsApp (Caso real)
+48.2 K reproducciones · hace 4 días
+3 razones por las que tus anuncios no venden aunque tengas buenos precios
+31.5 K reproducciones · hace 1 semana
+Antes y después: remodelamos la web de esta clínica odontológica en Caracas
+62.9 K reproducciones · hace 2 semanas
+Comenta "DEMO" y te muestro cómo se vería tu negocio hoy mismo 🔥
+19.4 K reproducciones · hace 3 semanas`;
+
+export function getNicheById(nicheId: string): ChannelNiche {
+  return PROVEN_NICHES.find((n) => n.id === nicheId) ?? PROVEN_NICHES[0];
+}
+
+export function buildChannelDiscoveryLinks(
+  nicheId: string,
+  customTopic: string,
+  market: string
+): ChannelDiscoveryLink[] {
+  const niche = getNicheById(nicheId);
+  const isEnglishMarket = market.toLowerCase().includes('inglés');
+  const trimmedTopic = customTopic.trim();
+  const baseQuery =
+    trimmedTopic.length > 0
+      ? trimmedTopic
+      : isEnglishMarket
+        ? niche.searchQueryEn
+        : niche.searchQueryEs;
+
+  const marketSuffix =
+    trimmedTopic.length > 0 || isEnglishMarket || market === 'Latinoamérica'
+      ? ''
+      : market === 'Colombia / México'
+        ? ' colombia mexico'
+        : ` ${market.toLowerCase()}`;
+
+  const qFull = `${baseQuery}${marketSuffix}`.trim();
+  const encBase = encodeURIComponent(baseQuery);
+
+  return [
+    {
+      id: 'yt-viral-month',
+      platform: 'youtube',
+      label: 'YouTube Virales del Mes 🔥',
+      sublabel: 'Videos recientes con más vistas',
+      badge: 'Rompiendo ahora',
+      url: `https://www.youtube.com/results?search_query=${encBase}&sp=CAMSAhAE`,
+    },
+    {
+      id: 'yt-channels',
+      platform: 'youtube',
+      label: 'YouTube Canales Puros',
+      sublabel: 'Filtro directo por canal',
+      badge: 'Canales',
+      url: `https://www.youtube.com/results?search_query=${encBase}&sp=EgIQAg%253D%253D`,
+    },
+    {
+      id: 'yt-shorts',
+      platform: 'youtube',
+      label: 'YouTube Shorts Top',
+      sublabel: 'Formatos cortos fáciles de imitar',
+      badge: 'Shorts',
+      url: `https://www.youtube.com/results?search_query=${encBase}+%23shorts&sp=CAMSAhAD`,
+    },
+    {
+      id: 'tiktok-top',
+      platform: 'tiktok',
+      label: 'TikTok Tendencias',
+      sublabel: 'Cuentas creciendo rápido hoy',
+      badge: 'Viral',
+      url: `https://www.tiktok.com/search?q=${encBase}`,
+    },
+    {
+      id: 'ig-sales',
+      platform: 'instagram',
+      label: 'IG Cuentas que Venden 💰',
+      sublabel: 'Con wa.me, linktree o precios',
+      badge: 'Embudo activo',
+      url: `https://www.google.com/search?q=${encodeURIComponent(
+        `site:instagram.com ("wa.me" OR "linktr.ee" OR "cotiza" OR "dm") ${qFull}`
+      )}`,
+    },
+    {
+      id: 'tg-channels',
+      platform: 'telegram',
+      label: 'Telegram Canales Públicos',
+      sublabel: 'Canales t.me/s con vistas visibles',
+      badge: 't.me/s',
+      url: `https://www.google.com/search?q=${encodeURIComponent(`site:t.me/s/ ${qFull}`)}`,
+    },
+    {
+      id: 'meta-ads',
+      platform: 'meta-ads',
+      label: 'Meta Ads Library 💰',
+      sublabel: 'Quienes pagan publicidad = ya venden',
+      badge: 'Anuncios activos',
+      url: `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=${encBase}`,
+    },
+  ];
+}
+
+function detectPlatform(
+  rawText: string,
+  channelUrl: string,
+  fallback: ChannelPlatform
+): ChannelPlatform {
+  const urlLower = channelUrl.toLowerCase();
+  if (urlLower.includes('facebook.com/ads/library')) return 'meta-ads';
+  if (urlLower.includes('youtube.com') || urlLower.includes('youtu.be')) return 'youtube';
+  if (urlLower.includes('tiktok.com')) return 'tiktok';
+  if (urlLower.includes('t.me/')) return 'telegram';
+  if (urlLower.includes('instagram.com')) return 'instagram';
+
+  const textLower = rawText.toLowerCase();
+  if (textLower.includes('meta ads') || textLower.includes('facebook.com/ads/library')) {
+    return 'meta-ads';
+  }
+  if (textLower.includes('suscriptores') || textLower.includes('subscribers')) {
+    return 'youtube';
+  }
+  if (
+    textLower.includes('reels') ||
+    textLower.includes('seguidores') ||
+    textLower.includes('publicaciones')
+  ) {
+    return 'instagram';
+  }
+  if (textLower.includes('miembros') || textLower.includes('t.me/')) {
+    return 'telegram';
+  }
+  if (textLower.includes('me gusta') || textLower.includes('reproducciones')) {
+    return 'tiktok';
+  }
+  return fallback;
+}
+
+const UI_NOISE_PATTERNS = [
+  /^inicio$/i,
+  /^videos?$/i,
+  /^shorts$/i,
+  /^en vivo$/i,
+  /^listas?$/i,
+  /^comunidad$/i,
+  /^publicaciones$/i,
+  /^reels$/i,
+  /^etiquetadas$/i,
+  /^suscribir(se|me)$/i,
+  /^seguir$/i,
+  /^siguiendo$/i,
+  /^compartir$/i,
+  /^me gusta$/i,
+  /^acerca de$/i,
+  /^más información$/i,
+  /^reproducir todo$/i,
+  /^ordenar por$/i,
+  /^recientes?$/i,
+  /^populares?$/i,
+  /^antiguos?$/i,
+  /^\d+:\d+$/,
+  /^(?:hace|ago)\s+\d+/i,
+  /^[\d.,]+\s*[kKmM]?\s*(?:vistas|views|reproducciones|suscriptores|subscribers|seguidores|followers|miembros|videos?)\b/i,
+];
+
+function isUiNoiseLine(line: string): boolean {
+  if (line.length < 14 || line.length > 180) return true;
+  if (/^https?:\/\/\S+$/i.test(line)) return true;
+  if (/^@[a-z0-9._-]+$/i.test(line)) return true;
+  for (const pattern of UI_NOISE_PATTERNS) {
+    if (pattern.test(line)) return true;
+  }
+  return false;
+}
+
+interface HookRule {
+  name: string;
+  regex: RegExp;
+  explanation: string;
+}
+
+const HOOK_RULES: HookRule[] = [
+  {
+    name: 'Números / Listas',
+    regex: /\b(?:\d+|top|pasos|trucos|razones|herramientas|señales)\b/i,
+    explanation: 'Promete estructura rápida y concreta (aumenta clics y retención).',
+  },
+  {
+    name: 'Dolor / Error',
+    regex: /\b(?:error|nunca|no hagas|deja de|pierdes|pierde|cuidado|mal|falsa|imitación)\b/i,
+    explanation: 'Ataca un miedo o pérdida inmediata para frenar el scroll en 2 segundos.',
+  },
+  {
+    name: 'Curiosidad / Secreto',
+    regex: /\b(?:secreto|nadie te dice|verdad|oculto|sorprenderá|después|así)\b/i,
+    explanation: 'Abre una brecha de curiosidad que obliga a ver hasta el final.',
+  },
+  {
+    name: 'Velocidad / Gratis / Sin Barreras',
+    regex: /\b(?:gratis|sin saber|sin invertir|desde cero|en \d+\s*(?:min|minutos|horas|seg|segundos|días)|rápido|fácil|hoy)\b/i,
+    explanation: 'Elimina fricción: promete resultado rápido con poco esfuerzo.',
+  },
+  {
+    name: 'Dinero / Oferta / Ventas',
+    regex: /(?:\$\s*\d|\busd\b|\b(?:dinero|ganar|facturar|precio|clientes|ventas|vender|remates|cupón|cotiza)\b)/i,
+    explanation: 'Conecta directo con beneficio económico o acción comercial inmediata.',
+  },
+  {
+    name: 'Prueba / Caso Real',
+    regex: /\b(?:probé|antes y después|caso real|en vivo|ejemplo|comenta|paso a paso)\b/i,
+    explanation: 'Demuestra evidencia tangible y dispara comentarios para el algoritmo.',
+  },
+];
+
+export function analyzePastedChannel(input: {
+  rawText: string;
+  channelUrl: string;
+  platformHint: ChannelPlatform;
+  nicheId: string;
+}): ChannelAnalysis {
+  const { rawText, channelUrl, platformHint, nicheId } = input;
+  const niche = getNicheById(nicheId);
+  const platform = detectPlatform(rawText, channelUrl, platformHint);
+
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  // Extract handle
+  let handle = '';
+  const handleMatch = rawText.match(/@([a-zA-Z0-9._-]{2,40})/);
+  if (handleMatch) {
+    handle = `@${handleMatch[1]}`;
+  } else if (channelUrl.trim()) {
+    const urlHandle = channelUrl.match(/(?:youtube\.com\/@|tiktok\.com\/@|instagram\.com\/|t\.me\/s?\/?)([a-zA-Z0-9._-]+)/i);
+    if (urlHandle?.[1]) {
+      handle = `@${urlHandle[1].replace(/^@/, '')}`;
+    }
+  }
+
+  // Extract channel name
+  let channelName = '';
+  for (const line of lines) {
+    if (/^https?:\/\//i.test(line)) continue;
+    if (/^@[a-z0-9._-]+$/i.test(line)) continue;
+    if (/^\d+$/.test(line)) continue;
+    if (line.length >= 3 && line.length <= 65) {
+      channelName = line.replace(/\s*·\s*Vínculo.*$/i, '').trim();
+      break;
+    }
+  }
+  if (!channelName) {
+    channelName = handle ? handle.replace(/^@/, '') : `Canal Modelo (${niche.shortLabel})`;
+  }
+
+  // Subscribers / followers
+  const subMatch = rawText.match(
+    /([\d.,]+\s*[kKmM]?\s*(?:suscriptores|subscribers|seguidores|followers|miembros))/i
+  );
+  const subscribersLabel = subMatch ? subMatch[1].trim() : 'Métrica por confirmar en ficha';
+
+  // Views highlights
+  const viewsMatches = rawText.match(
+    /[\d.,]+\s*[kKmM]?\s*(?:vistas|views|reproducciones)/gi
+  );
+  const viewsHighlights = viewsMatches
+    ? Array.from(new Set(viewsMatches.map((m) => m.trim()))).slice(0, 4)
+    : [];
+
+  // Extract titles/posts (skip channel name line + noise)
+  const extractedTitles: string[] = [];
+  for (const line of lines) {
+    if (line === channelName) continue;
+    if (isUiNoiseLine(line)) continue;
+    if (line.includes('wa.me/') && line.length < 45) continue;
+    if (!extractedTitles.includes(line)) {
+      extractedTitles.push(line);
+    }
+    if (extractedTitles.length >= 8) break;
+  }
+
+  // Fallback to niche examples if user only pasted a URL/short bio
+  const corpusForHooks =
+    extractedTitles.length > 0 ? extractedTitles : lines.length > 0 ? lines : niche.exampleHooks;
+
+  const detectedHooks: DetectedHookPattern[] = HOOK_RULES.map((rule) => {
+    let count = 0;
+    for (const item of corpusForHooks) {
+      if (rule.regex.test(item)) count += 1;
+    }
+    return {
+      name: rule.name,
+      count,
+      explanation: rule.explanation,
+    };
+  })
+    .filter((h) => h.count > 0)
+    .sort((a, b) => b.count - a.count);
+
+  // Detect monetization signals
+  const monetizationSignals: string[] = [];
+  const lowerAll = `${channelUrl}\n${rawText}`.toLowerCase();
+
+  if (/(?:wa\.me|whatsapp|0412|0414|0416|0424|0426|cotiza|escribenos|escríbenos)/i.test(lowerAll)) {
+    monetizationSignals.push('Cierre directo por WhatsApp / DM');
+  }
+  if (/(?:linktr\.ee|beacons\.ai|stan\.store|bio|enlace|link)/i.test(lowerAll)) {
+    monetizationSignals.push('Embudo Link-in-Bio (tráfico → oferta)');
+  }
+  if (/(?:comenta\s+["'“]?[a-z0-9]+|palabra clave|te envío|te paso)/i.test(lowerAll)) {
+    monetizationSignals.push('Automatización por comentarios ("Comenta X")');
+  }
+  if (/(?:hotmart|curso|gu[íi]a|ebook|plantilla|afiliado|gratis.*suscripci)/i.test(lowerAll)) {
+    monetizationSignals.push('Infoproducto / Afiliados / Plantillas digitales');
+  }
+  if (viewsHighlights.length > 0 || platform === 'youtube') {
+    monetizationSignals.push('Potencial de ingresos por vistas / RPM / patrocinios');
+  }
+  if (platform === 'telegram' || /(?:vip|canal|grupo|remates|ofertas)/i.test(lowerAll)) {
+    monetizationSignals.push('Comunidad curada / Ofertas y referidos');
+  }
+  if (monetizationSignals.length === 0) {
+    monetizationSignals.push(niche.monetizationSummary);
+  }
+
+  // Score calculation (48 - 98)
+  let score = 52;
+  score += Math.min(20, detectedHooks.length * 6);
+  score += Math.min(14, monetizationSignals.length * 5);
+  if (extractedTitles.length >= 3) score += 6;
+  if (viewsHighlights.length >= 2) score += 6;
+  const replicabilityScore = Math.min(98, Math.max(48, score));
+
+  const verdict =
+    replicabilityScore >= 82
+      ? 'Canal Altamente Replicable: combina ganchos probados + embudo claro de dinero.'
+      : replicabilityScore >= 68
+        ? 'Buena Base para Modelar: refuerza el llamado a la acción (WhatsApp/DM/Guía).'
+        : 'Faltan títulos o posts pegados: agrega 4-5 títulos virales del canal para afinar la fórmula.';
+
+  return {
+    platform,
+    channelName,
+    handle: handle || `@modelo.${niche.shortLabel.toLowerCase().replace(/[^a-z0-9]+/g, '')}`,
+    subscribersLabel,
+    viewsHighlights,
+    extractedTitles,
+    detectedHooks,
+    monetizationSignals,
+    replicabilityScore,
+    verdict,
+  };
+}
+
+export function buildReplicaBlueprint(
+  analysis: ChannelAnalysis,
+  nicheId: string,
+  goalMode: ChannelGoalMode
+): ReplicaBlueprint {
+  const niche = getNicheById(nicheId);
+  const topHookNames = analysis.detectedHooks.slice(0, 2).map((h) => h.name);
+  const hookFocusText =
+    topHookNames.length > 0 ? topHookNames.join(' + ') : 'Números + Dolor + Velocidad';
+
+  const differentiatorAngle =
+    goalMode === 'ventas' || niche.mode === 'ventas'
+      ? `No copies el texto exacto de ${analysis.channelName}: imita su estructura de gancho (${hookFocusText}), pero agrega prueba visual real en pantalla (como tus demos /preview) y un cierre directo a WhatsApp o DM en menos de 24h.`
+      : `Modela la fórmula ganadora de ${analysis.channelName} (${hookFocusText}), pero supera al original con edición más rápida en los primeros 3 segundos, subtítulos grandes y una promesa práctica conectada a tu nicho (${niche.shortLabel}).`;
+
+  const cleanTopic = niche.shortLabel.replace(/&/g, 'y');
+  const suggestedNames =
+    goalMode === 'ventas' || niche.mode === 'ventas'
+      ? [
+          `${cleanTopic} Express`,
+          `Maom ${cleanTopic}`,
+          `Impulso ${cleanTopic} Pro`,
+        ]
+      : [
+          `Radar ${cleanTopic}`,
+          `${cleanTopic} en 60 Segundos`,
+          `Fórmula ${cleanTopic}`,
+        ];
+
+  const optimizedBio =
+    goalMode === 'ventas' || niche.mode === 'ventas'
+      ? `🚀 Ayudo en ${niche.shortLabel} a vender más sin complicarse\n⚡ Demos reales y entrega rápida en 24-48h\n👇 Pide tu muestra o cotiza directo por WhatsApp`
+      : `🎯 ${niche.shortLabel} explicado simple y sin relleno\n🔥 Nuevas ideas y herramientas todos los días\n👇 Descarga tu guía / escríbenos aquí`;
+
+  const sampleSeed = analysis.extractedTitles[0] ?? niche.exampleHooks[0];
+  const readyHooks = [
+    ...niche.exampleHooks,
+    `3 cosas que aprendí analizando lo que funciona hoy en ${niche.shortLabel}`,
+    `Deja de cometer este error en ${niche.shortLabel} (mira esta demostración rápida)`,
+    `Cómo empezar hoy en ${niche.shortLabel} paso a paso y sin gastar de más`,
+  ].slice(0, 6);
+
+  const scriptTemplate = {
+    hook: `(0-3 seg) "${niche.exampleHooks[0]}" — Texto grande en pantalla + corte de movimiento inmediato.`,
+    tension: `(3-15 seg) Muestra el problema exacto que todos sufren hoy en ${niche.shortLabel} (lo que está haciendo perder tiempo o dinero, inspirado en "${sampleSeed.slice(0, 70)}...").`,
+    value: `(15-45 seg) Entrega 3 pasos claros o muestra la herramienta / demo real funcionando en pantalla, sin teoría larga.`,
+    cta:
+      goalMode === 'ventas' || niche.mode === 'ventas'
+        ? `(45-60 seg) "Si quieres verlo funcionando para tu caso hoy mismo, comenta INFO o toca el link directo de WhatsApp en mi perfil."`
+        : `(45-60 seg) "Guarda este video para que no se te pierda, sígueme para la parte 2 y comenta GUÍA si quieres el recurso gratis."`,
+  };
+
+  const monetizationRoadmap = {
+    fastCash:
+      'Días 1-7 (Efectivo rápido): Aunque tengas 0 seguidores, publica 1 video/post diario + responde comentarios por DM o envía prospectos directo con /prospector.',
+    mediumTerm: `Días 8-30 (Consolidación): Fija el formato que tuvo más retención, coloca un enlace único en la bio (WhatsApp o catálogo) y ${niche.monetizationSummary}`,
+    scale:
+      'Mes 2+ (Escala): Reinvierte las primeras ganancias en Meta Ads ($1-$3/día al video ganador), abre segundo canal en inglés para RPM alto o automatiza guiones.',
+  };
+
+  const sevenDayPlan = [
+    `Día 1: Define tu nombre (${suggestedNames[0]}), foto limpia, bio optimizada y enlace directo a WhatsApp o recurso.`,
+    `Día 2: Guarda 5 canales ganadores de "${niche.shortLabel}" en tu Banco y anota sus 3 videos más vistos del último mes.`,
+    `Día 3: Graba o arma 3 piezas cortas (30-45s) usando los ganchos de la pestaña "Ganchos y Guion" (1 cámara/pantalla o estilo faceless).`,
+    `Día 4: Publica tu pieza #1 en TikTok + Reels + YouTube Shorts (mismo video sin marca de agua para multiplicar alcance x3).`,
+    `Día 5: Publica pieza #2 + interactúa en los comentarios de los canales que estás modelando aportando valor real.`,
+    `Día 6: Analiza cuál de las primeras piezas tuvo mejor retención en los primeros 3 segundos y prepara 2 variaciones de ese mismo tema.`,
+    `Día 7: Haz tu primera oferta activa (DM a quienes comentaron, link en bio o cierre directo por WhatsApp).`,
+  ];
+
+  const aiMasterPrompt = [
+    `Actúa como estratega viral y copywriter de respuesta directa para ${PLATFORM_META[analysis.platform].label}.`,
+    ``,
+    `Analicé el canal de referencia "${analysis.channelName}" (${analysis.handle}, ${analysis.subscribersLabel}) en el nicho "${niche.label}".`,
+    `Patrones detectados: ${hookFocusText}.`,
+    `Señales de monetización: ${analysis.monetizationSignals.join(' | ')}.`,
+    `Ejemplos de sus títulos/posts:`,
+    ...corpusLinesForPrompt(analysis.extractedTitles, niche.exampleHooks).map((t, i) => `${i + 1}. ${t}`),
+    ``,
+    `Necesito que crees para MI propio canal (${suggestedNames[0]}) lo siguiente:`,
+    `1. 10 ideas de títulos/ganchos 100% originales con la misma psicología pero sin copiar ni plagiar.`,
+    `2. 3 guiones completos de 45 segundos (Hook 0-3s, Problema, Demostración en pantalla, CTA a ${goalMode === 'ventas' ? 'WhatsApp/DM para vender' : 'seguir, guardar y enlace en bio'}).`,
+    `3. Un plan concreto para conseguir mis primeros ingresos esta misma semana con este contenido.`,
+  ].join('\n');
+
+  return {
+    differentiatorAngle,
+    suggestedNames,
+    optimizedBio,
+    readyHooks,
+    scriptTemplate,
+    monetizationRoadmap,
+    sevenDayPlan,
+    aiMasterPrompt,
+  };
+}
+
+function corpusLinesForPrompt(extracted: string[], fallback: string[]): string[] {
+  if (extracted.length > 0) return extracted.slice(0, 5);
+  return fallback.slice(0, 3);
+}
+
+function escapeCsvCell(value: string): string {
+  const safe = value.replace(/"/g, '""');
+  return `"${safe}"`;
+}
+
+export function exportSavedChannelsCsv(items: SavedChannelRecord[]): string {
+  const headers = [
+    'Canal',
+    'Handle',
+    'URL',
+    'Plataforma',
+    'Nicho',
+    'Enfoque',
+    'Suscriptores / Seguidores',
+    'Score Réplica',
+    'Estado',
+    'Días Plan 7D',
+    'Ganchos Detectados',
+    'Señales Monetización',
+    'Notas',
+    'Fecha Guardado',
+  ];
+
+  const rows = items.map((item) => [
+    item.channelName,
+    item.handle,
+    item.channelUrl,
+    PLATFORM_META[item.platform].label,
+    getNicheById(item.nicheId).shortLabel,
+    item.goalMode,
+    item.subscribersLabel,
+    String(item.replicabilityScore),
+    item.status,
+    `${item.completedDays.length}/7`,
+    item.topHooks.join(' | '),
+    item.monetizationSignals.join(' | '),
+    item.notes,
+    item.createdAt,
+  ]);
+
+  return `\uFEFF${[headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n')}`;
+}

@@ -24,6 +24,7 @@ import {
   Sparkles,
   Star,
   Trash2,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 import { InstagramIcon, WhatsAppIcon } from '../components/Icons';
@@ -693,10 +694,19 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/15 dark:bg-[#141820] dark:text-slate-200 dark:hover:border-white/30 dark:hover:bg-[#141820] dark:hover:text-white"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/15 dark:bg-[#141820] dark:text-slate-200 dark:hover:border-white/30 dark:hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Catálogo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('/canales')}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+            >
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Canales Exitosos</span>
             </button>
 
             <div className="flex items-center gap-2.5">
