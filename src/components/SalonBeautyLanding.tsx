@@ -1173,7 +1173,7 @@ export function SalonBeautyLanding({
                 <iframe
                   title={`Mapa de ${demo.identity.brandName}`}
                   src={demo.identity.mapEmbedUrl}
-                  className="h-80 w-full rounded-2xl border-0 sm:h-full sm:min-h-[340px]"
+                  className="h-80 w-full rounded-2xl border-0 sm:h-full sm:min-h-85"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                   allowFullScreen
