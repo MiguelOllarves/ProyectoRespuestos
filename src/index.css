@@ -52,6 +52,19 @@
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
+.pb-safe-nav {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @layer components {
   .shai-input {
     border: 1px solid #cbd5e1;

@@ -17,6 +17,7 @@ import { DEMOS, NICHE_CATEGORIES } from '../data/demos';
 import type { DemoConfig, NicheCategory } from '../types/demo';
 import { appendSourceParam, buildOmnichannelPitch } from '../utils/crmStore';
 import { openAppSystemModal } from '../utils/pwaManager';
+import { AgencyMobileBottomNav } from './AgencyMobileBottomNav';
 import { BrandMark, WhatsAppIcon } from './Icons';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -68,23 +69,23 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-[#0B0D11] dark:text-white">
       {/* Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-white/10 dark:bg-[#0B0D11]/90">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EB0A1E] text-white shadow-lg shadow-[#EB0A1E]/25">
-              <Layers className="h-5 w-5" />
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/92 backdrop-blur-md dark:border-white/10 dark:bg-[#0B0D11]/92">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EB0A1E] text-white shadow-lg shadow-[#EB0A1E]/25 sm:h-10 sm:w-10">
+              <Layers className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <p className="font-display text-sm font-black tracking-tight text-slate-900 sm:text-base dark:text-white">
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-black tracking-tight text-slate-900 sm:text-base dark:text-white">
                 DEMOS PARA <span className="text-[#EB0A1E]">TI</span>
               </p>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">
+              <p className="hidden truncate text-[11px] font-medium text-slate-500 sm:block dark:text-neutral-400">
                 Páginas Web para Negocios Locales · Listas en 24 horas desde $100
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 lg:inline-flex dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
               {DEMOS.length} Modelos Listos · Desde $100 Pago Único
             </span>
@@ -92,25 +93,25 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
             <button
               type="button"
               onClick={() => onNavigate('/canales')}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-800 shadow-xs transition hover:border-amber-400 hover:bg-amber-100 sm:px-3.5 sm:text-sm dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+              className="hidden cursor-pointer items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm font-extrabold text-amber-800 shadow-xs transition hover:border-amber-400 hover:bg-amber-100 md:inline-flex dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
             >
               <TrendingUp className="h-4 w-4" />
-              <span className="hidden sm:inline">Canales Exitosos</span>
-              <span className="sm:hidden">Canales</span>
+              <span>Canales Exitosos</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('/prospector')}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#EB0A1E] px-3.5 py-2 text-xs font-extrabold text-white shadow-lg shadow-[#EB0A1E]/25 transition hover:bg-[#c80818] sm:px-4 sm:text-sm"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#EB0A1E] px-3 py-2 text-xs font-extrabold text-white shadow-lg shadow-[#EB0A1E]/25 transition hover:bg-[#c80818] sm:gap-2 sm:px-4 sm:text-sm"
             >
-              <Radar className="h-4 w-4" />
-              <span>🚀 Vender Ahora (Modo Fácil)</span>
+              <Radar className="h-4 w-4 shrink-0" />
+              <span className="sm:hidden">Vender</span>
+              <span className="hidden sm:inline">🚀 Vender Ahora (Modo Fácil)</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <main className="mx-auto max-w-7xl px-4 pt-8 pb-24 sm:px-6 sm:pt-14 md:pb-16 lg:px-8">
         {/* Hero Intro */}
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-[#EB0A1E]/25 bg-[#EB0A1E]/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#EB0A1E] uppercase dark:border-[#EB0A1E]/40 dark:bg-[#EB0A1E]/15">
@@ -130,8 +131,8 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
           </p>
         </div>
 
-        {/* Niche Filter Pills */}
-        <div className="mt-8 flex flex-wrap gap-2">
+        {/* Niche Filter Pills (swipeable on mobile) */}
+        <div className="no-scrollbar mt-6 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:mt-8 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {(['Todos', ...NICHE_CATEGORIES] as const).map((niche) => {
             const active = activeNiche === niche;
             return (
@@ -139,7 +140,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
                 key={niche}
                 type="button"
                 onClick={() => setActiveNiche(niche)}
-                className={`cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
+                className={`shrink-0 cursor-pointer rounded-xl px-4 py-2 text-xs font-bold transition-all sm:text-sm ${
                   active
                     ? 'bg-[#EB0A1E] text-white shadow-lg shadow-[#EB0A1E]/25'
                     : 'border border-slate-200 bg-white text-slate-700 shadow-xs hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/10 dark:bg-[#151921] dark:text-neutral-300 dark:shadow-none dark:hover:border-white/25 dark:hover:bg-[#151921] dark:hover:text-white'
@@ -477,6 +478,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
           </div>
         </footer>
       </main>
+      <AgencyMobileBottomNav active="catalog" onNavigate={onNavigate} />
     </div>
   );
 }

@@ -157,7 +157,7 @@ export function App() {
     <>
       <Suspense fallback={<RouteLoader />}>{renderActiveView()}</Suspense>
       <Suspense fallback={null}>
-        <AppSystemChrome />
+        <AppSystemChrome routeView={route.view} />
       </Suspense>
     </>
   );

@@ -22,6 +22,7 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
+import { AgencyMobileBottomNav } from '../components/AgencyMobileBottomNav';
 import { ThemeToggle } from '../components/ThemeToggle';
 import {
   DEFAULT_PRESENTER_PROFILE_EN,
@@ -460,12 +461,12 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 selection:bg-[#EB0A1E] selection:text-white dark:bg-[#0B0D11] dark:text-white">
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-white/10 dark:bg-[#0B0D11]/92">
-        <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:border-white/15 dark:bg-[#141820] dark:text-slate-200 dark:hover:border-white/30 dark:hover:text-white"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 md:inline-flex dark:border-white/15 dark:bg-[#141820] dark:text-slate-200 dark:hover:border-white/30 dark:hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Catálogo</span>
@@ -474,29 +475,29 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
             <button
               type="button"
               onClick={() => onNavigate('/prospector')}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-[#EB0A1E]/40 hover:text-[#EB0A1E] dark:border-white/15 dark:bg-[#141820] dark:text-slate-200 dark:hover:border-[#EB0A1E]/50"
+              className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-[#EB0A1E]/40 hover:text-[#EB0A1E] md:inline-flex dark:border-white/15 dark:bg-[#141820] dark:text-slate-200 dark:hover:border-[#EB0A1E]/50"
             >
               <Radar className="h-3.5 w-3.5 text-[#EB0A1E]" />
               <span>Prospector Negocios</span>
             </button>
 
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-white shadow-lg shadow-amber-500/25">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-lg shadow-amber-500/25 sm:h-9 sm:w-9">
                 <TrendingUp className="h-4 w-4" />
               </div>
-              <div>
-                <p className="font-display text-sm font-black tracking-tight text-slate-900 sm:text-base dark:text-white">
+              <div className="min-w-0">
+                <p className="truncate font-display text-xs font-black tracking-tight text-slate-900 sm:text-base dark:text-white">
                   RADAR DE <span className="text-amber-600 dark:text-amber-400">CANALES EXITOSOS</span>
                 </p>
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <p className="hidden truncate text-[11px] font-medium text-slate-500 sm:block dark:text-slate-400">
                   Encuentra fórmulas probadas y replícalas con IA · $0 en APIs
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/12 dark:text-emerald-300">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-700 lg:inline-flex dark:border-emerald-500/35 dark:bg-emerald-500/12 dark:text-emerald-300">
               <BookmarkCheck className="h-3.5 w-3.5" />
               <span>
                 {savedBank.length} guardados · {monetizingCount} en ejecución
@@ -507,7 +508,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <main className="mx-auto max-w-screen-2xl px-4 pt-6 pb-24 sm:px-6 sm:pt-10 md:pb-10 lg:px-8">
         {/* SECTION 1: 1-Click Free Discovery Radar */}
         <section className="rounded-3xl border border-amber-200 bg-linear-to-br from-amber-50/80 via-white to-sky-50/70 p-5 shadow-sm sm:p-6 dark:border-amber-500/25 dark:from-[#16141C] dark:via-[#12161F] dark:to-[#0F172A] dark:shadow-xl">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -1868,6 +1869,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
           )}
         </section>
       </main>
+      <AgencyMobileBottomNav active="canales" onNavigate={onNavigate} />
     </div>
   );
 }

@@ -28,7 +28,11 @@ import {
   type SystemModalTab,
 } from '../utils/pwaManager';
 
-export function AppSystemChrome() {
+interface AppSystemChromeProps {
+  routeView: 'catalog' | 'prospector' | 'canales' | 'preview' | 'demo';
+}
+
+export function AppSystemChrome({ routeView }: AppSystemChromeProps) {
   const [consent, setConsent] = useState<CookieConsentState | null>(() => loadCookieConsent());
   const [prefToggle, setPrefToggle] = useState<boolean>(() => loadCookieConsent()?.preferences ?? true);
   const [analyticsToggle, setAnalyticsToggle] = useState<boolean>(
@@ -149,7 +153,11 @@ export function AppSystemChrome() {
     }
   };
 
+  const isAgencyRoute =
+    routeView === 'catalog' || routeView === 'prospector' || routeView === 'canales';
+
   const showInstallBanner =
+    isAgencyRoute &&
     consent !== null &&
     !isStandalone &&
     !installDismissed &&
@@ -186,11 +194,11 @@ export function AppSystemChrome() {
         </div>
       )}
 
-      {/* Cookie Consent Banner (bottom centered, never collides with side floating buttons) */}
+      {/* Cookie Consent Banner (bottom centered, clears mobile bottom nav bars) */}
       {consent === null && (
         <aside
           aria-label="Aviso de cookies y almacenamiento"
-          className="fixed bottom-4 left-1/2 z-75 w-[min(94vw,35rem)] -translate-x-1/2 rounded-3xl border border-slate-200 bg-white/95 p-4 shadow-2xl backdrop-blur-md pb-safe sm:p-5 dark:border-white/15 dark:bg-[#141820]/95"
+          className="fixed bottom-20 left-1/2 z-75 w-[min(94vw,35rem)] -translate-x-1/2 rounded-3xl border border-slate-200 bg-white/95 p-4 shadow-2xl backdrop-blur-md pb-safe sm:p-5 lg:bottom-4 dark:border-white/15 dark:bg-[#141820]/95"
         >
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
@@ -235,11 +243,11 @@ export function AppSystemChrome() {
         </aside>
       )}
 
-      {/* PWA Install Bar (only after cookie decision so mobile screen stays uncluttered) */}
+      {/* PWA Install Bar (only on agency routes and after cookie decision) */}
       {showInstallBanner && (
         <aside
           aria-label="Instalar aplicación móvil"
-          className="fixed bottom-4 left-1/2 z-70 w-[min(94vw,26rem)] -translate-x-1/2 rounded-2xl border border-sky-300 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-md dark:border-sky-400/35 dark:bg-[#141820]/95"
+          className="fixed bottom-20 left-1/2 z-70 w-[min(94vw,26rem)] -translate-x-1/2 rounded-2xl border border-sky-300 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur-md lg:bottom-4 dark:border-sky-400/35 dark:bg-[#141820]/95"
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">

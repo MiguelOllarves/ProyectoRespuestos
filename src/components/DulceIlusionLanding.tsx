@@ -9,6 +9,7 @@ import {
   Flame,
   Gift,
   Heart,
+  Home,
   MapPin,
   Minus,
   PackageCheck,
@@ -201,16 +202,16 @@ const BAKERY_FAQS = [
 
 function DulceSealBadge({ monogram, brandName }: { monogram: string; brandName: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#8B5CF6] via-[#7C3AED] to-[#6D28D9] text-white shadow-md shadow-violet-600/25 ring-2 ring-violet-200 dark:ring-violet-400/30">
-        <Cookie className="h-5 w-5" />
+    <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#8B5CF6] via-[#7C3AED] to-[#6D28D9] text-white shadow-md shadow-violet-600/25 ring-2 ring-violet-200 sm:h-11 sm:w-11 dark:ring-violet-400/30">
+        <Cookie className="h-4 w-4 sm:h-5 sm:w-5" />
         <span className="sr-only">{monogram}</span>
       </div>
-      <div className="leading-tight">
-        <p className="font-editorial text-lg font-bold tracking-tight text-[#23140F] sm:text-xl dark:text-[#FFF8F0]">
+      <div className="min-w-0 leading-tight">
+        <p className="truncate font-editorial text-base font-bold tracking-tight text-[#23140F] sm:text-xl dark:text-[#FFF8F0]">
           {brandName}
         </p>
-        <p className="text-[10px] font-extrabold tracking-widest text-violet-700 uppercase dark:text-violet-300">
+        <p className="truncate text-[9px] font-extrabold tracking-widest text-violet-700 uppercase sm:text-[10px] dark:text-violet-300">
           Cookies NY &amp; Repostería
         </p>
       </div>
@@ -401,12 +402,25 @@ export function DulceIlusionLanding({
     demo.nav.quickWhatsAppMessage
   );
 
+  const storyHighlights = useMemo(() => {
+    const pickIds = new Set([
+      'samba',
+      'pirulin',
+      'oreo',
+      'brookie',
+      'brownie',
+      'minis-choco',
+      'minis-canela',
+    ]);
+    return COOKIE_FLAVORS.filter((flavor) => pickIds.has(flavor.id));
+  }, []);
+
   const galleryItems = demo.gallery?.items ?? [];
 
   return (
     <div className="min-h-screen bg-[#FFFBF5] text-[#23140F] transition-colors duration-200 selection:bg-[#7C3AED] selection:text-white dark:bg-[#140B08] dark:text-[#FFF8F0]">
       {/* Live Bakery Marquee Ribbon */}
-      <div className="overflow-hidden border-b border-violet-200/80 bg-linear-to-r from-[#6D28D9] via-[#7C3AED] to-[#9333EA] py-2 text-xs font-bold tracking-wide text-white">
+      <div className="overflow-hidden border-b border-violet-200/80 bg-linear-to-r from-[#6D28D9] via-[#7C3AED] to-[#9333EA] py-1.5 text-[11px] font-bold tracking-wide text-white sm:py-2 sm:text-xs">
         <div className="animate-dulce-marquee">
           {[0, 1].map((dupIdx) => (
             <div key={dupIdx} className="flex shrink-0 items-center gap-8 pr-8">
@@ -423,10 +437,10 @@ export function DulceIlusionLanding({
         </div>
       </div>
 
-      {/* Sticky Glass Navbar */}
-      <header className="sticky top-0 z-40 border-b border-violet-200/70 bg-[#FFFBF5]/90 backdrop-blur-md dark:border-violet-400/15 dark:bg-[#140B08]/92">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <a href="#inicio" className="shrink-0">
+      {/* Sticky Glass App Header */}
+      <header className="sticky top-0 z-40 border-b border-violet-200/70 bg-[#FFFBF5]/92 backdrop-blur-md dark:border-violet-400/15 dark:bg-[#140B08]/92">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3 lg:px-8">
+          <a href="#inicio" className="min-w-0 flex-1 sm:flex-none">
             <DulceSealBadge
               monogram={demo.identity.monogram}
               brandName={demo.identity.brandName}
@@ -451,34 +465,73 @@ export function DulceIlusionLanding({
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
+            <a
+              href="#mi-caja-bandeja"
+              aria-label={`Ver mi caja con ${totalPicked} de ${selectedBox.slots} piezas`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-violet-300 bg-violet-100 px-2.5 text-xs font-black text-violet-800 shadow-xs transition-colors hover:bg-violet-200 sm:hidden dark:border-violet-400/40 dark:bg-violet-500/20 dark:text-violet-200"
+            >
+              <Gift className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {totalPicked}/{selectedBox.slots}
+              </span>
+            </a>
             <a
               href={quickNavWa}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-extrabold text-white shadow-md shadow-[#25D366]/20 transition-transform hover:-translate-y-0.5 hover:bg-[#1ebe5b]"
+              className="hidden items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-extrabold text-white shadow-md shadow-[#25D366]/20 transition-transform hover:-translate-y-0.5 hover:bg-[#1ebe5b] sm:inline-flex"
             >
               <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden sm:inline">Pedir ({demo.identity.phoneDisplay})</span>
-              <span className="sm:hidden">Pedir</span>
+              <span>Pedir ({demo.identity.phoneDisplay})</span>
             </a>
           </div>
         </div>
       </header>
 
+      {/* Mobile App Story Highlights Strip (Rappi/Instagram style) */}
+      <div className="border-b border-amber-200/70 bg-white/85 px-3 py-2.5 backdrop-blur-xs lg:hidden dark:border-white/10 dark:bg-[#190F0C]/90">
+        <div className="no-scrollbar flex gap-3.5 overflow-x-auto">
+          {storyHighlights.map((story) => (
+            <button
+              key={story.id}
+              type="button"
+              onClick={() => {
+                setMenuFilter(story.category);
+                document
+                  .getElementById('armar-caja')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className="flex w-15 shrink-0 cursor-pointer flex-col items-center gap-1 text-center"
+            >
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-linear-to-tr from-[#7C3AED] via-[#D97706] to-[#EC4899] p-0.5 shadow-xs">
+                <img
+                  src={story.image}
+                  alt={story.shortName}
+                  className="h-full w-full rounded-full border-2 border-white object-cover dark:border-[#190F0C]"
+                />
+              </span>
+              <span className="line-clamp-1 text-[10px] font-extrabold text-[#23140F] dark:text-amber-100">
+                {story.shortName}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* HERO SECTION + LIVE 15s MELT SIMULATOR */}
       <section
         id="inicio"
-        className="relative overflow-hidden border-b border-amber-200/70 bg-linear-to-b from-[#FFFBF5] via-[#FFF6EC] to-[#F5EEFF]/60 pt-10 pb-16 sm:pt-14 sm:pb-24 dark:border-white/10 dark:from-[#140B08] dark:via-[#1B0F0B] dark:to-[#1F1226]"
+        className="relative overflow-hidden border-b border-amber-200/70 bg-linear-to-b from-[#FFFBF5] via-[#FFF6EC] to-[#F5EEFF]/60 pt-4 pb-10 sm:pt-12 sm:pb-20 dark:border-white/10 dark:from-[#140B08] dark:via-[#1B0F0B] dark:to-[#1F1226]"
       >
         <div className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-violet-400/20 blur-3xl dark:bg-violet-600/20" />
         <div className="pointer-events-none absolute bottom-0 -left-20 h-72 w-72 rounded-full bg-amber-300/25 blur-3xl dark:bg-amber-600/15" />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-          {/* Left Copy */}
-          <div className="lg:col-span-6">
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-violet-300/80 bg-white/90 px-3.5 py-1.5 text-xs font-extrabold text-violet-800 shadow-xs dark:border-violet-400/35 dark:bg-violet-950/60 dark:text-violet-200">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+          {/* Left Copy (appears second on mobile so cookies photo shines on screen 1) */}
+          <div className="order-2 lg:order-1 lg:col-span-6">
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-violet-300/80 bg-white/90 px-3 py-1 text-[11px] font-extrabold text-violet-800 shadow-xs sm:px-3.5 sm:py-1.5 sm:text-xs dark:border-violet-400/35 dark:bg-violet-950/60 dark:text-violet-200">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
               <span>
                 {demo.identity.googleRating}★ ({reviewCountLabel ?? 'Reseñas reales'}) ·{' '}
@@ -486,7 +539,7 @@ export function DulceIlusionLanding({
               </span>
             </div>
 
-            <h1 className="mt-5 font-editorial text-4xl leading-[1.08] font-bold tracking-tight text-[#23140F] sm:text-5xl lg:text-6xl dark:text-[#FFF8F0]">
+            <h1 className="mt-3 font-editorial text-3xl leading-[1.08] font-bold tracking-tight text-[#23140F] sm:mt-5 sm:text-5xl lg:text-6xl dark:text-[#FFF8F0]">
               Galletas estilo NY:{' '}
               <span className="bg-linear-to-r from-[#7C3AED] via-[#9333EA] to-[#D97706] bg-clip-text text-transparent italic">
                 {demo.hero.headlineAccent}
@@ -494,7 +547,7 @@ export function DulceIlusionLanding({
               .
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#5C3D2E] sm:text-lg dark:text-amber-100/80">
+            <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-[#5C3D2E] sm:mt-5 sm:text-lg dark:text-amber-100/80">
               {demo.hero.subtitleBeforeBrand}
               <strong className="font-extrabold text-[#23140F] dark:text-white">
                 {demo.identity.brandName}
@@ -507,10 +560,10 @@ export function DulceIlusionLanding({
             </p>
 
             {/* Primary CTAs */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-5 grid grid-cols-1 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
               <a
                 href="#armar-caja"
-                className="inline-flex items-center gap-2 rounded-2xl bg-linear-to-r from-[#7C3AED] to-[#6D28D9] px-6 py-4 font-display text-sm font-black text-white shadow-xl shadow-violet-600/30 transition-all hover:-translate-y-0.5 hover:brightness-110"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-[#7C3AED] to-[#6D28D9] px-6 py-3.5 font-display text-sm font-black text-white shadow-xl shadow-violet-600/30 transition-all hover:-translate-y-0.5 hover:brightness-110 sm:w-auto sm:py-4"
               >
                 <Gift className="h-4 w-4 shrink-0" />
                 <span>Armar mi Caja ahora</span>
@@ -521,7 +574,7 @@ export function DulceIlusionLanding({
                 href={quickNavWa}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-2xl border border-[#25D366]/45 bg-white px-5 py-4 font-display text-sm font-extrabold text-emerald-700 shadow-xs transition-colors hover:bg-emerald-50 dark:border-[#25D366]/40 dark:bg-[#1C1210] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[#25D366]/45 bg-white px-5 py-3.5 font-display text-sm font-extrabold text-emerald-700 shadow-xs transition-colors hover:bg-emerald-50 sm:w-auto sm:py-4 dark:border-[#25D366]/40 dark:bg-[#1C1210] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
               >
                 <WhatsAppIcon className="h-4 w-4 shrink-0" />
                 <span>WhatsApp {demo.identity.phoneDisplay}</span>
@@ -529,17 +582,17 @@ export function DulceIlusionLanding({
             </div>
 
             {/* Quick Craving Chips -> 1-Click Add to Box */}
-            <div className="mt-8 rounded-2xl border border-amber-200/90 bg-white/85 p-4 shadow-xs backdrop-blur-xs dark:border-white/10 dark:bg-[#1C1210]/90">
+            <div className="mt-6 rounded-2xl border border-amber-200/90 bg-white/85 p-3.5 shadow-xs backdrop-blur-xs sm:mt-8 sm:p-4 dark:border-white/10 dark:bg-[#1C1210]/90">
               <p className="text-[11px] font-extrabold tracking-widest text-[#7C3AED] uppercase dark:text-violet-300">
                 🍪 Toca un antojo y agrégalo directo a tu caja:
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
+              <div className="no-scrollbar mt-2.5 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                 {COOKIE_FLAVORS.slice(0, 6).map((flavor) => (
                   <button
                     key={flavor.id}
                     type="button"
                     onClick={() => addFlavorToBox(flavor.id, true)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition-transform hover:-translate-y-0.5 ${flavor.chipColor}`}
+                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition-transform hover:-translate-y-0.5 ${flavor.chipColor}`}
                   >
                     <Plus className="h-3 w-3" />
                     <span>{flavor.shortName}</span>
@@ -549,41 +602,41 @@ export function DulceIlusionLanding({
             </div>
           </div>
 
-          {/* Right Showcase Card + 15-Second Melt Simulator */}
-          <div className="lg:col-span-6">
+          {/* Right Showcase Card + 15-Second Melt Simulator (first on mobile) */}
+          <div className="order-first lg:order-2 lg:col-span-6">
             <div
-              className={`relative overflow-hidden rounded-[2rem] border-2 p-3 shadow-2xl transition-all duration-500 ${
+              className={`relative overflow-hidden rounded-3xl border-2 p-2.5 shadow-2xl transition-all duration-500 sm:rounded-4xl sm:p-3 ${
                 warmMode === 'microwave'
                   ? 'border-amber-400 bg-linear-to-br from-amber-50 via-white to-violet-100 shadow-amber-500/20 dark:border-amber-400/60 dark:from-[#2C1810] dark:via-[#22120E] dark:to-[#2B193D]'
                   : 'border-violet-300 bg-white shadow-violet-500/15 dark:border-violet-400/30 dark:bg-[#1D1210]'
               }`}
             >
               {/* Mode Toggle */}
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-[#FFFBF5] px-3 py-2 dark:border-white/10 dark:bg-[#140B08]">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#23140F] dark:text-amber-100">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-[#FFFBF5] px-2.5 py-1.5 sm:mb-3 sm:px-3 sm:py-2 dark:border-white/10 dark:bg-[#140B08]">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#23140F] sm:text-xs dark:text-amber-100">
                   <Flame
-                    className={`h-4 w-4 ${
+                    className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${
                       warmMode === 'microwave' ? 'text-amber-500' : 'text-violet-600 dark:text-violet-400'
                     }`}
                   />
-                  <span>Experiencia de textura:</span>
+                  <span>Textura:</span>
                 </span>
-                <div className="inline-flex rounded-xl bg-amber-100/70 p-1 dark:bg-white/10">
+                <div className="inline-flex rounded-xl bg-amber-100/70 p-0.5 sm:p-1 dark:bg-white/10">
                   <button
                     type="button"
                     onClick={() => setWarmMode('oven')}
-                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-all ${
+                    className={`cursor-pointer rounded-lg px-2 py-1 text-[10px] font-extrabold transition-all sm:px-2.5 sm:text-[11px] ${
                       warmMode === 'oven'
                         ? 'bg-[#23140F] text-white dark:bg-white dark:text-[#23140F]'
                         : 'text-[#5C3D2E] hover:text-[#23140F] dark:text-amber-100/75'
                     }`}
                   >
-                    🍪 Crujiente Natural
+                    🍪 Natural
                   </button>
                   <button
                     type="button"
                     onClick={() => setWarmMode('microwave')}
-                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-all ${
+                    className={`cursor-pointer rounded-lg px-2 py-1 text-[10px] font-extrabold transition-all sm:px-2.5 sm:text-[11px] ${
                       warmMode === 'microwave'
                         ? 'bg-linear-to-r from-amber-500 to-rose-500 text-white shadow-sm'
                         : 'text-[#5C3D2E] hover:text-[#23140F] dark:text-amber-100/75'
@@ -594,11 +647,11 @@ export function DulceIlusionLanding({
                 </div>
               </div>
 
-              <div className="relative overflow-hidden rounded-3xl">
+              <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl">
                 <img
                   src={demo.hero.heroImage || '/images/dulce-ilusion/cookies-rack.jpg'}
                   alt={demo.hero.heroImageAlt}
-                  className={`h-[340px] w-full object-cover transition-all duration-700 sm:h-[420px] ${
+                  className={`h-52 w-full object-cover transition-all duration-700 sm:h-84 lg:h-104 ${
                     warmMode === 'microwave' ? 'scale-[1.03] saturate-[1.18] contrast-[1.04]' : ''
                   }`}
                 />
@@ -611,24 +664,24 @@ export function DulceIlusionLanding({
 
                 {/* Floating Live Sticker Badge */}
                 {!isPreview && (
-                  <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED]/95 px-3 py-1.5 text-[11px] font-black text-white shadow-lg backdrop-blur-xs">
-                    <InstagramIcon className="h-3.5 w-3.5" />
+                  <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED]/95 px-2.5 py-1 text-[10px] font-black text-white shadow-lg backdrop-blur-xs sm:top-3 sm:left-3 sm:px-3 sm:py-1.5 sm:text-[11px]">
+                    <InstagramIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                     <span>@dulceilusion.vlc</span>
                   </div>
                 )}
 
-                <div className="absolute top-3 right-3 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-black text-[#23140F] shadow-md dark:bg-[#140B08]/95 dark:text-amber-200">
-                  {warmMode === 'microwave' ? '🔥 Centro Chocolate Fundido' : '✨ Borde Dorado Crujiente'}
+                <div className="absolute top-2.5 right-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-black text-[#23140F] shadow-md sm:top-3 sm:right-3 sm:px-3 sm:py-1.5 sm:text-[11px] dark:bg-[#140B08]/95 dark:text-amber-200">
+                  {warmMode === 'microwave' ? '🔥 Centro Fundido' : '✨ Borde Crujiente'}
                 </div>
 
                 {/* Bottom Overlay Sensory Caption */}
-                <div className="absolute inset-x-3 bottom-3 rounded-2xl border border-white/25 bg-[#23140F]/85 p-3.5 text-white backdrop-blur-md">
-                  <p className="text-xs font-black text-amber-300">
+                <div className="absolute inset-x-2.5 bottom-2.5 rounded-2xl border border-white/25 bg-[#23140F]/85 p-2.5 text-white backdrop-blur-md sm:inset-x-3 sm:bottom-3 sm:p-3.5">
+                  <p className="text-[11px] font-black text-amber-300 sm:text-xs">
                     {warmMode === 'microwave'
                       ? 'Truco Dulce Ilusión (15 seg):'
                       : 'Directo del empaque sellado:'}
                   </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-amber-50/95">
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-amber-50/95 sm:line-clamp-none sm:text-xs sm:leading-relaxed">
                     {warmMode === 'microwave'
                       ? 'Saca tu galleta de la bolsita, caliéntala 12–15 segundos y siente cómo la Pirulín, Samba o el Brookie vuelven a derretirse por dentro.'
                       : 'Empacadas una por una con sello hermético y etiqueta morada para que disfrutes el crocante perfecto donde quieras.'}
@@ -661,8 +714,11 @@ export function DulceIlusionLanding({
             </div>
 
             {addedToast && (
-              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-xs font-black text-white shadow-lg">
-                <Check className="h-4 w-4" />
+              <div
+                role="status"
+                className="fixed bottom-20 left-1/2 z-55 flex -translate-x-1/2 items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-xs font-black whitespace-nowrap text-white shadow-xl lg:bottom-6"
+              >
+                <Check className="h-4 w-4 shrink-0" />
                 <span>¡{addedToast} sumada a tu caja!</span>
               </div>
             )}
@@ -707,8 +763,8 @@ export function DulceIlusionLanding({
             {/* Left 7 Cols: Flavor Picker + Quick Presets */}
             <div className="space-y-5 lg:col-span-7">
               {/* Quick Filter + 1-Click Combos */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white p-3.5 dark:border-white/10 dark:bg-[#1D1210]">
-                <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-col gap-3 rounded-2xl border border-amber-200/80 bg-white p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#1D1210]">
+                <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
                   {(
                     [
                       { id: 'all', label: 'Todos (10)' },
@@ -721,7 +777,7 @@ export function DulceIlusionLanding({
                       key={tab.id}
                       type="button"
                       onClick={() => setMenuFilter(tab.id)}
-                      className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                      className={`shrink-0 cursor-pointer rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
                         menuFilter === tab.id
                           ? 'bg-[#23140F] text-white dark:bg-violet-600'
                           : 'bg-amber-50 text-[#5C3D2E] hover:bg-amber-100 dark:bg-white/5 dark:text-amber-100/75'
@@ -800,7 +856,7 @@ export function DulceIlusionLanding({
                             disabled={qty === 0}
                             onClick={() => removeFlavorFromBox(flavor.id)}
                             aria-label={`Quitar ${flavor.name}`}
-                            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border text-xs font-black transition-colors ${
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-black transition-colors ${
                               qty === 0
                                 ? 'cursor-not-allowed border-slate-200 text-slate-300 dark:border-white/10 dark:text-white/20'
                                 : 'cursor-pointer border-violet-300 bg-violet-50 text-violet-800 hover:bg-violet-100 dark:border-violet-400/40 dark:bg-violet-500/20 dark:text-violet-200'
@@ -818,7 +874,7 @@ export function DulceIlusionLanding({
                             disabled={boxFull}
                             onClick={() => addFlavorToBox(flavor.id)}
                             aria-label={`Agregar ${flavor.name}`}
-                            className={`inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-[11px] font-black transition-all ${
+                            className={`inline-flex h-8 items-center gap-1 rounded-lg px-3 text-[11px] font-black transition-all ${
                               boxFull
                                 ? 'cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-white/10 dark:text-white/30'
                                 : 'cursor-pointer bg-[#7C3AED] text-white hover:bg-[#6D28D9]'
@@ -836,7 +892,7 @@ export function DulceIlusionLanding({
             </div>
 
             {/* Right 5 Cols: Visual Live Gift Tray & Direct Checkout */}
-            <div className="lg:col-span-5">
+            <div id="mi-caja-bandeja" className="scroll-mt-24 lg:col-span-5">
               <div className="sticky top-20 rounded-3xl border-2 border-violet-300 bg-white p-5 shadow-xl shadow-violet-500/10 sm:p-6 dark:border-violet-500/40 dark:bg-[#1D1210]">
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -1306,7 +1362,7 @@ export function DulceIlusionLanding({
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-amber-200/70 bg-white py-8 text-center text-xs text-[#6E4F40] dark:border-white/10 dark:bg-[#140B08] dark:text-amber-100/65">
+      <footer className="border-t border-amber-200/70 bg-white pt-8 pb-24 text-center text-xs text-[#6E4F40] lg:py-8 dark:border-white/10 dark:bg-[#140B08] dark:text-amber-100/65">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 sm:flex-row sm:px-6 lg:px-8">
           <p className="font-bold text-[#23140F] dark:text-white">
             {demo.identity.brandName} · {demo.identity.shortAddress}
@@ -1315,17 +1371,64 @@ export function DulceIlusionLanding({
         </div>
       </footer>
 
-      {/* Floating Right WhatsApp Button (keeps left side clear for PreviewBanner) */}
+      {/* Desktop Floating Right WhatsApp Button (hidden on mobile where Bottom Tab Bar lives) */}
       <a
         href={quickNavWa}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Pedir por WhatsApp"
-        className="fixed right-5 bottom-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-xs font-black text-white shadow-2xl shadow-[#25D366]/35 transition-transform hover:scale-105 hover:bg-[#1ebe5b]"
+        className="fixed right-5 bottom-5 z-40 hidden items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-xs font-black text-white shadow-2xl shadow-[#25D366]/35 transition-transform hover:scale-105 hover:bg-[#1ebe5b] lg:inline-flex"
       >
         <WhatsAppIcon className="h-5 w-5 shrink-0" />
-        <span className="hidden sm:inline">{demo.floating.desktopLabel}</span>
+        <span>{demo.floating.desktopLabel}</span>
       </a>
+
+      {/* Native Mobile App Bottom Tab Bar */}
+      <nav
+        aria-label="Navegación móvil de la app"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-violet-200/80 bg-[#FFFBF5]/95 backdrop-blur-lg pb-safe-nav lg:hidden dark:border-violet-400/20 dark:bg-[#140B08]/95"
+      >
+        <div className="grid grid-cols-4 gap-1 px-2 pt-1.5">
+          <a
+            href="#inicio"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold text-[#5C3D2E] transition-colors hover:bg-violet-50 hover:text-[#7C3AED] dark:text-amber-100/80 dark:hover:bg-white/5"
+          >
+            <Home className="h-4 w-4" />
+            <span>Inicio</span>
+          </a>
+
+          <a
+            href="#armar-caja"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold text-[#5C3D2E] transition-colors hover:bg-violet-50 hover:text-[#7C3AED] dark:text-amber-100/80 dark:hover:bg-white/5"
+          >
+            <Cookie className="h-4 w-4" />
+            <span>Sabores</span>
+          </a>
+
+          <a
+            href="#mi-caja-bandeja"
+            className="relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold text-[#7C3AED] transition-colors hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-white/5"
+          >
+            <span className="relative inline-flex">
+              <Gift className="h-4 w-4" />
+              <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#7C3AED] px-1 text-[9px] font-black text-white">
+                {totalPicked}
+              </span>
+            </span>
+            <span>Mi Caja</span>
+          </a>
+
+          <a
+            href={boxOrderWhatsAppUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-xl bg-[#25D366] py-1.5 text-[10px] font-black text-white shadow-sm transition-colors hover:bg-[#1ebe5b]"
+          >
+            <WhatsAppIcon className="h-4 w-4" />
+            <span>Pedir</span>
+          </a>
+        </div>
+      </nav>
 
       {/* Lightbox Modal for Real Cookie Photos */}
       {lightboxItem && (
