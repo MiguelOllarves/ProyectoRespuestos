@@ -989,6 +989,13 @@ export function detectNicheFromGoogleMaps(rawText: string): PreviewNiche | null 
     return 'tecnico';
   }
   if (
+    /\b(?:reposter[ií]a|pasteler[ií]a|galletas?|cookies?|brownies?|brookies?|tortas?|postres?|dulcer[ií]a)\b/i.test(
+      sample
+    )
+  ) {
+    return 'reposteria';
+  }
+  if (
     /\b(?:restaurante|restaurant|pizzer[ií]a|hamburgueser[ií]a|parrilla|cafeter[ií]a|comida\s+r[aá]pida)\b/i.test(
       sample
     )
@@ -1184,6 +1191,7 @@ export const NICHE_DISCOVERY_KEYWORDS: Record<
   automotriz: { label: 'Repuestos / Talleres', queryTerm: '"repuestos" OR "taller mecanico"' },
   tecnico: { label: 'Aires / Servicio Técnico', queryTerm: '"aire acondicionado" OR "refrigeracion"' },
   gastronomia: { label: 'Restaurantes / Comida', queryTerm: 'restaurante OR hamburguesas OR pizza' },
+  reposteria: { label: 'Repostería / Galletas / Postres', queryTerm: '"reposteria" OR "galletas" OR "pasteleria" OR "postres"' },
 };
 
 export type DiscoveryPlatform =

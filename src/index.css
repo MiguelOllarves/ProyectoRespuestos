@@ -170,4 +170,53 @@
     box-shadow: 0 0 0 4px rgb(190 24 93 / 0.14);
     outline: none;
   }
+
+  .dulce-input {
+    border: 1px solid #ddd6fe;
+    background-color: #fffdf9;
+    color: #23140f;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .dulce-input::placeholder {
+    color: #a1887f;
+  }
+
+  .dulce-input:focus {
+    border-color: #7c3aed;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 4px rgb(124 58 237 / 0.16);
+    outline: none;
+  }
+
+  .dark .dulce-input {
+    border-color: rgba(196, 181, 253, 0.22);
+    background-color: #1c1210;
+    color: #fffbf5;
+  }
+
+  .dark .dulce-input::placeholder {
+    color: #9b8579;
+  }
+
+  .dark .dulce-input:focus {
+    border-color: #a78bfa;
+    background-color: #251814;
+    box-shadow: 0 0 0 4px rgb(167 139 250 / 0.2);
+  }
+}
+
+@keyframes dulce-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-dulce-marquee {
+  display: flex;
+  width: max-content;
+  animation: dulce-marquee 26s linear infinite;
 }

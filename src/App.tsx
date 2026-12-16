@@ -7,6 +7,9 @@ const AgencyCatalog = lazy(() =>
 const CoronaDentalLanding = lazy(() =>
   import('./components/CoronaDentalLanding').then((m) => ({ default: m.CoronaDentalLanding }))
 );
+const DulceIlusionLanding = lazy(() =>
+  import('./components/DulceIlusionLanding').then((m) => ({ default: m.DulceIlusionLanding }))
+);
 const DynamicPreviewPage = lazy(() =>
   import('./components/DynamicPreviewPage').then((m) => ({ default: m.DynamicPreviewPage }))
 );
@@ -152,6 +155,13 @@ export function App() {
     return (
       <Suspense fallback={<RouteLoader />}>
         <CoronaDentalLanding key={activeDemo.slug} demo={activeDemo} />
+      </Suspense>
+    );
+  }
+  if (activeDemo.slug === 'dulce-ilusion') {
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <DulceIlusionLanding key={activeDemo.slug} demo={activeDemo} />
       </Suspense>
     );
   }

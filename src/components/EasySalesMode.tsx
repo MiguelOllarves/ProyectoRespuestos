@@ -103,6 +103,7 @@ const EASY_NICHES: Array<{
   { id: 'salon', emoji: '💅', label: 'Salón / Uñas', mapsQuery: 'salon de belleza' },
   { id: 'tecnico', emoji: '❄️', label: 'Aire / Técnico', mapsQuery: 'refrigeracion aire acondicionado' },
   { id: 'gastronomia', emoji: '🍔', label: 'Comida / Café', mapsQuery: 'hamburguesas restaurante' },
+  { id: 'reposteria', emoji: '🍪', label: 'Galletas / Postres', mapsQuery: 'reposteria pasteleria galletas' },
 ];
 
 export function EasySalesMode({
@@ -603,7 +604,7 @@ export function EasySalesMode({
             <p className="mb-2 text-xs font-extrabold tracking-wide text-slate-500 uppercase dark:text-slate-400">
               1. ¿Qué tipo de negocio es?
             </p>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
               {EASY_NICHES.map((item) => {
                 const active = niche === item.id;
                 return (

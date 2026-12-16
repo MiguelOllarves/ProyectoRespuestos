@@ -1,6 +1,7 @@
 import { barberiaImperialDemo } from '../data/demos/barberiaImperial.ts';
 import { brasaUrbanaDemo } from '../data/demos/brasaUrbana.ts';
 import { coronaOdontologiaDemo } from '../data/demos/coronaOdontologia.ts';
+import { dulceIlusionDemo } from '../data/demos/dulceIlusion.ts';
 import { frioExpressDemo } from '../data/demos/frioExpress.ts';
 import { salonBellezaDemo } from '../data/demos/salonBelleza.ts';
 import { superShaiDemo } from '../data/demos/superShai.ts';
@@ -12,8 +13,9 @@ export type PreviewNiche =
   | 'barberia'
   | 'salon'
   | 'tecnico'
-  | 'gastronomia';
-export type PreviewRenderer = 'corona' | 'shai' | 'salon' | 'default';
+  | 'gastronomia'
+  | 'reposteria';
+export type PreviewRenderer = 'corona' | 'shai' | 'salon' | 'dulce' | 'default';
 
 export interface SellerLineConfig {
   id: string;
@@ -198,6 +200,15 @@ export const NICHE_TEMPLATES: Record<
     defaultHours: 'Todos los días · 11:30 a.m. – 11:00 p.m.',
     baseDemo: brasaUrbanaDemo,
   },
+  reposteria: {
+    label: 'Repostería / Galletas NY & Postres (Dulce Ilusión)',
+    shortLabel: 'Repostería & Postres',
+    renderer: 'dulce',
+    defaultBusinessName: 'Repostería & Cookies Artesanales',
+    defaultAddress: 'Guacara, Carabobo, Venezuela',
+    defaultHours: 'Lun a Dom · 9:00 a.m. – 8:00 p.m.',
+    baseDemo: dulceIlusionDemo,
+  },
 };
 
 const MOBILE_PREFIXES = new Set(['412', '414', '416', '422', '424', '426']);
@@ -262,6 +273,18 @@ export function normalizeNicheParam(raw: string | null): PreviewNiche {
   if (val === 'barberia' || val === 'barber') return 'barberia';
   if (val === 'tecnico' || val === 'servicios' || val === 'refrigeracion') return 'tecnico';
   if (val === 'gastronomia' || val === 'restaurante' || val === 'comida') return 'gastronomia';
+  if (
+    val === 'reposteria' ||
+    val === 'galletas' ||
+    val === 'cookies' ||
+    val === 'pasteleria' ||
+    val === 'postres' ||
+    val === 'brownies' ||
+    val === 'dulces' ||
+    val === 'tortas'
+  ) {
+    return 'reposteria';
+  }
   return 'salud';
 }
 
@@ -450,6 +473,37 @@ function buildNeutralReviews(niche: PreviewNiche, businessName: string, address:
         rating: 5,
         text: `Excelente equipo y productos de calidad en ${businessName}. Mi lugar favorito para consentirme.`,
         tags: ['Calidad', 'Trato Amable'],
+      },
+    ];
+  }
+
+  if (niche === 'reposteria') {
+    return [
+      {
+        id: 'preview-dulce-1',
+        author: 'Valeria Mendoza',
+        role: 'Clienta verificada · Google Maps',
+        rating: 5,
+        featured: true,
+        text: `Las galletas y postres de ${businessName} son espectaculares. Súper frescas, suaves por dentro y con una presentación impecable en ${zone}.`,
+        tags: ['Centro Suave', 'Súper Frescas', 'Empaque Hermoso'],
+      },
+      {
+        id: 'preview-dulce-2',
+        author: 'Oriana Castillo',
+        role: 'Local Guide · Google Maps',
+        isLocalGuide: true,
+        rating: 5,
+        text: `Excelente atención por WhatsApp y puntualidad con el delivery. Ideal para regalar cajas personalizadas.`,
+        tags: ['Delivery Puntual', 'Regalo Perfecto'],
+      },
+      {
+        id: 'preview-dulce-3',
+        author: 'Gabriel Rojas',
+        role: 'Cliente verificado · Google Maps',
+        rating: 5,
+        text: `Sabor artesanal real en ${businessName}. Siempre repetimos cada fin de semana.`,
+        tags: ['100% Artesanal', 'Recomendado'],
       },
     ];
   }

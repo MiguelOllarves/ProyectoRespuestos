@@ -3,7 +3,8 @@ export type NicheCategory =
   | 'Salud y Clínicas'
   | 'Belleza y Barbería'
   | 'Servicios Técnicos'
-  | 'Gastronomía';
+  | 'Gastronomía'
+  | 'Repostería y Postres';
 
 export type ServiceIconName =
   | 'shield'

@@ -2,6 +2,7 @@ import type { DemoConfig, NicheCategory } from '../../types/demo.ts';
 import { barberiaImperialDemo } from './barberiaImperial.ts';
 import { brasaUrbanaDemo } from './brasaUrbana.ts';
 import { coronaOdontologiaDemo } from './coronaOdontologia.ts';
+import { dulceIlusionDemo } from './dulceIlusion.ts';
 import { frioExpressDemo } from './frioExpress.ts';
 import { salonBellezaDemo } from './salonBelleza.ts';
 import { sonrisaCaracasDemo } from './sonrisaCaracas.ts';
@@ -12,6 +13,7 @@ import { toyorooselveltDemo } from './toyorooselvelt.ts';
 export const DEFAULT_DEMO_SLUG = 'toyorooselvelt';
 
 export const DEMOS: DemoConfig[] = [
+  dulceIlusionDemo,
   toyorooselveltDemo,
   superJunin1212Demo,
   superShaiDemo,
@@ -24,6 +26,7 @@ export const DEMOS: DemoConfig[] = [
 ];
 
 export const NICHE_CATEGORIES: NicheCategory[] = [
+  'Repostería y Postres',
   'Automotriz',
   'Salud y Clínicas',
   'Belleza y Barbería',
