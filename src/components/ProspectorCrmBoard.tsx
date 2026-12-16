@@ -504,7 +504,15 @@ export function ProspectorCrmBoard({
                       {lead.ctaClicks > 0 ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-black text-white shadow-xs">
                           <Flame className="h-3 w-3" />
-                          <span>Clic Activar ({lead.ctaClicks})</span>
+                          <span>
+                            {lead.lastIntent === 'activate_100'
+                              ? '🔥 Pidió Plan $100'
+                              : lead.lastIntent === 'activate_150'
+                                ? '🔥 Pidió Plan $150'
+                                : lead.lastIntent === 'customize'
+                                  ? '✏️ Pidió cambios'
+                                  : `Clic Activar (${lead.ctaClicks})`}
+                          </span>
                         </span>
                       ) : lead.views > 0 ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-black text-[#0B0D11]">

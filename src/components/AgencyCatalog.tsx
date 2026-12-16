@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
+  CheckCircle2,
   Copy,
   Layers,
   MapPin,
-  MessageSquareText,
   Radar,
+  ShieldCheck,
   Sparkles,
   Star,
   TrendingUp,
@@ -42,7 +43,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'DEMOS PARA TI | Catálogo Multi-Demo CRO para Negocios Locales';
+    document.title = 'DEMOS PARA TI | Páginas Web para Negocios Locales desde $100';
   }, []);
 
   const filteredDemos =
@@ -75,14 +76,14 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
                 DEMOS PARA <span className="text-[#EB0A1E]">TI</span>
               </p>
               <p className="text-[11px] font-medium text-slate-500 dark:text-neutral-400">
-                Catálogo Multi-Demo CRO · Landing pages listas para vender por WhatsApp
+                Páginas Web para Negocios Locales · Listas en 24 horas desde $100
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
             <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 lg:inline-flex dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
-              {DEMOS.length} Plantillas Activas · WhatsApp OG Propio
+              {DEMOS.length} Modelos Listos · Desde $100 Pago Único
             </span>
             <ThemeToggle />
             <button
@@ -100,7 +101,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
               className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#EB0A1E] px-3.5 py-2 text-xs font-extrabold text-white shadow-lg shadow-[#EB0A1E]/25 transition hover:bg-[#c80818] sm:px-4 sm:text-sm"
             >
               <Radar className="h-4 w-4" />
-              <span>Prospector Masivo</span>
+              <span>🚀 Vender Ahora (Modo Fácil)</span>
             </button>
           </div>
         </div>
@@ -111,18 +112,18 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-[#EB0A1E]/25 bg-[#EB0A1E]/10 px-4 py-1.5 text-xs font-extrabold tracking-widest text-[#EB0A1E] uppercase dark:border-[#EB0A1E]/40 dark:bg-[#EB0A1E]/15">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Sistema Multi-Nicho · White Label</span>
+            <span>Páginas Web Listas en 24h · Sin Mensualidades</span>
           </span>
           <h1 className="mt-4 font-display text-3xl leading-tight font-black tracking-tight text-slate-900 sm:text-5xl dark:text-white">
-            Demos independientes para cada <span className="text-[#EB0A1E]">negocio local</span>
+            Una página web profesional para tu <span className="text-[#EB0A1E]">negocio local</span>
           </h1>
           <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-neutral-300">
-            Cada enlace abre una landing page 100% dedicada a ese negocio con su propia paleta de
-            colores, formulario a WhatsApp y{' '}
+            Mira ejemplos reales funcionando. Cada página abre rápido en el teléfono, muestra tu
+            ubicación en Google Maps, tus reseñas y lleva a los clientes{' '}
             <strong className="text-slate-900 dark:text-white">
-              tarjeta de vista previa propia en WhatsApp
-            </strong>{' '}
-            — sin mezclar nombres ni marcas de otros clientes.
+              directo a tu WhatsApp listos para comprar
+            </strong>
+            .
           </p>
         </div>
 
@@ -302,49 +303,77 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
           })}
         </div>
 
-        {/* Fast Workflow Box for Adding Unlimited New Clients */}
+        {/* Commercial Offer Section ($100 / $150) */}
         <section className="mt-14 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#141820] dark:shadow-none">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 text-xs font-extrabold tracking-widest text-[#EB0A1E] uppercase">
-                <MessageSquareText className="h-4 w-4" />
-                <span>Escala a 50+ negocios sin empezar de cero</span>
+              <div className="inline-flex items-center gap-2 text-xs font-extrabold tracking-widest text-emerald-600 uppercase dark:text-emerald-400">
+                <Sparkles className="h-4 w-4" />
+                <span>Actívala hoy sin mensualidades</span>
               </div>
-              <h2 className="mt-2 font-display text-xl font-black text-slate-900 sm:text-2xl dark:text-white">
-                Cómo agregar un cliente nuevo en 3 minutos
+              <h2 className="mt-2 font-display text-2xl font-black text-slate-900 sm:text-3xl dark:text-white">
+                ¿Quieres una página así para tu negocio hoy?
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-neutral-300">
-                Duplica cualquier archivo en{' '}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-900 dark:bg-white/10 dark:text-white">
-                  src/data/demos/
-                </code>
-                , cambia el{' '}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-900 dark:bg-white/10 dark:text-white">
-                  slug
-                </code>
-                , nombre, WhatsApp, colores y reseñas, regístralo en{' '}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-900 dark:bg-white/10 dark:text-white">
-                  src/data/demos/index.ts
-                </code>{' '}
-                y haz{' '}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-900 dark:bg-white/10 dark:text-white">
-                  git push
-                </code>
-                . Al compilar, Vercel genera automáticamente su propia URL{' '}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-900 dark:bg-white/10 dark:text-white">
-                  /demo/tu-cliente
-                </code>{' '}
-                con su título e imagen propios para WhatsApp.
+                Personalizamos cualquiera de estos diseños con tus fotos reales, tu logo, tus precios y tus botones directos a WhatsApp en menos de 24 a 48 horas.
+              </p>
+
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl border border-emerald-300 bg-emerald-50/70 p-4 dark:border-emerald-500/35 dark:bg-emerald-950/20">
+                  <p className="text-xs font-black text-emerald-800 uppercase dark:text-emerald-300">
+                    Plan Express
+                  </p>
+                  <p className="mt-1 font-display text-2xl font-black text-slate-900 dark:text-white">
+                    $100 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">pago único</span>
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span>Tus fotos reales + WhatsApp + Google Maps</span>
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/15 dark:bg-[#0E1219]">
+                  <p className="text-xs font-black text-sky-700 uppercase dark:text-sky-300">
+                    Plan Profesional
+                  </p>
+                  <p className="mt-1 font-display text-2xl font-black text-slate-900 dark:text-white">
+                    $150 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">pago único</span>
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
+                    <span>Todo lo anterior + dominio propio .com (1 año)</span>
+                  </p>
+                </div>
+              </div>
+
+              <p className="mt-4 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>Pago Móvil (BCV) · Binance USDT · Zelle · Empiezas con el 50%</span>
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/demo/toyorooselvelt')}
-              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-5 py-3 text-sm font-bold text-slate-900 transition-colors hover:border-[#EB0A1E] hover:bg-[#EB0A1E] hover:text-white dark:border-white/15 dark:bg-white/5 dark:text-white"
-            >
-              <span>Ver Demo Destacada (Automotriz)</span>
-              <ArrowUpRight className="h-4 w-4" />
-            </button>
+
+            <div className="flex shrink-0 flex-col gap-2.5 sm:w-72">
+              <a
+                href={`https://api.whatsapp.com/send?phone=584145176772&text=${encodeURIComponent(
+                  'Hola 👋 Vi DEMOS PARA TI y quiero información para crear la página web de mi negocio.'
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-4 font-display text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition-all hover:-translate-y-0.5 hover:bg-[#1ebe5b]"
+              >
+                <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                <span>Pedir mi web por WhatsApp</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('/prospector')}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3 text-xs font-extrabold text-slate-800 transition-colors hover:border-[#EB0A1E] hover:bg-[#EB0A1E] hover:text-white dark:border-white/15 dark:bg-white/5 dark:text-white"
+              >
+                <span>⚡ Crear demo en 10 seg</span>
+                <ArrowUpRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </section>
       </main>

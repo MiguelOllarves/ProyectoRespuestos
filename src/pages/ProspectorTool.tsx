@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -31,9 +31,18 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
+import { EasySalesMode } from '../components/EasySalesMode';
 import { InstagramIcon, WhatsAppIcon } from '../components/Icons';
 import { ProspectorCrmBoard } from '../components/ProspectorCrmBoard';
 import { ThemeToggle } from '../components/ThemeToggle';
+import {
+  addDeletedCrmIds,
+  clearDeletedCrmIds,
+  fetchCloudCrm,
+  loadDeletedCrmIds,
+  pushCloudCrm,
+  resolveInitialWorkspaceKey,
+} from '../utils/crmCloudSync';
 import {
   advanceCrmFollowUp,
   appendOwnerParam,
@@ -41,6 +50,7 @@ import {
   formatRelativeTimeEs,
   getLeadUrgency,
   loadCrmLeads,
+  mergeCrmLeadLists,
   mergeRedisStatsIntoCrm,
   saveCrmLeads,
   upsertCrmLeadFromProspect,
@@ -81,6 +91,19 @@ const STORAGE_WA_MODE_KEY = 'maom_prospector_wa_mode_v2';
 const STORAGE_ACTIVE_SELLER_KEY = 'maom_prospector_active_seller_v1';
 const STORAGE_CUSTOM_SELLER_KEY = 'maom_prospector_custom_seller_v1';
 const STORAGE_DAILY_SENDS_KEY = 'maom_prospector_daily_sends_v1';
+const STORAGE_UI_MODE_KEY = 'maom_prospector_ui_mode_v1';
+
+type ProspectorUiMode = 'easy' | 'expert';
+
+function loadSavedUiMode(): ProspectorUiMode {
+  if (typeof window === 'undefined') return 'easy';
+  try {
+    const val = window.localStorage.getItem(STORAGE_UI_MODE_KEY);
+    return val === 'expert' ? 'expert' : 'easy';
+  } catch {
+    return 'easy';
+  }
+}
 
 type StorageHealthStatus = 'checking' | 'ready' | 'unconfigured';
 type StorageProvider = 'redis' | 'none';
@@ -201,6 +224,12 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [closingHookText, setClosingHookText] = useState<string>(
     'su dominio propio (.com / .com.ve), sus fotos reales y cualquier cambio a medida'
   );
+  const [uiMode, setUiMode] = useState<ProspectorUiMode>(() => loadSavedUiMode());
+  const [workspaceKey] = useState<string>(() => resolveInitialWorkspaceKey());
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline'>(
+    'idle'
+  );
+  const pushTimerRef = useRef<number | null>(null);
   const [activeTab, setActiveTab] = useState<'whatsapp' | 'other' | 'website' | 'followup' | 'crm'>('whatsapp');
   const [crmLeads, setCrmLeads] = useState<CrmLeadRecord[]>(() => loadCrmLeads());
   const [previewStatsBySlug, setPreviewStatsBySlug] = useState<Record<string, PreviewStatsDto>>({});
@@ -559,12 +588,77 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     return () => window.clearTimeout(timer);
   }, [allLeads, getPublishKey, publishLeadsBatch, publishedSlugs, storageStatus]);
 
-  const updateCrmLeads = useCallback((updater: (prev: CrmLeadRecord[]) => CrmLeadRecord[]) => {
-    setCrmLeads((prev) => {
-      const next = updater(prev);
-      saveCrmLeads(next);
-      return next;
-    });
+  const scheduleCloudPush = useCallback(
+    (snapshotLeads: CrmLeadRecord[]) => {
+      if (storageStatus !== 'ready') {
+        setCloudSyncStatus('offline');
+        return;
+      }
+      if (pushTimerRef.current !== null) {
+        window.clearTimeout(pushTimerRef.current);
+      }
+      pushTimerRef.current = window.setTimeout(() => {
+        pushTimerRef.current = null;
+        setCloudSyncStatus('syncing');
+        const deletedIds = loadDeletedCrmIds();
+        void pushCloudCrm(workspaceKey, snapshotLeads, deletedIds)
+          .then((res) => {
+            if (res.ok && res.configured) {
+              clearDeletedCrmIds();
+              if (res.statsBySlug && Object.keys(res.statsBySlug).length > 0) {
+                setPreviewStatsBySlug((prev) => ({ ...prev, ...res.statsBySlug }));
+              }
+              setCrmLeads((curr) => {
+                const mergedList = mergeCrmLeadLists(curr, res.leads, loadDeletedCrmIds());
+                const withStats = res.statsBySlug
+                  ? mergeRedisStatsIntoCrm(mergedList, res.statsBySlug).leads
+                  : mergedList;
+                saveCrmLeads(withStats);
+                return withStats;
+              });
+              setLastStatsSyncAt(new Date().toISOString());
+              setCloudSyncStatus('synced');
+            } else {
+              setCloudSyncStatus('offline');
+            }
+          })
+          .catch(() => {
+            setCloudSyncStatus('offline');
+          });
+      }, 600);
+    },
+    [storageStatus, workspaceKey]
+  );
+
+  const updateCrmLeads = useCallback(
+    (updater: (prev: CrmLeadRecord[]) => CrmLeadRecord[], skipCloudPush = false) => {
+      setCrmLeads((prev) => {
+        const next = updater(prev);
+        saveCrmLeads(next);
+        if (!skipCloudPush) {
+          scheduleCloudPush(next);
+        }
+        return next;
+      });
+    },
+    [scheduleCloudPush]
+  );
+
+  const changeUiMode = (nextMode: ProspectorUiMode) => {
+    setUiMode(nextMode);
+    try {
+      window.localStorage.setItem(STORAGE_UI_MODE_KEY, nextMode);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (pushTimerRef.current !== null) {
+        window.clearTimeout(pushTimerRef.current);
+      }
+    };
   }, []);
 
   const fetchBatchPreviewStats = useCallback(async (slugs: string[]) => {
@@ -613,26 +707,71 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
   useEffect(() => {
     if (storageStatus !== 'ready') return;
-    const slugs = [
-      ...crmLeads.map((l) => l.slug),
-      ...allLeads.map((l) => getEffectiveSlug(l)),
-    ];
-    if (slugs.length === 0) return;
+
+    let cancelled = false;
+    const syncCloudAndStats = () => {
+      if (cancelled) return;
+      void fetchCloudCrm(workspaceKey)
+        .then((cloud) => {
+          if (cancelled || !cloud.ok || !cloud.configured) return;
+          const nowMs = Date.now();
+          setLastStatsSyncAt(new Date(nowMs).toISOString());
+          setCloudSyncStatus('synced');
+
+          if (cloud.statsBySlug && Object.keys(cloud.statsBySlug).length > 0) {
+            setPreviewStatsBySlug((prev) => ({ ...prev, ...cloud.statsBySlug }));
+          }
+
+          let shouldPushBack = false;
+          updateCrmLeads((prev) => {
+            const deletedIds = loadDeletedCrmIds();
+            const merged = mergeCrmLeadLists(prev, cloud.leads, deletedIds);
+            const withStats = cloud.statsBySlug
+              ? mergeRedisStatsIntoCrm(merged, cloud.statsBySlug, nowMs).leads
+              : merged;
+            if (prev.length > cloud.leads.length || deletedIds.length > 0) {
+              shouldPushBack = true;
+            }
+            return withStats;
+          }, true);
+
+          if (shouldPushBack) {
+            scheduleCloudPush(loadCrmLeads());
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setCloudSyncStatus('offline');
+        });
+    };
+
+    const initTimer = window.setTimeout(syncCloudAndStats, 250);
+    const intervalId = window.setInterval(syncCloudAndStats, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initTimer);
+      window.clearInterval(intervalId);
+    };
+  }, [scheduleCloudPush, storageStatus, updateCrmLeads, workspaceKey]);
+
+  useEffect(() => {
+    if (storageStatus !== 'ready') return;
+    const extraSlugs = allLeads.map((l) => getEffectiveSlug(l));
+    if (extraSlugs.length === 0) return;
 
     let cancelled = false;
     const runPoll = () => {
       if (cancelled) return;
-      void fetchBatchPreviewStats(slugs).catch(() => undefined);
+      void fetchBatchPreviewStats(extraSlugs).catch(() => undefined);
     };
 
-    const initTimer = window.setTimeout(runPoll, 400);
+    const initTimer = window.setTimeout(runPoll, 500);
     const intervalId = window.setInterval(runPoll, 60_000);
     return () => {
       cancelled = true;
       window.clearTimeout(initTimer);
       window.clearInterval(intervalId);
     };
-  }, [allLeads, crmLeads, fetchBatchPreviewStats, getEffectiveSlug, storageStatus]);
+  }, [allLeads, fetchBatchPreviewStats, getEffectiveSlug, storageStatus]);
 
   const crmMapBySlug = useMemo(() => {
     const map = new Map<string, CrmLeadRecord>();
@@ -788,14 +927,18 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
   const handleDeleteCrmLead = useCallback(
     (id: string) => {
+      const target = crmLeads.find((item) => item.id === id);
+      addDeletedCrmIds(target ? [id, target.slug] : [id]);
       updateCrmLeads((prev) => prev.filter((item) => item.id !== id));
     },
-    [updateCrmLeads]
+    [crmLeads, updateCrmLeads]
   );
 
   const handleClearCrm = useCallback(() => {
+    const allIds = crmLeads.flatMap((item) => [item.id, item.slug]);
+    addDeletedCrmIds(allIds);
     updateCrmLeads(() => []);
-  }, [updateCrmLeads]);
+  }, [crmLeads, updateCrmLeads]);
 
   const handleImportCrmLeads = useCallback(
     (imported: CrmLeadRecord[]) => {
@@ -975,12 +1118,78 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               </span>
             </span>
 
+            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/15 dark:bg-[#141820]">
+              <button
+                type="button"
+                onClick={() => changeUiMode('easy')}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                  uiMode === 'easy'
+                    ? 'bg-[#EB0A1E] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                🌟 Modo Fácil
+              </button>
+              <button
+                type="button"
+                onClick={() => changeUiMode('expert')}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                  uiMode === 'expert'
+                    ? 'bg-slate-900 text-white shadow-xs dark:bg-white dark:text-[#0B0D11]'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                }`}
+              >
+                ⚙️ Modo Experto
+              </button>
+            </div>
+
             <ThemeToggle />
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+        {uiMode === 'easy' ? (
+          <EasySalesMode
+            origin={origin}
+            niche={niche}
+            onSelectNiche={(nextNiche) => selectNiche(nextNiche, false)}
+            radarZone={radarZone}
+            onChangeZone={updateRadarZone}
+            rawText={rawText}
+            onChangeRawText={handleRawTextChange}
+            whatsappLeads={parsed.whatsappLeads}
+            otherLeadsCount={parsed.otherLeads.length}
+            contactedMap={contactedMap}
+            onMarkContacted={markContacted}
+            resolveEffectiveLead={resolveEffectiveLead}
+            getPreviewLink={getPreviewLink}
+            publishLeadsBatch={publishLeadsBatch}
+            publishedSlugs={publishedSlugs}
+            getPublishKey={getPublishKey}
+            storageStatus={storageStatus}
+            waMode={waMode}
+            priceUsd={priceUsd}
+            activeSeller={activeSeller}
+            todaySendsCount={sentTodayOnActive}
+            dailySafeLimit={20}
+            onRecordSend={recordSendForActiveLine}
+            crmLeads={crmLeads}
+            dueTodayCount={crmDueTodayCount}
+            workspaceKey={workspaceKey}
+            cloudSyncStatus={cloudSyncStatus}
+            isSyncingStats={isSyncingStats}
+            lastStatsSyncAt={lastStatsSyncAt}
+            onRefreshStats={handleRefreshStats}
+            onSaveProspectToCrm={saveProspectToCrm}
+            onUpdateCrmLead={handleUpdateCrmLead}
+            onAdvanceCrmFollowUp={handleAdvanceCrmFollowUp}
+            onDeleteCrmLead={handleDeleteCrmLead}
+            onClearCrm={handleClearCrm}
+            onImportCrmLeads={handleImportCrmLeads}
+          />
+        ) : (
+          <>
         {/* Omnichannel Free Social & Maps Discovery Radar */}
         <section className="mb-6 rounded-3xl border border-sky-200 bg-linear-to-r from-sky-50 via-white to-indigo-50/70 p-5 shadow-sm sm:p-6 dark:border-sky-500/25 dark:from-[#131926] dark:via-[#141820] dark:to-[#1A1423] dark:shadow-xl">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -2268,6 +2477,8 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             </div>
           )}
         </section>
+        )}
+          </>
         )}
       </main>
     </div>

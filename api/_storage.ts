@@ -26,6 +26,8 @@ export type PreviewStatsEvent = 'view' | 'cta';
 
 export type PreviewDeviceKind = 'mobile' | 'desktop';
 
+export type PreviewCtaIntent = 'activate_100' | 'activate_150' | 'customize';
+
 export interface PreviewStatsRecord {
   slug: string;
   views: number;
@@ -33,6 +35,51 @@ export interface PreviewStatsRecord {
   lastViewedAt: string;
   lastCtaAt?: string;
   lastDevice?: PreviewDeviceKind;
+  lastIntent?: PreviewCtaIntent;
+}
+
+export type StoredCrmStage = 'contactado' | 'vio_demo' | 'interesado' | 'cerrado' | 'descartado';
+
+export type StoredCrmChannel =
+  | 'whatsapp'
+  | 'instagram'
+  | 'tiktok'
+  | 'facebook'
+  | 'telegram'
+  | 'call';
+
+export interface StoredCrmLead {
+  id: string;
+  slug: string;
+  name: string;
+  nicho: PreviewNicheKey;
+  address: string;
+  rating: string;
+  reviewsCount: string;
+  hours: string;
+  phoneDisplay: string;
+  whatsappNumber: string;
+  instagramHandle?: string;
+  tiktokHandle?: string;
+  facebookHandle?: string;
+  facebookUrl?: string;
+  telegramHandle?: string;
+  channel: StoredCrmChannel;
+  stage: StoredCrmStage;
+  previewUrl: string;
+  contactedAt: string;
+  followUpStep: 0 | 1 | 2;
+  nextFollowUpAt: string;
+  lastFollowUpAt?: string;
+  views: number;
+  ctaClicks: number;
+  lastViewedAt?: string;
+  lastCtaAt?: string;
+  lastDevice?: PreviewDeviceKind;
+  lastIntent?: PreviewCtaIntent;
+  dealUsd?: number;
+  notes?: string;
+  updatedAt: string;
 }
 
 export const PREVIEW_OG_IMAGES: Record<PreviewNicheKey, string> = {
@@ -237,11 +284,25 @@ export async function getPreviewRecord(
 }
 
 const STATS_TTL_SECONDS = 60 * 60 * 24 * 180;
+const CRM_TTL_SECONDS = 60 * 60 * 24 * 365;
+
+const VALID_CTA_INTENTS = new Set<PreviewCtaIntent>([
+  'activate_100',
+  'activate_150',
+  'customize',
+]);
+
+export function sanitizeCtaIntent(raw: unknown): PreviewCtaIntent | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const clean = raw.trim().toLowerCase() as PreviewCtaIntent;
+  return VALID_CTA_INTENTS.has(clean) ? clean : undefined;
+}
 
 export async function recordPreviewEvent(
   rawSlug: string,
   event: PreviewStatsEvent,
-  device?: PreviewDeviceKind
+  device?: PreviewDeviceKind,
+  intent?: PreviewCtaIntent
 ): Promise<{ stats: PreviewStatsRecord | null; provider: StorageProvider }> {
   const slug = sanitizePreviewSlug(rawSlug);
   const provider = detectStorageProvider();
@@ -253,6 +314,7 @@ export async function recordPreviewEvent(
   const key = `stats:${slug}`;
   const existing = await redis.get<PreviewStatsRecord>(key);
   const nowIso = new Date().toISOString();
+  const cleanIntent = sanitizeCtaIntent(intent);
 
   const next: PreviewStatsRecord = {
     slug,
@@ -261,12 +323,16 @@ export async function recordPreviewEvent(
     lastViewedAt: existing?.lastViewedAt || nowIso,
     lastCtaAt: existing?.lastCtaAt,
     lastDevice: device ?? existing?.lastDevice,
+    lastIntent: existing?.lastIntent,
   };
 
   if (event === 'view') {
     next.lastViewedAt = nowIso;
   } else if (event === 'cta') {
     next.lastCtaAt = nowIso;
+    if (cleanIntent) {
+      next.lastIntent = cleanIntent;
+    }
     if (!existing?.lastViewedAt) {
       next.lastViewedAt = nowIso;
     }
@@ -309,4 +375,234 @@ export async function getBatchPreviewStats(
   });
 
   return { statsBySlug, provider };
+}
+
+const VALID_CRM_STAGES = new Set<StoredCrmStage>([
+  'contactado',
+  'vio_demo',
+  'interesado',
+  'cerrado',
+  'descartado',
+]);
+
+const VALID_CRM_CHANNELS = new Set<StoredCrmChannel>([
+  'whatsapp',
+  'instagram',
+  'tiktok',
+  'facebook',
+  'telegram',
+  'call',
+]);
+
+const STAGE_RANK: Record<StoredCrmStage, number> = {
+  contactado: 0,
+  vio_demo: 1,
+  interesado: 2,
+  cerrado: 3,
+  descartado: 4,
+};
+
+export function sanitizeWorkspaceKey(raw?: string | null): string {
+  if (!raw || typeof raw !== 'string') return 'maom';
+  const clean = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 40);
+  return clean.length >= 2 ? clean : 'maom';
+}
+
+function clampString(val: unknown, maxLen: number): string {
+  if (typeof val !== 'string') return '';
+  return val.trim().slice(0, maxLen);
+}
+
+export function sanitizeStoredCrmLead(raw: unknown): StoredCrmLead | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+
+  const id = clampString(obj.id, 80);
+  const slug = sanitizePreviewSlug(String(obj.slug ?? ''));
+  const name = clampString(obj.name, 120);
+  if (!id || !slug || !name) return null;
+
+  const rawNicho = clampString(obj.nicho, 24) as PreviewNicheKey;
+  const nicho: PreviewNicheKey = VALID_NICHES.has(rawNicho) ? rawNicho : 'automotriz';
+
+  const rawChannel = clampString(obj.channel, 20) as StoredCrmChannel;
+  const channel: StoredCrmChannel = VALID_CRM_CHANNELS.has(rawChannel) ? rawChannel : 'whatsapp';
+
+  const rawStage = clampString(obj.stage, 20) as StoredCrmStage;
+  const stage: StoredCrmStage = VALID_CRM_STAGES.has(rawStage) ? rawStage : 'contactado';
+
+  const nowIso = new Date().toISOString();
+  const followUpRaw = obj.followUpStep;
+  const followUpStep: 0 | 1 | 2 = followUpRaw === 1 || followUpRaw === 2 ? followUpRaw : 0;
+
+  const views =
+    typeof obj.views === 'number' && Number.isFinite(obj.views) && obj.views > 0
+      ? Math.floor(obj.views)
+      : 0;
+  const ctaClicks =
+    typeof obj.ctaClicks === 'number' && Number.isFinite(obj.ctaClicks) && obj.ctaClicks > 0
+      ? Math.floor(obj.ctaClicks)
+      : 0;
+
+  const dealRaw =
+    typeof obj.dealUsd === 'number' && Number.isFinite(obj.dealUsd) && obj.dealUsd > 0
+      ? Math.round(obj.dealUsd)
+      : undefined;
+
+  const lastDevice: PreviewDeviceKind | undefined =
+    obj.lastDevice === 'mobile' || obj.lastDevice === 'desktop' ? obj.lastDevice : undefined;
+
+  const lastIntent = sanitizeCtaIntent(obj.lastIntent);
+
+  const sanitized: StoredCrmLead = {
+    id,
+    slug,
+    name,
+    nicho,
+    address: clampString(obj.address, 200),
+    rating: clampString(obj.rating, 10),
+    reviewsCount: clampString(obj.reviewsCount, 20),
+    hours: clampString(obj.hours, 120),
+    phoneDisplay: clampString(obj.phoneDisplay, 40),
+    whatsappNumber: clampString(obj.whatsappNumber, 25),
+    channel,
+    stage,
+    previewUrl: clampString(obj.previewUrl, 500),
+    contactedAt: clampString(obj.contactedAt, 40) || nowIso,
+    followUpStep,
+    nextFollowUpAt: clampString(obj.nextFollowUpAt, 40) || nowIso,
+    views,
+    ctaClicks,
+    updatedAt: clampString(obj.updatedAt, 40) || nowIso,
+  };
+
+  const ig = clampString(obj.instagramHandle, 80);
+  if (ig) sanitized.instagramHandle = ig;
+  const tt = clampString(obj.tiktokHandle, 80);
+  if (tt) sanitized.tiktokHandle = tt;
+  const fb = clampString(obj.facebookHandle, 80);
+  if (fb) sanitized.facebookHandle = fb;
+  const fbUrl = clampString(obj.facebookUrl, 300);
+  if (fbUrl) sanitized.facebookUrl = fbUrl;
+  const tg = clampString(obj.telegramHandle, 80);
+  if (tg) sanitized.telegramHandle = tg;
+  const lastFu = clampString(obj.lastFollowUpAt, 40);
+  if (lastFu) sanitized.lastFollowUpAt = lastFu;
+  const lastView = clampString(obj.lastViewedAt, 40);
+  if (lastView) sanitized.lastViewedAt = lastView;
+  const lastCta = clampString(obj.lastCtaAt, 40);
+  if (lastCta) sanitized.lastCtaAt = lastCta;
+  if (lastDevice) sanitized.lastDevice = lastDevice;
+  if (lastIntent) sanitized.lastIntent = lastIntent;
+  if (dealRaw !== undefined) sanitized.dealUsd = dealRaw;
+  const notes = clampString(obj.notes, 400);
+  if (notes) sanitized.notes = notes;
+
+  return sanitized;
+}
+
+function pickLatestIso(a?: string, b?: string): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return Date.parse(a) >= Date.parse(b) ? a : b;
+}
+
+function mergeTwoStoredCrmLeads(base: StoredCrmLead, incoming: StoredCrmLead): StoredCrmLead {
+  const baseUpdated = Date.parse(base.updatedAt) || 0;
+  const incUpdated = Date.parse(incoming.updatedAt) || 0;
+  const primary = incUpdated >= baseUpdated ? incoming : base;
+  const secondary = primary === incoming ? base : incoming;
+
+  const lastViewedAt = pickLatestIso(base.lastViewedAt, incoming.lastViewedAt);
+  const lastCtaAt = pickLatestIso(base.lastCtaAt, incoming.lastCtaAt);
+
+  let stage: StoredCrmStage = primary.stage;
+  if (primary.stage !== 'descartado' && secondary.stage !== 'descartado') {
+    stage = STAGE_RANK[primary.stage] >= STAGE_RANK[secondary.stage] ? primary.stage : secondary.stage;
+  }
+
+  let lastIntent = primary.lastIntent ?? secondary.lastIntent;
+  if (incoming.lastCtaAt && (!base.lastCtaAt || Date.parse(incoming.lastCtaAt) >= Date.parse(base.lastCtaAt))) {
+    lastIntent = incoming.lastIntent ?? lastIntent;
+  }
+
+  return {
+    ...secondary,
+    ...primary,
+    stage,
+    followUpStep:
+      primary.followUpStep >= secondary.followUpStep ? primary.followUpStep : secondary.followUpStep,
+    views: Math.max(base.views, incoming.views),
+    ctaClicks: Math.max(base.ctaClicks, incoming.ctaClicks),
+    lastViewedAt,
+    lastCtaAt,
+    lastDevice: primary.lastDevice ?? secondary.lastDevice,
+    lastIntent,
+    notes: primary.notes || secondary.notes,
+    phoneDisplay: primary.phoneDisplay || secondary.phoneDisplay,
+    whatsappNumber: primary.whatsappNumber || secondary.whatsappNumber,
+    dealUsd: primary.dealUsd ?? secondary.dealUsd,
+    updatedAt: pickLatestIso(base.updatedAt, incoming.updatedAt) ?? primary.updatedAt,
+  };
+}
+
+export async function getCloudCrmLeads(
+  rawWorkspaceKey: string
+): Promise<{ workspaceKey: string; leads: StoredCrmLead[]; provider: StorageProvider }> {
+  const workspaceKey = sanitizeWorkspaceKey(rawWorkspaceKey);
+  const provider = detectStorageProvider();
+  if (provider === 'none') {
+    return { workspaceKey, leads: [], provider };
+  }
+
+  const redis = createRedisClient();
+  const raw = await redis.get<unknown>(`crm:${workspaceKey}`);
+  const leads = Array.isArray(raw)
+    ? raw.map((item) => sanitizeStoredCrmLead(item)).filter((x): x is StoredCrmLead => x !== null)
+    : [];
+
+  return { workspaceKey, leads: leads.slice(0, 500), provider };
+}
+
+export async function mergeAndSaveCloudCrmLeads(
+  rawWorkspaceKey: string,
+  incomingRaw: unknown[],
+  deletedIdsRaw: string[] = []
+): Promise<{ workspaceKey: string; leads: StoredCrmLead[]; provider: StorageProvider }> {
+  const { workspaceKey, leads: existing, provider } = await getCloudCrmLeads(rawWorkspaceKey);
+  if (provider === 'none') {
+    throw new Error('STORAGE_NOT_CONFIGURED');
+  }
+
+  const deletedSet = new Set(
+    deletedIdsRaw.filter((id) => typeof id === 'string' && id.trim().length > 0).map((id) => id.trim())
+  );
+
+  const byKey = new Map<string, StoredCrmLead>();
+  for (const item of existing) {
+    if (deletedSet.has(item.id) || deletedSet.has(item.slug)) continue;
+    byKey.set(item.slug || item.id, item);
+  }
+
+  for (const rawItem of incomingRaw) {
+    const clean = sanitizeStoredCrmLead(rawItem);
+    if (!clean) continue;
+    if (deletedSet.has(clean.id) || deletedSet.has(clean.slug)) continue;
+    const mapKey = clean.slug || clean.id;
+    const prev = byKey.get(mapKey);
+    byKey.set(mapKey, prev ? mergeTwoStoredCrmLeads(prev, clean) : clean);
+  }
+
+  const merged = Array.from(byKey.values())
+    .sort((a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0))
+    .slice(0, 500);
+
+  const redis = createRedisClient();
+  await redis.set(`crm:${workspaceKey}`, merged, { ex: CRM_TTL_SECONDS });
+
+  return { workspaceKey, leads: merged, provider };
 }

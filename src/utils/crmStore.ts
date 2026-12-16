@@ -36,6 +36,8 @@ export function appendOwnerParam(url: string): string {
   return `${url}${url.includes('?') ? '&' : '?'}owner=1`;
 }
 
+export type PreviewCtaIntent = 'activate_100' | 'activate_150' | 'customize';
+
 export interface PreviewStatsDto {
   slug: string;
   views: number;
@@ -43,6 +45,7 @@ export interface PreviewStatsDto {
   lastViewedAt: string;
   lastCtaAt?: string;
   lastDevice?: 'mobile' | 'desktop';
+  lastIntent?: PreviewCtaIntent;
 }
 
 export interface CrmLeadRecord {
@@ -73,6 +76,7 @@ export interface CrmLeadRecord {
   lastViewedAt?: string;
   lastCtaAt?: string;
   lastDevice?: 'mobile' | 'desktop';
+  lastIntent?: PreviewCtaIntent;
   dealUsd?: number;
   notes?: string;
   updatedAt: string;
@@ -320,7 +324,8 @@ export function mergeRedisStatsIntoCrm(
       nextStage !== lead.stage ||
       (stat.lastViewedAt && stat.lastViewedAt !== lead.lastViewedAt) ||
       (stat.lastCtaAt && stat.lastCtaAt !== lead.lastCtaAt) ||
-      (stat.lastDevice && stat.lastDevice !== lead.lastDevice);
+      (stat.lastDevice && stat.lastDevice !== lead.lastDevice) ||
+      (stat.lastIntent && stat.lastIntent !== lead.lastIntent);
 
     if (!statsChanged) return lead;
 
@@ -336,6 +341,7 @@ export function mergeRedisStatsIntoCrm(
       lastViewedAt: stat.lastViewedAt || lead.lastViewedAt,
       lastCtaAt: stat.lastCtaAt || lead.lastCtaAt,
       lastDevice: stat.lastDevice || lead.lastDevice,
+      lastIntent: stat.lastIntent || lead.lastIntent,
       stage: nextStage,
       updatedAt: nowIso,
     };
@@ -436,12 +442,14 @@ export function buildFollowUpPitch(params: {
 
   return (
     `¡Excelente decisión, equipo de *${lead.name}*! 🙌\n\n` +
-    `Para activar su página web definitiva (${lead.previewUrl}) con su dominio propio, sus fotos reales y cualquier ajuste a medida, la inversión única es de *${priceLabel}*.\n\n` +
-    `Pueden abonar cómodamente por:\n` +
+    `Para activar la página web (${lead.previewUrl}) lista para trabajar en 24-48h, tenemos estas dos opciones de pago único:\n` +
+    `• *Plan Express ($100 USD):* tu web funcionando con tus fotos reales, logo y botón directo a WhatsApp.\n` +
+    `• *Plan Profesional ($150 USD / ${priceLabel}):* todo lo anterior + tu dominio propio (.com) por 1 año.\n\n` +
+    `Puedes iniciar con el *50%* por:\n` +
     `• Pago Móvil / Transferencia (tasa BCV)\n` +
     `• Binance USDT\n` +
     `• Zelle\n\n` +
-    `Apenas me pasen su logo/fotos y el comprobante por aquí, en 24-48h queda 100% online 🚀`
+    `Solo indícame qué plan prefieres y pásame tu logo y 3-4 fotos del local para arrancar hoy 🚀`
   );
 }
 
@@ -463,7 +471,12 @@ export function formatRelativeTimeEs(isoDate?: string, now = Date.now()): string
 export function formatDueLabelEs(lead: CrmLeadRecord, now = Date.now()): string {
   const urgency = getLeadUrgency(lead, now);
   if (urgency === 'done') return lead.stage === 'cerrado' ? 'Cliente cerrado' : 'Descartado';
-  if (urgency === 'hot_cta') return '¡Tocó Activar Web!';
+  if (urgency === 'hot_cta') {
+    if (lead.lastIntent === 'activate_100') return '🔥 ¡Pidió Plan $100!';
+    if (lead.lastIntent === 'activate_150') return '🔥 ¡Pidió Plan $150!';
+    if (lead.lastIntent === 'customize') return '✏️ ¡Pidió personalizar web!';
+    return '¡Tocó Activar Web!';
+  }
   if (urgency === 'hot_viewer') {
     const rel = formatRelativeTimeEs(lead.lastViewedAt, now);
     return rel ? `Vio tu demo ${rel}` : 'Vio tu demo';
@@ -529,4 +542,141 @@ export function exportCrmToCsv(leads: CrmLeadRecord[]): string {
   );
 
   return `\uFEFF${[headers.join(','), ...rows].join('\n')}`;
+}
+
+const CRM_STAGE_RANK: Record<CrmStage, number> = {
+  contactado: 0,
+  vio_demo: 1,
+  interesado: 2,
+  cerrado: 3,
+  descartado: 4,
+};
+
+function pickLatestDate(a?: string, b?: string): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return Date.parse(a) >= Date.parse(b) ? a : b;
+}
+
+function mergeTwoLeads(base: CrmLeadRecord, incoming: CrmLeadRecord): CrmLeadRecord {
+  const baseUpdated = Date.parse(base.updatedAt) || 0;
+  const incUpdated = Date.parse(incoming.updatedAt) || 0;
+  const primary = incUpdated >= baseUpdated ? incoming : base;
+  const secondary = primary === incoming ? base : incoming;
+
+  let stage: CrmStage = primary.stage;
+  if (primary.stage !== 'descartado' && secondary.stage !== 'descartado') {
+    stage =
+      CRM_STAGE_RANK[primary.stage] >= CRM_STAGE_RANK[secondary.stage]
+        ? primary.stage
+        : secondary.stage;
+  }
+
+  return {
+    ...secondary,
+    ...primary,
+    stage,
+    followUpStep:
+      primary.followUpStep >= secondary.followUpStep ? primary.followUpStep : secondary.followUpStep,
+    views: Math.max(base.views, incoming.views),
+    ctaClicks: Math.max(base.ctaClicks, incoming.ctaClicks),
+    lastViewedAt: pickLatestDate(base.lastViewedAt, incoming.lastViewedAt),
+    lastCtaAt: pickLatestDate(base.lastCtaAt, incoming.lastCtaAt),
+    lastDevice: primary.lastDevice ?? secondary.lastDevice,
+    lastIntent: primary.lastIntent ?? secondary.lastIntent,
+    notes: primary.notes || secondary.notes,
+    phoneDisplay: primary.phoneDisplay || secondary.phoneDisplay,
+    whatsappNumber: primary.whatsappNumber || secondary.whatsappNumber,
+    dealUsd: primary.dealUsd ?? secondary.dealUsd,
+    updatedAt: pickLatestDate(base.updatedAt, incoming.updatedAt) ?? primary.updatedAt,
+  };
+}
+
+export function mergeCrmLeadLists(
+  localLeads: CrmLeadRecord[],
+  remoteLeads: CrmLeadRecord[],
+  deletedIds: string[] = []
+): CrmLeadRecord[] {
+  const deletedSet = new Set(deletedIds.filter(Boolean));
+  const byKey = new Map<string, CrmLeadRecord>();
+
+  for (const item of remoteLeads) {
+    if (deletedSet.has(item.id) || deletedSet.has(item.slug)) continue;
+    byKey.set(item.slug || item.id, item);
+  }
+
+  for (const item of localLeads) {
+    if (deletedSet.has(item.id) || deletedSet.has(item.slug)) continue;
+    const key = item.slug || item.id;
+    const prev = byKey.get(key);
+    byKey.set(key, prev ? mergeTwoLeads(prev, item) : item);
+  }
+
+  return Array.from(byKey.values()).sort(
+    (a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0)
+  );
+}
+
+export interface DailySalesProgress {
+  closedTodayUsd: number;
+  closedTotalUsd: number;
+  contactedTodayCount: number;
+  hotLeadsCount: number;
+  totalViews: number;
+}
+
+export function getDailySalesProgress(
+  leads: CrmLeadRecord[],
+  defaultPriceUsd: number,
+  now = Date.now()
+): DailySalesProgress {
+  const todayKey = new Date(now).toISOString().slice(0, 10);
+  let closedTodayUsd = 0;
+  let closedTotalUsd = 0;
+  let contactedTodayCount = 0;
+  let hotLeadsCount = 0;
+  let totalViews = 0;
+
+  for (const lead of leads) {
+    totalViews += lead.views;
+    const amount = lead.dealUsd ?? defaultPriceUsd;
+
+    if (lead.stage === 'cerrado') {
+      closedTotalUsd += amount;
+      if ((lead.updatedAt ?? '').slice(0, 10) === todayKey) {
+        closedTodayUsd += amount;
+      }
+    } else if (lead.stage !== 'descartado') {
+      if (lead.views > 0 || lead.ctaClicks > 0 || lead.stage === 'interesado') {
+        hotLeadsCount += 1;
+      }
+    }
+
+    if ((lead.contactedAt ?? '').slice(0, 10) === todayKey) {
+      contactedTodayCount += 1;
+    }
+  }
+
+  return {
+    closedTodayUsd,
+    closedTotalUsd,
+    contactedTodayCount,
+    hotLeadsCount,
+    totalViews,
+  };
+}
+
+export function buildQuickWhatsAppPitch(params: {
+  businessName: string;
+  previewUrl: string;
+  nicheLabel?: string;
+}): string {
+  const { businessName, previewUrl, nicheLabel } = params;
+  const nicheHint = nicheLabel ? ` (${nicheLabel})` : '';
+  return (
+    `Hola, equipo de *${businessName}*${nicheHint} 👋\n\n` +
+    `Les diseñé una vista previa de página web con sus datos y botón directo a su WhatsApp para que los clientes de Google los consigan y escriban de una vez:\n\n` +
+    `👉 ${previewUrl}\n\n` +
+    `Si les gusta cómo quedó, podemos adaptarla con sus fotos reales hoy mismo sin compromiso. ¿La pudieron abrir?`
+  );
 }

@@ -4,6 +4,7 @@ import {
   getBatchPreviewStats,
   getPreviewRecord,
   recordPreviewEvent,
+  sanitizeCtaIntent,
   sanitizePreviewPayload,
   sanitizePreviewSlug,
   savePreviewRecord,
@@ -136,6 +137,7 @@ export async function POST(request: Request): Promise<Response> {
       const rawDevice = String(body?.device ?? '').toLowerCase();
       const device: PreviewDeviceKind | undefined =
         rawDevice === 'mobile' || rawDevice === 'desktop' ? rawDevice : undefined;
+      const intent = sanitizeCtaIntent(body?.intent);
 
       if (!slug) {
         return Response.json(
@@ -144,7 +146,7 @@ export async function POST(request: Request): Promise<Response> {
         );
       }
 
-      const { stats } = await recordPreviewEvent(slug, event, device);
+      const { stats } = await recordPreviewEvent(slug, event, device, intent);
       metric('api.preview.track_ms', Math.round(performance.now() - startedAt), {
         event,
       });
