@@ -1307,7 +1307,17 @@ export function DulceIlusionLanding({
               </p>
             </div>
 
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+            <div className="mt-5 overflow-hidden rounded-2xl border border-white/20 bg-black/25 shadow-md">
+              <iframe
+                title={`Mapa de ubicación de ${demo.identity.brandName}`}
+                src={demo.identity.mapEmbedUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-44 w-full border-0 sm:h-48"
+              />
+            </div>
+
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
               <a
                 href={buildDemoWhatsAppUrl(
                   demo.identity.whatsappNumber,

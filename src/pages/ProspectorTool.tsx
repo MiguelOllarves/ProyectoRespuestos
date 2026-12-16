@@ -36,6 +36,7 @@ import { EasySalesMode } from '../components/EasySalesMode';
 import { InstagramIcon, WhatsAppIcon } from '../components/Icons';
 import { ProspectorCrmBoard } from '../components/ProspectorCrmBoard';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { VenezuelaLocationPicker } from '../components/VenezuelaLocationPicker';
 import {
   addDeletedCrmIds,
   clearDeletedCrmIds,
@@ -62,7 +63,6 @@ import {
 } from '../utils/crmStore';
 import {
   SAMPLE_GOOGLE_MAPS_DUMP,
-  VENEZUELA_ZONES,
   buildProspectWhatsAppPitch,
   buildSocialDiscoveryUrl,
   buildSocialDmPitch,
@@ -1078,12 +1078,13 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             {storageStatus === 'ready' ? (
-              <div className="hidden items-center gap-2 xl:flex">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 dark:border-sky-500/35 dark:bg-sky-500/12 dark:text-sky-300">
+              <div className="hidden items-center gap-2 2xl:flex">
+                <span
+                  title={storageProvider === 'redis' ? 'Upstash Redis' : 'Storage'}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 dark:border-sky-500/35 dark:bg-sky-500/12 dark:text-sky-300"
+                >
                   <Cloud className="h-3.5 w-3.5" />
-                  <span>
-                    Links Cortos Activos ({storageProvider === 'redis' ? 'Upstash Redis' : 'Storage'})
-                  </span>
+                  <span>Links Cortos Activos</span>
                 </span>
                 {allLeads.length > 0 && (
                   <button
@@ -1097,26 +1098,27 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     <RefreshCw
                       className={`h-3.5 w-3.5 ${isSyncingShortLinks ? 'animate-spin text-sky-500 dark:text-sky-400' : ''}`}
                     />
-                    <span>{isSyncingShortLinks ? 'Publicando...' : 'Sincronizar links'}</span>
+                    <span>{isSyncingShortLinks ? 'Publicando...' : 'Sincronizar'}</span>
                   </button>
                 )}
               </div>
             ) : storageStatus === 'unconfigured' ? (
-              <span className="hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-700 xl:inline-flex dark:border-amber-500/35 dark:bg-amber-500/12 dark:text-amber-300">
+              <span
+                title="Links Cortos: falta activar Storage"
+                className="hidden items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-extrabold text-amber-700 2xl:inline-flex dark:border-amber-500/35 dark:bg-amber-500/12 dark:text-amber-300"
+              >
                 <CloudOff className="h-3.5 w-3.5" />
-                <span>Links Cortos: falta activar Storage</span>
+                <span>Storage inactivo</span>
               </span>
             ) : (
-              <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600 xl:inline-flex dark:border-white/15 dark:bg-white/5 dark:text-slate-300">
-                <span>Verificando Storage...</span>
+              <span className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-bold text-slate-600 2xl:inline-flex dark:border-white/15 dark:bg-white/5 dark:text-slate-300">
+                <span>Verificando...</span>
               </span>
             )}
 
-            <span className="hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-extrabold text-emerald-700 lg:inline-flex dark:border-emerald-500/35 dark:bg-emerald-500/12 dark:text-emerald-400">
-              <Users className="h-3.5 w-3.5" />
-              <span>
-                {parsed.whatsappLeads.length} prospectos sin web y con WhatsApp listos para cerrar
-              </span>
+            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-700 2xl:inline-flex dark:border-emerald-500/35 dark:bg-emerald-500/12 dark:text-emerald-400">
+              <Users className="h-3.5 w-3.5 shrink-0" />
+              <span>{parsed.whatsappLeads.length} WhatsApp listos</span>
             </span>
 
             <div className="inline-flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-100 p-0.5 sm:gap-1 sm:p-1 dark:border-white/15 dark:bg-[#141820]">
@@ -1146,7 +1148,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               </button>
             </div>
 
-            <ThemeToggle />
+            <ThemeToggle compact />
           </div>
         </div>
       </header>
@@ -1196,7 +1198,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           <>
         {/* Omnichannel Free Social & Maps Discovery Radar */}
         <section className="mb-6 rounded-3xl border border-sky-200 bg-linear-to-r from-sky-50 via-white to-indigo-50/70 p-5 shadow-sm sm:p-6 dark:border-sky-500/25 dark:from-[#131926] dark:via-[#141820] dark:to-[#1A1423] dark:shadow-xl">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-100/80 px-3 py-1 text-[11px] font-extrabold tracking-widest text-sky-800 uppercase dark:border-sky-500/35 dark:bg-sky-500/12 dark:text-sky-300">
                 <Radar className="h-3.5 w-3.5" />
@@ -1210,7 +1212,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 en Redes y Google en 1 clic
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                1) Elige ciudad y abre cualquier red → 2) Copia los resultados (
+                1) Elige estado/ciudad en Venezuela y abre cualquier red → 2) Copia los resultados (
                 <code className="rounded bg-slate-200/80 px-1 py-0.5 text-slate-800 dark:bg-white/10 dark:text-slate-100">
                   Ctrl+A
                 </code>{' '}
@@ -1226,39 +1228,15 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               </p>
             </div>
 
-            <div className="w-full max-w-xs shrink-0">
-              <label
-                htmlFor="radar-zone"
-                className="block text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400"
-              >
-                Ciudad o Zona en Venezuela
-              </label>
-              <input
-                id="radar-zone"
-                type="text"
-                value={radarZone}
-                onChange={(e) => updateRadarZone(e.target.value)}
-                placeholder="Ej. Caracas, Chacao, Valencia..."
-                className="prospector-input mt-1 w-full rounded-xl px-3.5 py-2 text-xs font-bold"
-              />
-            </div>
-          </div>
-
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {VENEZUELA_ZONES.map((z) => (
-              <button
-                key={z}
-                type="button"
-                onClick={() => updateRadarZone(z)}
-                className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                  radarZone === z
-                    ? 'border-sky-500 bg-sky-100 text-sky-800 dark:border-sky-400 dark:bg-sky-500/20 dark:text-sky-200'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-400 dark:hover:border-white/25 dark:hover:text-white'
-                }`}
-              >
-                {z}
-              </button>
-            ))}
+            <VenezuelaLocationPicker
+              idPrefix="expert-loc"
+              title="Estado, Ciudad y Mapa en Venezuela (24 Estados)"
+              value={radarZone}
+              onChange={updateRadarZone}
+              nicheSearchTerm={NICHE_TEMPLATES[niche].shortLabel}
+              nicheLabel={NICHE_TEMPLATES[niche].shortLabel}
+              defaultMapOpen={false}
+            />
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-6">

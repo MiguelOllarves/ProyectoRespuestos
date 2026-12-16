@@ -50,6 +50,7 @@ import { WhatsAppIcon } from './Icons';
 import { ProspectorCrmBoard } from './ProspectorCrmBoard';
 import { SalesScriptsPanel } from './SalesScriptsPanel';
 import { SocialShareKit } from './SocialShareKit';
+import { VenezuelaLocationPicker } from './VenezuelaLocationPicker';
 
 interface EasySalesModeProps {
   origin: string;
@@ -626,8 +627,8 @@ export function EasySalesMode({
             </div>
           </div>
 
-          {/* 4 Clean Inputs (Only Name is required!) */}
-          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {/* 3 Clean Inputs (Only Name is required!) */}
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <label
                 htmlFor="express-name"
@@ -678,23 +679,18 @@ export function EasySalesMode({
                 className="prospector-input w-full rounded-2xl px-4 py-3 text-sm font-bold"
               />
             </div>
+          </div>
 
-            <div>
-              <label
-                htmlFor="express-zone"
-                className="mb-1.5 block text-xs font-extrabold tracking-wide text-slate-700 uppercase dark:text-slate-300"
-              >
-                Ciudad o Zona
-              </label>
-              <input
-                id="express-zone"
-                type="text"
-                value={expressZone}
-                onChange={(e) => setExpressZone(e.target.value)}
-                placeholder="Ej. Chacao, Caracas"
-                className="prospector-input w-full rounded-2xl px-4 py-3 text-sm font-bold"
-              />
-            </div>
+          <div className="mt-4">
+            <VenezuelaLocationPicker
+              idPrefix="express-loc"
+              title="4. Estado, Ciudad y Mapa del Negocio (24 Estados)"
+              value={expressZone}
+              onChange={setExpressZone}
+              nicheSearchTerm={selectedNicheMeta.mapsQuery}
+              nicheLabel={selectedNicheMeta.label}
+              defaultMapOpen={true}
+            />
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -821,19 +817,14 @@ export function EasySalesMode({
               </div>
 
               <div className="mt-3">
-                <label
-                  htmlFor="easy-maps-zone"
-                  className="mb-1 block text-[11px] font-bold text-slate-500 uppercase dark:text-slate-400"
-                >
-                  Ciudad o Zona
-                </label>
-                <input
-                  id="easy-maps-zone"
-                  type="text"
+                <VenezuelaLocationPicker
+                  idPrefix="maps-loc"
+                  title="Estado, Ciudad y Mapa de Búsqueda"
                   value={radarZone}
-                  onChange={(e) => onChangeZone(e.target.value)}
-                  placeholder="Caracas, Valencia, Maracay..."
-                  className="prospector-input w-full rounded-xl px-3.5 py-2 text-xs font-bold"
+                  onChange={onChangeZone}
+                  nicheSearchTerm={selectedNicheMeta.mapsQuery}
+                  nicheLabel={selectedNicheMeta.label}
+                  defaultMapOpen={true}
                 />
               </div>
 
