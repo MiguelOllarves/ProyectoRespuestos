@@ -3,6 +3,8 @@ export type AppointmentStatus = 'confirmada' | 'en_silla' | 'completada' | 'no_a
 export type AppointmentType = 'Normal' | 'VIP' | 'Bloqueo';
 export type PaymentMethod = 'efectivo_usd' | 'pago_movil' | 'zelle_binance' | 'punto';
 
+export const PRODUCT_COMMISSION_KEY = '__products__';
+
 export interface BarberStaff {
   id: string;
   name: string;
@@ -10,6 +12,7 @@ export interface BarberStaff {
   role: string;
   chair: string;
   commissionRate: number;
+  serviceCommissions: Record<string, number>;
   avatarBg: string;
   initials: string;
 }
@@ -37,6 +40,8 @@ export interface BarberAppointment {
   clientId: string;
   clientName: string;
   clientPhone: string;
+  clientCedula?: string;
+  clientEmail?: string;
   serviceId: string;
   serviceName: string;
   startMinutes: number;
@@ -54,6 +59,9 @@ export interface BarberNotification {
   kind: 'solicitud' | 'movida';
   clientName: string;
   clientPhone: string;
+  clientCedula?: string;
+  clientBirthDate?: string;
+  clientEmail?: string;
   staffId: string;
   chair: string;
   serviceId: string;
@@ -78,7 +86,10 @@ export interface BarberVisitRecord {
 export interface BarberClient {
   id: string;
   name: string;
+  cedula: string;
+  birthDate: string;
   phone: string;
+  email: string;
   preferredStaffId: string;
   notes: string;
   pastVisits: BarberVisitRecord[];
@@ -90,6 +101,9 @@ export interface PosSaleItem {
   qty: number;
   priceUsd: number;
   discountPct: number;
+  serviceId?: string;
+  isProduct?: boolean;
+  commissionPct?: number;
 }
 
 export interface PosSale {
@@ -102,6 +116,8 @@ export interface PosSale {
   staffName: string;
   items: PosSaleItem[];
   totalUsd: number;
+  barberCommissionUsd: number;
+  shopNetUsd: number;
   bcvRate: number;
   totalBs: number;
   paymentMethod: PaymentMethod;
@@ -280,6 +296,18 @@ export function buildSmsUrl(phone: string, message: string): string {
   return `sms:${clean}?body=${encodeURIComponent(message)}`;
 }
 
+export function buildEmailUrl(email: string, subject: string, body: string): string {
+  const cleanEmail = (email || '').trim().replaceAll(/\s+/g, '');
+  return `mailto:${cleanEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+export function isBirthdayInCurrentMonth(birthDate: string, referenceDateKey: string): boolean {
+  if (!birthDate || !referenceDateKey) return false;
+  const [, bMonth] = birthDate.split('-');
+  const [, rMonth] = referenceDateKey.split('-');
+  return Boolean(bMonth && rMonth && bMonth === rMonth);
+}
+
 export function computeSaleItemTotalUsd(item: PosSaleItem): number {
   const gross = item.qty * item.priceUsd;
   const discount = Math.max(0, Math.min(100, item.discountPct)) / 100;
@@ -292,6 +320,88 @@ export function computeSaleTotalUsd(items: PosSaleItem[]): number {
   );
 }
 
+export function getBarberCommissionPct(
+  staff: BarberStaff,
+  serviceId?: string,
+  isProduct?: boolean
+): number {
+  if (isProduct) {
+    const prodPct = staff.serviceCommissions?.[PRODUCT_COMMISSION_KEY];
+    return Number.isFinite(prodPct) ? prodPct : 15;
+  }
+  if (serviceId && staff.serviceCommissions && Number.isFinite(staff.serviceCommissions[serviceId])) {
+    return staff.serviceCommissions[serviceId];
+  }
+  return Math.round((staff.commissionRate || 0.5) * 100);
+}
+
+export function computeSaleCommissionSplit(
+  items: PosSaleItem[],
+  staff: BarberStaff
+): { totalUsd: number; barberCommissionUsd: number; shopNetUsd: number } {
+  const totalUsd = computeSaleTotalUsd(items);
+  let barberRaw = 0;
+
+  for (const item of items) {
+    const lineTotal = computeSaleItemTotalUsd(item);
+    const pct =
+      item.commissionPct !== undefined
+        ? Math.max(0, Math.min(100, item.commissionPct))
+        : getBarberCommissionPct(staff, item.serviceId, item.isProduct);
+    barberRaw += lineTotal * (pct / 100);
+  }
+
+  const barberCommissionUsd = Math.round(barberRaw * 100) / 100;
+  const shopNetUsd = Math.max(0, Math.round((totalUsd - barberCommissionUsd) * 100) / 100);
+  return { totalUsd, barberCommissionUsd, shopNetUsd };
+}
+
+export interface BarberLiveMetrics {
+  status: 'en_silla' | 'disponible';
+  activeClientName?: string;
+  activeServiceName?: string;
+  cutsCount: number;
+  completedCount: number;
+  salesUsd: number;
+  commissionUsd: number;
+}
+
+export function getBarberLiveMetrics(
+  staff: BarberStaff,
+  dayAppointments: BarberAppointment[],
+  daySales: PosSale[]
+): BarberLiveMetrics {
+  const barberApts = dayAppointments.filter(
+    (a) => a.staffId === staff.id && a.type !== 'Bloqueo'
+  );
+  const active = barberApts.find((a) => a.status === 'en_silla');
+  const completedCount = barberApts.filter((a) => a.status === 'completada' || a.paid).length;
+  const barberSales = daySales.filter((s) => s.staffId === staff.id);
+  const salesUsd =
+    Math.round(barberSales.reduce((sum, s) => sum + s.totalUsd, 0) * 100) / 100;
+  const commissionUsd =
+    Math.round(
+      barberSales.reduce(
+        (sum, s) =>
+          sum +
+          (Number.isFinite(s.barberCommissionUsd)
+            ? s.barberCommissionUsd
+            : computeSaleCommissionSplit(s.items, staff).barberCommissionUsd),
+        0
+      ) * 100
+    ) / 100;
+
+  return {
+    status: active ? 'en_silla' : 'disponible',
+    activeClientName: active?.clientName,
+    activeServiceName: active?.serviceName,
+    cutsCount: barberApts.length,
+    completedCount,
+    salesUsd,
+    commissionUsd,
+  };
+}
+
 const DEFAULT_STAFF: BarberStaff[] = [
   {
     id: 'st-andres',
@@ -300,6 +410,16 @@ const DEFAULT_STAFF: BarberStaff[] = [
     role: 'Master Fade',
     chair: 'Silla Principal',
     commissionRate: 0.5,
+    serviceCommissions: {
+      'srv-fade': 50,
+      'srv-clasico': 50,
+      'srv-combo': 55,
+      'srv-barba': 50,
+      'srv-facial': 45,
+      'srv-cejas': 50,
+      'srv-vip': 55,
+      [PRODUCT_COMMISSION_KEY]: 15,
+    },
     avatarBg: 'bg-[#4F7CF7]',
     initials: 'AM',
   },
@@ -310,6 +430,16 @@ const DEFAULT_STAFF: BarberStaff[] = [
     role: 'Barba & Tijera',
     chair: 'Silla 2',
     commissionRate: 0.5,
+    serviceCommissions: {
+      'srv-fade': 45,
+      'srv-clasico': 50,
+      'srv-combo': 50,
+      'srv-barba': 55,
+      'srv-facial': 40,
+      'srv-cejas': 50,
+      'srv-vip': 50,
+      [PRODUCT_COMMISSION_KEY]: 15,
+    },
     avatarBg: 'bg-[#F2B84B]',
     initials: 'CM',
   },
@@ -320,6 +450,16 @@ const DEFAULT_STAFF: BarberStaff[] = [
     role: 'Color & Grooming',
     chair: 'Silla VIP',
     commissionRate: 0.5,
+    serviceCommissions: {
+      'srv-fade': 45,
+      'srv-clasico': 45,
+      'srv-combo': 50,
+      'srv-barba': 50,
+      'srv-facial': 55,
+      'srv-cejas': 50,
+      'srv-vip': 55,
+      [PRODUCT_COMMISSION_KEY]: 20,
+    },
     avatarBg: 'bg-[#5CC9BE]',
     initials: 'LN',
   },
@@ -387,12 +527,16 @@ const DEFAULT_PRODUCTS: BarberProduct[] = [
 export function createInitialBarberHqState(overrides?: BarberHqOverrides): BarberHqState {
   const todayKey = formatDateKey(new Date());
   const tomorrowKey = shiftDateKey(todayKey, 1);
+  const currentMonth = todayKey.slice(5, 7);
 
   const clients: BarberClient[] = [
     {
       id: 'cl-gabriel',
       name: 'Gabriel Rojas',
+      cedula: 'V-24.815.320',
+      birthDate: `1996-${currentMonth}-19`,
       phone: '0412-9360419',
+      email: 'gabriel.rojas@gmail.com',
       preferredStaffId: 'st-andres',
       notes: 'Fade medio con navaja suave en nuca y cera mate.',
       pastVisits: [
@@ -404,7 +548,10 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
     {
       id: 'cl-alejandro',
       name: 'Alejandro Silva',
+      cedula: 'V-19.442.811',
+      birthDate: '1991-04-12',
       phone: '0414-2805346',
+      email: 'alejandro.silva@hotmail.com',
       preferredStaffId: 'st-carlos',
       notes: 'Corte ejecutivo a tijera sin rebajar mucho arriba.',
       pastVisits: [
@@ -415,7 +562,10 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
     {
       id: 'cl-mateo',
       name: 'Mateo Díaz',
+      cedula: 'V-26.310.904',
+      birthDate: '1998-08-25',
       phone: '0424-1612544',
+      email: 'mateodiaz.ccs@gmail.com',
       preferredStaffId: 'st-andres',
       notes: 'Viene cada 15 días. Prefiere horario de la mañana.',
       pastVisits: [
@@ -426,7 +576,10 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
     {
       id: 'cl-ricardo',
       name: 'Ricardo Blanco',
+      cedula: 'V-21.008.764',
+      birthDate: '1993-02-14',
       phone: '0412-6004528',
+      email: 'rblanco.vzla@gmail.com',
       preferredStaffId: 'st-carlos',
       notes: 'Barba cuadrada con aceite de argán.',
       pastVisits: [
@@ -436,7 +589,10 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
     {
       id: 'cl-santiago',
       name: 'Santiago Pérez',
+      cedula: 'V-27.951.203',
+      birthDate: `2000-${currentMonth}-28`,
       phone: '0424-2073256',
+      email: 'santiperez2000@gmail.com',
       preferredStaffId: 'st-luis',
       notes: 'Skin fade bajo + diseño de cejas.',
       pastVisits: [
@@ -446,7 +602,10 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
     {
       id: 'cl-daniel',
       name: 'Daniel Mendoza',
+      cedula: 'V-20.119.552',
+      birthDate: '1992-07-03',
       phone: '0414-3390221',
+      email: 'dmendoza.ing@gmail.com',
       preferredStaffId: 'st-andres',
       notes: 'Cliente puntual, paga por Pago Móvil.',
       pastVisits: [
@@ -456,7 +615,10 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
     {
       id: 'cl-diego',
       name: 'Diego Herrera',
+      cedula: 'V-25.670.118',
+      birthDate: '1997-11-09',
       phone: '0426-3156237',
+      email: 'diego.herrera@gmail.com',
       preferredStaffId: 'st-carlos',
       notes: 'Usa pomada mate al finalizar.',
       pastVisits: [
@@ -466,7 +628,10 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
     {
       id: 'cl-sebastian',
       name: 'Sebastián Ortiz',
+      cedula: 'V-28.412.690',
+      birthDate: '2001-05-16',
       phone: '0412-9500658',
+      email: 'sebastian.ortiz@gmail.com',
       preferredStaffId: 'st-luis',
       notes: 'Cliente nuevo recomendado por Instagram.',
       pastVisits: [
@@ -484,6 +649,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-gabriel',
       clientName: 'Gabriel Rojas',
       clientPhone: '0412-9360419',
+      clientCedula: 'V-24.815.320',
+      clientEmail: 'gabriel.rojas@gmail.com',
       serviceId: 'srv-fade',
       serviceName: 'Corte Skin Fade',
       startMinutes: 8 * 60 + 15,
@@ -503,6 +670,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-mateo',
       clientName: 'Mateo Díaz',
       clientPhone: '0424-1612544',
+      clientCedula: 'V-26.310.904',
+      clientEmail: 'mateodiaz.ccs@gmail.com',
       serviceId: 'srv-clasico',
       serviceName: 'Corte + Cejas',
       startMinutes: 9 * 60,
@@ -522,6 +691,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-alejandro',
       clientName: 'Alejandro Silva',
       clientPhone: '0414-2805346',
+      clientCedula: 'V-19.442.811',
+      clientEmail: 'alejandro.silva@hotmail.com',
       serviceId: 'srv-combo',
       serviceName: 'Combo Corte + Barba',
       startMinutes: 9 * 60,
@@ -541,13 +712,15 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-ricardo',
       clientName: 'Ricardo Blanco',
       clientPhone: '0412-6004528',
+      clientCedula: 'V-21.008.764',
+      clientEmail: 'rblanco.vzla@gmail.com',
       serviceId: 'srv-barba',
       serviceName: 'Barba Toalla Caliente',
       startMinutes: 9 * 60,
       durationMin: 45,
       priceUsd: 8,
       color: 'amber',
-      status: 'confirmada',
+      status: 'en_silla',
       type: 'Normal',
       notes: '',
       paid: false,
@@ -560,6 +733,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-diego',
       clientName: 'Diego Herrera',
       clientPhone: '0426-3156237',
+      clientCedula: 'V-25.670.118',
+      clientEmail: 'diego.herrera@gmail.com',
       serviceId: 'srv-combo',
       serviceName: 'Combo Imperial',
       startMinutes: 10 * 60,
@@ -579,6 +754,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-daniel',
       clientName: 'Daniel Mendoza',
       clientPhone: '0414-3390221',
+      clientCedula: 'V-20.119.552',
+      clientEmail: 'dmendoza.ing@gmail.com',
       serviceId: 'srv-fade',
       serviceName: 'Corte Skin Fade',
       startMinutes: 10 * 60 + 15,
@@ -598,6 +775,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-santiago',
       clientName: 'Santiago Pérez',
       clientPhone: '0424-2073256',
+      clientCedula: 'V-27.951.203',
+      clientEmail: 'santiperez2000@gmail.com',
       serviceId: 'srv-fade',
       serviceName: 'Skin Fade + Diseño',
       startMinutes: 10 * 60 + 30,
@@ -617,6 +796,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-gabriel',
       clientName: 'Gabriel Rojas',
       clientPhone: '0412-9360419',
+      clientCedula: 'V-24.815.320',
+      clientEmail: 'gabriel.rojas@gmail.com',
       serviceId: 'srv-combo',
       serviceName: 'Ritual Barba VIP',
       startMinutes: 11 * 60 + 45,
@@ -636,6 +817,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-sebastian',
       clientName: 'Sebastián Ortiz',
       clientPhone: '0412-9500658',
+      clientCedula: 'V-28.412.690',
+      clientEmail: 'sebastian.ortiz@gmail.com',
       serviceId: 'srv-vip',
       serviceName: 'Paquete Imperial VIP',
       startMinutes: 12 * 60,
@@ -655,6 +838,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientId: 'cl-mateo',
       clientName: 'Luisito Gómez',
       clientPhone: '0412-2279190',
+      clientCedula: 'V-23.771.402',
+      clientEmail: 'luisito.gomez@gmail.com',
       serviceId: 'srv-facial',
       serviceName: 'Spa Facial Black Mask',
       startMinutes: 13 * 60,
@@ -674,6 +859,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       kind: 'solicitud',
       clientName: 'Javier Morales',
       clientPhone: '0414-9252170',
+      clientCedula: 'V-22.490.118',
+      clientEmail: 'javier.morales@gmail.com',
       staffId: 'st-andres',
       chair: 'Silla Principal',
       serviceId: 'srv-fade',
@@ -690,6 +877,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       kind: 'solicitud',
       clientName: 'Marco Vásquez',
       clientPhone: '0424-1116253',
+      clientCedula: 'V-25.109.772',
+      clientEmail: 'mvasquez@gmail.com',
       staffId: 'st-carlos',
       chair: 'Silla 2',
       serviceId: 'srv-combo',
@@ -706,6 +895,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       kind: 'solicitud',
       clientName: 'Eduardo Castillo',
       clientPhone: '0412-2843815',
+      clientCedula: 'V-18.902.331',
+      clientEmail: 'ecastillo@gmail.com',
       staffId: 'st-luis',
       chair: 'Silla VIP',
       serviceId: 'srv-facial',
@@ -722,6 +913,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       kind: 'movida',
       clientName: 'Ricardo Blanco',
       clientPhone: '0412-6004528',
+      clientCedula: 'V-21.008.764',
+      clientEmail: 'rblanco.vzla@gmail.com',
       staffId: 'st-carlos',
       chair: 'Silla 2',
       serviceId: 'srv-barba',
@@ -738,6 +931,8 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       kind: 'solicitud',
       clientName: 'Sofía (Regalo Padre)',
       clientPhone: '0424-1727727',
+      clientCedula: 'V-24.001.889',
+      clientEmail: 'sofia.regalos@gmail.com',
       staffId: 'st-luis',
       chair: 'Silla VIP',
       serviceId: 'srv-vip',
@@ -761,8 +956,20 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       clientPhone: '0412-9360419',
       staffId: 'st-andres',
       staffName: 'Andrés',
-      items: [{ id: 'it-1', name: 'Corte Skin Fade', qty: 1, priceUsd: 12, discountPct: 0 }],
+      items: [
+        {
+          id: 'it-1',
+          name: 'Corte Skin Fade',
+          qty: 1,
+          priceUsd: 12,
+          discountPct: 0,
+          serviceId: 'srv-fade',
+          commissionPct: 50,
+        },
+      ],
       totalUsd: 12,
+      barberCommissionUsd: 6,
+      shopNetUsd: 6,
       bcvRate,
       totalBs: Math.round(12 * bcvRate * 100) / 100,
       paymentMethod: 'pago_movil',
@@ -777,10 +984,28 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
       staffId: 'st-andres',
       staffName: 'Andrés',
       items: [
-        { id: 'it-2', name: 'Corte + Cejas', qty: 1, priceUsd: 15, discountPct: 0 },
-        { id: 'it-3', name: 'Pomada Mate Premium', qty: 1, priceUsd: 8, discountPct: 0 },
+        {
+          id: 'it-2',
+          name: 'Corte + Cejas',
+          qty: 1,
+          priceUsd: 15,
+          discountPct: 0,
+          serviceId: 'srv-clasico',
+          commissionPct: 50,
+        },
+        {
+          id: 'it-3',
+          name: 'Pomada Mate Premium',
+          qty: 1,
+          priceUsd: 8,
+          discountPct: 0,
+          isProduct: true,
+          commissionPct: 15,
+        },
       ],
       totalUsd: 23,
+      barberCommissionUsd: 8.7,
+      shopNetUsd: 14.3,
       bcvRate,
       totalBs: Math.round(23 * bcvRate * 100) / 100,
       paymentMethod: 'efectivo_usd',
@@ -804,7 +1029,7 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
 }
 
 function getStorageKey(storageSuffix: string): string {
-  return `maom_barber_hq_v1_${storageSuffix || 'default'}`;
+  return `maom_barber_hq_v2_${storageSuffix || 'default'}`;
 }
 
 export function loadBarberHqState(
@@ -815,12 +1040,53 @@ export function loadBarberHqState(
   if (typeof window === 'undefined') return fallback;
 
   try {
-    const raw = window.localStorage.getItem(getStorageKey(storageSuffix));
+    const raw =
+      window.localStorage.getItem(getStorageKey(storageSuffix)) ??
+      window.localStorage.getItem(`maom_barber_hq_v1_${storageSuffix || 'default'}`);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<BarberHqState>;
+
+    const staff = (parsed.staff ?? fallback.staff).map((st, idx) => {
+      const def = fallback.staff[idx] ?? fallback.staff[0];
+      return {
+        ...def,
+        ...st,
+        serviceCommissions: {
+          ...def.serviceCommissions,
+          ...(st.serviceCommissions ?? {}),
+        },
+      };
+    });
+
+    const clients = (parsed.clients ?? fallback.clients).map((cl) => ({
+      ...cl,
+      cedula: cl.cedula ?? '',
+      birthDate: cl.birthDate ?? '',
+      email: cl.email ?? '',
+    }));
+
+    const sales = (parsed.sales ?? fallback.sales).map((sale) => {
+      if (
+        Number.isFinite(sale.barberCommissionUsd) &&
+        Number.isFinite(sale.shopNetUsd)
+      ) {
+        return sale;
+      }
+      const st = staff.find((s) => s.id === sale.staffId) ?? staff[0];
+      const split = computeSaleCommissionSplit(sale.items, st);
+      return {
+        ...sale,
+        barberCommissionUsd: split.barberCommissionUsd,
+        shopNetUsd: split.shopNetUsd,
+      };
+    });
+
     return {
       ...fallback,
       ...parsed,
+      staff,
+      clients,
+      sales,
       shopName: overrides?.shopName?.trim() || parsed.shopName || fallback.shopName,
       shopPhone: overrides?.shopPhone?.trim() || parsed.shopPhone || fallback.shopPhone,
       shopZone: overrides?.shopZone?.trim() || parsed.shopZone || fallback.shopZone,

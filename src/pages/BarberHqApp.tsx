@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Bell,
   Calendar,
-  CalendarCheck,
   CalendarPlus,
   Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
+  Crown,
   DollarSign,
   MessageSquare,
   MoreHorizontal,
@@ -20,11 +19,16 @@ import {
   ShoppingCart,
   Smartphone,
   Sparkles,
+  User,
   Users,
   X,
 } from 'lucide-react';
-import { WhatsAppIcon } from '../components/Icons';
 import { ThemeToggle } from '../components/ThemeToggle';
+import {
+  ClientBookingPortal,
+  CommissionMatrixPanel,
+  TeamLiveMetricsStrip,
+} from '../components/barber-hq/BarberHqExtraPanels';
 import {
   AppointmentDetailModal,
   ClientDetailModal,
@@ -34,9 +38,13 @@ import {
 import {
   COLOR_META,
   PAYMENT_METHOD_LABELS,
+  buildEmailUrl,
+  buildSmsUrl,
   buildWhatsAppUrl,
   formatDateHeaderEs,
   formatDateKey,
+  getBarberLiveMetrics,
+  isBirthdayInCurrentMonth,
   loadBarberHqState,
   minutesToTimeLabel,
   resetBarberHqState,
@@ -52,6 +60,7 @@ import {
 import { openAppSystemModal } from '../utils/pwaManager';
 
 type BarberHqTab = 'agenda' | 'clientes' | 'avisos' | 'caja' | 'reservar';
+type BarberRoleView = 'admin' | 'barber' | 'client';
 
 interface BarberHqAppProps {
   search: string;
@@ -94,6 +103,8 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
 
   const [todayKey] = useState<string>(() => formatDateKey());
   const [hq, setHq] = useState<BarberHqState>(() => loadBarberHqState(storageSuffix, overrides));
+  const [roleView, setRoleView] = useState<BarberRoleView>('admin');
+  const [loggedBarberId, setLoggedBarberId] = useState<string>('st-carlos');
   const [activeTab, setActiveTab] = useState<BarberHqTab>('agenda');
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
   const [staffFilter, setStaffFilter] = useState<string>('all');
@@ -112,6 +123,7 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
   const [messageTarget, setMessageTarget] = useState<{
     name: string;
     phone: string;
+    email?: string;
   } | null>(null);
   const [posTargetApt, setPosTargetApt] = useState<BarberAppointment | null | undefined>(undefined);
 
@@ -121,18 +133,23 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
     body: string;
   } | null>(null);
 
-  // Tab 5: Client Online Booking Simulator
+  // Tab 5 & Client Portal: Online Booking Simulator
   const [bookServiceId, setBookServiceId] = useState<string>('srv-combo');
   const [bookStaffId, setBookStaffId] = useState<string>('st-andres');
   const [bookHourMin, setBookHourMin] = useState<number>(15 * 60 + 30);
   const [bookClientName, setBookClientName] = useState<string>('');
+  const [bookClientCedula, setBookClientCedula] = useState<string>('');
+  const [bookClientBirthDate, setBookClientBirthDate] = useState<string>('');
   const [bookClientPhone, setBookClientPhone] = useState<string>('');
+  const [bookClientEmail, setBookClientEmail] = useState<string>('');
   const [bookSuccessSummary, setBookSuccessSummary] = useState<{
     clientName: string;
     serviceName: string;
     staffName: string;
     timeLabel: string;
     waUrl: string;
+    smsUrl: string;
+    emailUrl: string;
   } | null>(null);
 
   useEffect(() => {
@@ -154,52 +171,136 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
     }, 5500);
   };
 
+  const effectiveStaffFilter = roleView === 'barber' ? loggedBarberId : staffFilter;
+
   const visibleStaff = useMemo(
-    () => (staffFilter === 'all' ? hq.staff : hq.staff.filter((s) => s.id === staffFilter)),
-    [hq.staff, staffFilter]
+    () =>
+      effectiveStaffFilter === 'all'
+        ? hq.staff
+        : hq.staff.filter((s) => s.id === effectiveStaffFilter),
+    [effectiveStaffFilter, hq.staff]
+  );
+
+  const allDayAppointments = useMemo(
+    () =>
+      hq.appointments
+        .filter((a) => a.dateKey === selectedDateKey)
+        .sort((a, b) => a.startMinutes - b.startMinutes),
+    [hq.appointments, selectedDateKey]
   );
 
   const dayAppointments = useMemo(
     () =>
-      hq.appointments
-        .filter(
-          (a) =>
-            a.dateKey === selectedDateKey &&
-            (staffFilter === 'all' || a.staffId === staffFilter)
-        )
-        .sort((a, b) => a.startMinutes - b.startMinutes),
-    [hq.appointments, selectedDateKey, staffFilter]
+      effectiveStaffFilter === 'all'
+        ? allDayAppointments
+        : allDayAppointments.filter((a) => a.staffId === effectiveStaffFilter),
+    [allDayAppointments, effectiveStaffFilter]
+  );
+
+  const filteredNotifications = useMemo(
+    () =>
+      roleView === 'barber'
+        ? hq.notifications.filter((n) => n.staffId === loggedBarberId)
+        : hq.notifications,
+    [hq.notifications, loggedBarberId, roleView]
   );
 
   const unreadNotifications = useMemo(
-    () => hq.notifications.filter((n) => n.unread).length,
-    [hq.notifications]
+    () => filteredNotifications.filter((n) => n.unread).length,
+    [filteredNotifications]
   );
 
   const filteredClients = useMemo(() => {
     const q = clientQuery.trim().toLowerCase();
     return hq.clients.filter((cl) => {
-      const matchesStaff = staffFilter === 'all' || cl.preferredStaffId === staffFilter;
+      const matchesStaff =
+        effectiveStaffFilter === 'all' || cl.preferredStaffId === effectiveStaffFilter;
       if (!matchesStaff) return false;
       if (!q) return true;
-      return cl.name.toLowerCase().includes(q) || cl.phone.toLowerCase().includes(q);
+      return (
+        cl.name.toLowerCase().includes(q) ||
+        cl.phone.toLowerCase().includes(q) ||
+        cl.cedula.toLowerCase().includes(q) ||
+        cl.email.toLowerCase().includes(q)
+      );
     });
-  }, [clientQuery, hq.clients, staffFilter]);
+  }, [clientQuery, effectiveStaffFilter, hq.clients]);
 
-  const todaySales = useMemo(
+  const allTodaySales = useMemo(
     () => hq.sales.filter((s) => s.dateKey === selectedDateKey),
     [hq.sales, selectedDateKey]
   );
+
+  const todaySales = useMemo(
+    () =>
+      roleView === 'barber'
+        ? allTodaySales.filter((s) => s.staffId === loggedBarberId)
+        : allTodaySales,
+    [allTodaySales, loggedBarberId, roleView]
+  );
+
   const totalDayUsd = useMemo(
     () => Math.round(todaySales.reduce((sum, s) => sum + s.totalUsd, 0) * 100) / 100,
     [todaySales]
   );
   const totalDayBs = Math.round(totalDayUsd * hq.bcvRate * 100) / 100;
 
+  const totalCommissionDayUsd = useMemo(
+    () =>
+      Math.round(
+        todaySales.reduce(
+          (sum, s) => sum + (s.barberCommissionUsd ?? Math.round(s.totalUsd * 0.5 * 100) / 100),
+          0
+        ) * 100
+      ) / 100,
+    [todaySales]
+  );
+
+  const totalShopNetDayUsd = Math.max(
+    0,
+    Math.round((totalDayUsd - totalCommissionDayUsd) * 100) / 100
+  );
+
+  const loggedBarber = useMemo(
+    () => hq.staff.find((s) => s.id === loggedBarberId) ?? hq.staff[0],
+    [hq.staff, loggedBarberId]
+  );
+
+  const loggedBarberMetrics = useMemo(
+    () => getBarberLiveMetrics(loggedBarber, allDayAppointments, allTodaySales),
+    [allDayAppointments, allTodaySales, loggedBarber]
+  );
+
   const unpaidDayAppointments = useMemo(
     () => dayAppointments.filter((a) => !a.paid && a.type !== 'Bloqueo'),
     [dayAppointments]
   );
+
+  const handleSwitchRole = (nextRole: BarberRoleView) => {
+    setRoleView(nextRole);
+    if (nextRole === 'barber' && activeTab === 'reservar') {
+      setActiveTab('agenda');
+    } else if (nextRole === 'admin' && activeTab === 'reservar') {
+      setActiveTab('agenda');
+    }
+  };
+
+  const handleUpdateCommission = (staffId: string, key: string, pct: number) => {
+    updateHq((prev) => ({
+      ...prev,
+      staff: prev.staff.map((s) =>
+        s.id === staffId
+          ? {
+              ...s,
+              serviceCommissions: {
+                ...s.serviceCommissions,
+                [key]: pct,
+              },
+            }
+          : s
+      ),
+    }));
+  };
 
   // Handlers
   const openNewAppointment = (presetStaffId?: string, presetMinutes?: number) => {
@@ -218,6 +319,8 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
         clientId: '',
         clientName: '',
         clientPhone: '',
+        clientCedula: '',
+        clientEmail: '',
         serviceId: defaultService.id,
         serviceName: defaultService.name,
         startMinutes: presetMinutes ?? 10 * 60,
@@ -239,7 +342,10 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
       client: {
         id: `cl-${Date.now()}`,
         name: '',
+        cedula: '',
+        birthDate: '',
         phone: '',
+        email: '',
         preferredStaffId: st.id,
         notes: '',
         pastVisits: [],
@@ -268,7 +374,10 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
           {
             id: `cl-${Date.now()}`,
             name: updated.clientName.trim(),
+            cedula: updated.clientCedula?.trim() || '',
+            birthDate: '',
             phone: updated.clientPhone.trim() || 'Sin teléfono',
+            email: updated.clientEmail?.trim() || '',
             preferredStaffId: updated.staffId,
             notes: updated.notes,
             pastVisits: [],
@@ -363,14 +472,19 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
 
   const handleAcceptNotification = (ntf: BarberNotification) => {
     const srv = hq.services.find((s) => s.id === ntf.serviceId) ?? hq.services[0];
+    const matchedClient = hq.clients.find(
+      (c) => c.name.toLowerCase() === ntf.clientName.trim().toLowerCase()
+    );
     const newApt: BarberAppointment = {
       id: `apt-${Date.now()}`,
       dateKey: ntf.dateKey,
       staffId: ntf.staffId,
       chair: ntf.chair,
-      clientId: '',
+      clientId: matchedClient?.id ?? '',
       clientName: ntf.clientName,
       clientPhone: ntf.clientPhone,
+      clientCedula: ntf.clientCedula ?? matchedClient?.cedula ?? '',
+      clientEmail: ntf.clientEmail ?? matchedClient?.email ?? '',
       serviceId: srv.id,
       serviceName: ntf.serviceName,
       startMinutes: ntf.startMinutes,
@@ -432,12 +546,16 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
     );
   };
 
-  const handleSubmitClientOnlineBooking = () => {
+  const handleSubmitClientOnlineBooking = (e?: FormEvent) => {
+    e?.preventDefault();
     const cleanName = bookClientName.trim();
     if (cleanName.length < 2) return;
     const srv = hq.services.find((s) => s.id === bookServiceId) ?? hq.services[0];
     const st = hq.staff.find((s) => s.id === bookStaffId) ?? hq.staff[0];
     const phone = bookClientPhone.trim() || '0412-5559988';
+    const cedula = bookClientCedula.trim();
+    const birthDate = bookClientBirthDate.trim();
+    const email = bookClientEmail.trim();
     const timeLabel = minutesToTimeLabel(bookHourMin);
 
     const newNtf: BarberNotification = {
@@ -445,6 +563,9 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
       kind: 'solicitud',
       clientName: cleanName,
       clientPhone: phone,
+      clientCedula: cedula || undefined,
+      clientBirthDate: birthDate || undefined,
+      clientEmail: email || undefined,
       staffId: st.id,
       chair: st.chair,
       serviceId: srv.id,
@@ -457,19 +578,56 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
       unread: true,
     };
 
-    updateHq((prev) => ({
-      ...prev,
-      notifications: [newNtf, ...prev.notifications],
-    }));
+    updateHq((prev) => {
+      const existingClient = prev.clients.find(
+        (c) =>
+          c.name.toLowerCase() === cleanName.toLowerCase() ||
+          (cedula && c.cedula.toLowerCase() === cedula.toLowerCase())
+      );
+
+      const clients = existingClient
+        ? prev.clients.map((c) =>
+            c.id === existingClient.id
+              ? {
+                  ...c,
+                  phone: phone || c.phone,
+                  cedula: cedula || c.cedula,
+                  birthDate: birthDate || c.birthDate,
+                  email: email || c.email,
+                }
+              : c
+          )
+        : [
+            {
+              id: `cl-${Date.now()}`,
+              name: cleanName,
+              cedula,
+              birthDate,
+              phone,
+              email,
+              preferredStaffId: st.id,
+              notes: 'Registrado desde Portal Cliente Online',
+              pastVisits: [],
+            },
+            ...prev.clients,
+          ];
+
+      return {
+        ...prev,
+        clients,
+        notifications: [newNtf, ...prev.notifications],
+      };
+    });
 
     triggerPushBanner(
       `Nueva solicitud: ${srv.name}`,
       `${cleanName} pidió hora con ${st.shortName} a las ${timeLabel}`
     );
 
-    const waConfirmMsg = [
+    const confirmMsg = [
       `Hola ${hq.shopName} 💈 Acabo de solicitar una reserva desde su web:`,
-      `• Cliente: ${cleanName} (${phone})`,
+      `• Cliente: ${cleanName}${cedula ? ` (${cedula})` : ''}`,
+      `• Teléfono: ${phone}`,
       `• Servicio: ${srv.name} ($${srv.priceUsd})`,
       `• Barbero: ${st.shortName} · ${st.chair}`,
       `• Hora: Hoy a las ${timeLabel}`,
@@ -480,10 +638,19 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
       serviceName: srv.name,
       staffName: st.shortName,
       timeLabel,
-      waUrl: buildWhatsAppUrl(hq.shopPhone, waConfirmMsg),
+      waUrl: buildWhatsAppUrl(hq.shopPhone, confirmMsg),
+      smsUrl: buildSmsUrl(hq.shopPhone, confirmMsg),
+      emailUrl: buildEmailUrl(
+        email || 'reservas@barberhq.ve',
+        `Solicitud de cita: ${srv.name} - ${hq.shopName}`,
+        confirmMsg
+      ),
     });
     setBookClientName('');
+    setBookClientCedula('');
+    setBookClientBirthDate('');
     setBookClientPhone('');
+    setBookClientEmail('');
   };
 
   const handleResetDemo = () => {
@@ -556,19 +723,21 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
               Hoy
             </button>
 
-            <select
-              aria-label="Filtrar equipo de barberos"
-              value={staffFilter}
-              onChange={(e) => setStaffFilter(e.target.value)}
-              className="min-w-0 max-w-44 truncate rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-800 sm:max-w-60 dark:border-white/15 dark:bg-[#141820] dark:text-white"
-            >
-              <option value="all">{hq.shopName} · Todo</option>
-              {hq.staff.map((st) => (
-                <option key={st.id} value={st.id}>
-                  Solo {st.shortName} ({st.chair})
-                </option>
-              ))}
-            </select>
+            {roleView === 'admin' && (
+              <select
+                aria-label="Filtrar equipo de barberos"
+                value={staffFilter}
+                onChange={(e) => setStaffFilter(e.target.value)}
+                className="min-w-0 max-w-44 truncate rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-800 sm:max-w-60 dark:border-white/15 dark:bg-[#141820] dark:text-white"
+              >
+                <option value="all">{hq.shopName} · Todo</option>
+                {hq.staff.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    Solo {st.shortName} ({st.chair})
+                  </option>
+                ))}
+              </select>
+            )}
 
             <span className="hidden truncate text-[11px] font-bold text-slate-400 lg:inline">
               {hq.shopZone}
@@ -576,48 +745,61 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
           </div>
 
           {/* Center Desktop Navigation Tabs */}
-          <nav
-            aria-label="Secciones de BarberHQ"
-            className="hidden items-center gap-1 rounded-2xl border border-slate-200 bg-slate-100/80 p-1 lg:flex dark:border-white/10 dark:bg-[#141820]"
-          >
-            {(
-              [
-                { id: 'agenda', label: 'Agenda', icon: Calendar },
-                { id: 'clientes', label: 'Clientes', icon: Users },
-                { id: 'avisos', label: 'Avisos', icon: Bell, badge: unreadNotifications },
-                { id: 'caja', label: 'Caja POS', icon: ShoppingCart },
-                { id: 'reservar', label: 'Link Clientes', icon: Smartphone },
-              ] as Array<{
-                id: BarberHqTab;
-                label: string;
-                icon: typeof Calendar;
-                badge?: number;
-              }>
-            ).map((tab) => {
-              const IconComp = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                    active
-                      ? 'bg-[#4F7CF7] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-                  }`}
-                >
-                  <IconComp className="h-3.5 w-3.5" />
-                  <span>{tab.label}</span>
-                  {tab.badge && tab.badge > 0 ? (
-                    <span className="rounded-full bg-rose-500 px-1.5 py-0.2 text-[10px] font-black text-white">
-                      {tab.badge}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </nav>
+          {roleView !== 'client' ? (
+            <nav
+              aria-label="Secciones de BarberHQ"
+              className="hidden items-center gap-1 rounded-2xl border border-slate-200 bg-slate-100/80 p-1 lg:flex dark:border-white/10 dark:bg-[#141820]"
+            >
+              {(
+                (roleView === 'admin'
+                  ? [
+                      { id: 'agenda', label: 'Agenda', icon: Calendar },
+                      { id: 'clientes', label: 'Clientes', icon: Users },
+                      { id: 'avisos', label: 'Avisos', icon: Bell, badge: unreadNotifications },
+                      { id: 'caja', label: 'Caja POS', icon: ShoppingCart },
+                      { id: 'reservar', label: 'Link Clientes', icon: Smartphone },
+                    ]
+                  : [
+                      { id: 'agenda', label: 'Mi Agenda', icon: Calendar },
+                      { id: 'clientes', label: 'Mis Clientes', icon: Users },
+                      { id: 'avisos', label: 'Mis Avisos', icon: Bell, badge: unreadNotifications },
+                      { id: 'caja', label: 'Mis Comisiones', icon: ShoppingCart },
+                    ]) as Array<{
+                  id: BarberHqTab;
+                  label: string;
+                  icon: typeof Calendar;
+                  badge?: number;
+                }>
+              ).map((tab) => {
+                const IconComp = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                      active
+                        ? 'bg-[#4F7CF7] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                    }`}
+                  >
+                    <IconComp className="h-3.5 w-3.5" />
+                    <span>{tab.label}</span>
+                    {tab.badge && tab.badge > 0 ? (
+                      <span className="rounded-full bg-rose-500 px-1.5 py-0.2 text-[10px] font-black text-white">
+                        {tab.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </nav>
+          ) : (
+            <span className="hidden rounded-full bg-blue-50 px-3 py-1 text-xs font-black text-[#3B68E8] lg:inline-flex dark:bg-[#4F7CF7]/15 dark:text-blue-300">
+              👤 Modo Cliente · Reserva Directa
+            </span>
+          )}
 
           {/* Right: Quick + Action, Theme Toggle, Menu */}
           <div className="relative flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -688,13 +870,153 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
             )}
           </div>
         </div>
+
+        {/* 3-Role Switcher Bar (Admin / Barbero / Cliente) */}
+        <div className="border-t border-slate-100 bg-slate-50/80 px-3 py-1.5 sm:px-5 dark:border-white/5 dark:bg-[#0E1219]">
+          <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1">
+              {(
+                [
+                  { id: 'admin', label: 'Administrador', icon: Crown },
+                  { id: 'barber', label: 'Barbero', icon: Scissors },
+                  { id: 'client', label: 'Cliente', icon: User },
+                ] as const
+              ).map((role) => {
+                const RoleIcon = role.icon;
+                const active = roleView === role.id;
+                return (
+                  <button
+                    key={role.id}
+                    type="button"
+                    onClick={() => handleSwitchRole(role.id)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black transition-all ${
+                      active
+                        ? 'bg-slate-900 text-white shadow-xs dark:bg-[#4F7CF7] dark:text-white'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-[#141820] dark:text-slate-300'
+                    }`}
+                  >
+                    <RoleIcon className="h-3 w-3" />
+                    <span>{role.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {roleView === 'barber' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-extrabold text-slate-400 uppercase">
+                  Cuenta activa:
+                </span>
+                {hq.staff.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setLoggedBarberId(st.id)}
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all ${
+                      loggedBarberId === st.id
+                        ? 'bg-[#4F7CF7] text-white'
+                        : 'border border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-[#141820] dark:text-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-black text-white ${st.avatarBg}`}
+                    >
+                      {st.initials}
+                    </span>
+                    <span>{st.shortName}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {roleView === 'admin' && (
+              <p className="hidden text-[11px] font-semibold text-slate-500 sm:block dark:text-slate-400">
+                Vista Dueño · Control de sillas en vivo, comisiones por servicio y Caja POS
+              </p>
+            )}
+            {roleView === 'client' && (
+              <p className="hidden text-[11px] font-semibold text-slate-500 sm:block dark:text-slate-400">
+                Portal Público · Reserva en tiempo real conectada a la agenda del barbero
+              </p>
+            )}
+          </div>
+        </div>
       </header>
 
       {/* MAIN APP VIEWPORT */}
       <main className="mx-auto max-w-screen-2xl px-2 pt-3 pb-24 sm:px-5 sm:pt-5 lg:pb-10">
-        {/* ================= TAB 1: AGENDA / CALENDAR (SCREENSHOT 1) ================= */}
-        {activeTab === 'agenda' && (
-          <section className="space-y-3">
+        {roleView === 'client' ? (
+          <ClientBookingPortal
+            shopName={hq.shopName}
+            shopLocation={hq.shopZone}
+            dateKey={todayKey}
+            staff={hq.staff}
+            services={hq.services}
+            dayAppointments={allDayAppointments}
+            daySales={allTodaySales}
+            selectedServiceId={bookServiceId}
+            onSelectServiceId={setBookServiceId}
+            selectedStaffId={bookStaffId}
+            onSelectStaffId={setBookStaffId}
+            selectedHourMin={bookHourMin}
+            onSelectHourMin={setBookHourMin}
+            clientName={bookClientName}
+            onClientNameChange={setBookClientName}
+            clientCedula={bookClientCedula}
+            onClientCedulaChange={setBookClientCedula}
+            clientBirthDate={bookClientBirthDate}
+            onClientBirthDateChange={setBookClientBirthDate}
+            clientPhone={bookClientPhone}
+            onClientPhoneChange={setBookClientPhone}
+            clientEmail={bookClientEmail}
+            onClientEmailChange={setBookClientEmail}
+            successSummary={bookSuccessSummary}
+            onClearSuccess={() => setBookSuccessSummary(null)}
+            onSubmit={handleSubmitClientOnlineBooking}
+          />
+        ) : (
+          <>
+            {/* ================= TAB 1: AGENDA / CALENDAR (SCREENSHOT 1) ================= */}
+            {activeTab === 'agenda' && (
+              <section className="space-y-3">
+                {roleView === 'admin' ? (
+                  <TeamLiveMetricsStrip
+                    staff={hq.staff}
+                    dayAppointments={allDayAppointments}
+                    daySales={allTodaySales}
+                    staffFilter={staffFilter}
+                    onSelectStaff={setStaffFilter}
+                  />
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3 dark:border-[#4F7CF7]/30 dark:bg-[#4F7CF7]/10">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-black text-white ${loggedBarber.avatarBg}`}
+                      >
+                        {loggedBarber.initials}
+                      </span>
+                      <div>
+                        <p className="font-display text-sm font-black text-slate-900 dark:text-white">
+                          Hola, {loggedBarber.name} · {loggedBarber.chair}
+                        </p>
+                        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                          {loggedBarberMetrics.status === 'en_silla'
+                            ? `🔴 En silla ahora con ${loggedBarberMetrics.activeClientName ?? 'cliente'}`
+                            : '🟢 Silla disponible para recibir walk-in o reserva'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded-full bg-white px-3 py-1 font-mono font-black text-slate-800 shadow-xs dark:bg-[#141820] dark:text-white">
+                        {loggedBarberMetrics.cutsCount} turnos hoy
+                      </span>
+                      <span className="rounded-full bg-emerald-100 px-3 py-1 font-mono font-black text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                        Tu comisión: +${loggedBarberMetrics.commissionUsd} USD
+                      </span>
+                    </div>
+                  </div>
+                )}
             {/* Compact Day Navigation & Staff Quick Filter Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-xs dark:border-white/10 dark:bg-[#141820]">
               <div className="flex items-center gap-1.5">
@@ -886,10 +1208,10 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  aria-label="Buscar cliente por nombre o teléfono"
+                  aria-label="Buscar cliente por nombre, cédula, teléfono o correo"
                   value={clientQuery}
                   onChange={(e) => setClientQuery(e.target.value)}
-                  placeholder="Buscar cliente o WhatsApp..."
+                  placeholder="Buscar por nombre, cédula, WhatsApp o correo..."
                   className="prospector-input w-full rounded-full py-2 pr-3 pl-9 text-xs font-bold"
                 />
               </div>
@@ -916,41 +1238,55 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                 </div>
               ) : (
                 <ul className="divide-y divide-slate-100 dark:divide-white/5">
-                  {filteredClients.map((cl) => (
-                    <li
-                      key={cl.id}
-                      className="flex items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-slate-50/80 dark:hover:bg-white/5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setEditingClient({ client: cl, isNew: false })}
-                        className="min-w-0 flex-1 cursor-pointer text-left"
+                  {filteredClients.map((cl) => {
+                    const birthdaySoon = isBirthdayInCurrentMonth(cl.birthDate, todayKey);
+                    return (
+                      <li
+                        key={cl.id}
+                        className="flex items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-slate-50/80 dark:hover:bg-white/5"
                       >
-                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                          {cl.name}
-                        </p>
-                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                          {cl.pastVisits.length} visitas ·{' '}
-                          {hq.staff.find((s) => s.id === cl.preferredStaffId)?.shortName ??
-                            'Sin preferencia'}
-                        </p>
-                      </button>
-
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
-                          {cl.phone}
-                        </span>
                         <button
                           type="button"
-                          aria-label={`Enviar mensaje a ${cl.name}`}
-                          onClick={() => setMessageTarget({ name: cl.name, phone: cl.phone })}
-                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-blue-50 text-[#4F7CF7] transition-colors hover:bg-[#4F7CF7] hover:text-white dark:bg-[#4F7CF7]/15 dark:text-blue-300"
+                          onClick={() => setEditingClient({ client: cl, isNew: false })}
+                          className="min-w-0 flex-1 cursor-pointer text-left"
                         >
-                          <MessageSquare className="h-3.5 w-3.5" />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                              {cl.name}
+                            </p>
+                            {birthdaySoon && (
+                              <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                                🎂 Cumple este mes
+                              </span>
+                            )}
+                          </div>
+                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            {cl.cedula ? `${cl.cedula} · ` : ''}
+                            {cl.pastVisits.length} visitas ·{' '}
+                            {hq.staff.find((s) => s.id === cl.preferredStaffId)?.shortName ??
+                              'Sin preferencia'}
+                            {cl.email ? ` · ${cl.email}` : ''}
+                          </p>
                         </button>
-                      </div>
-                    </li>
-                  ))}
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            {cl.phone}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Enviar mensaje a ${cl.name}`}
+                            onClick={() =>
+                              setMessageTarget({ name: cl.name, phone: cl.phone, email: cl.email })
+                            }
+                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-blue-50 text-[#4F7CF7] transition-colors hover:bg-[#4F7CF7] hover:text-white dark:bg-[#4F7CF7]/15 dark:text-blue-300"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -963,7 +1299,7 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-[#141820]">
               <div>
                 <h1 className="font-display text-lg font-black text-slate-900 dark:text-white">
-                  Notificaciones · ({hq.notifications.length})
+                  Notificaciones · ({filteredNotifications.length})
                 </h1>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Solicitudes online y cambios de hora listos para agendar en 1 toque
@@ -980,14 +1316,14 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
               </button>
             </div>
 
-            {hq.notifications.length === 0 ? (
+            {filteredNotifications.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500 dark:border-white/15 dark:bg-[#141820]">
                 No tienes notificaciones pendientes. Prueba tocando{' '}
-                <strong>Simular reserva</strong> o el tab <strong>Reservar</strong>.
+                <strong>Simular reserva</strong> o el rol <strong>Cliente</strong>.
               </div>
             ) : (
               <div className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs dark:divide-white/5 dark:border-white/10 dark:bg-[#141820]">
-                {hq.notifications.map((ntf) => {
+                {filteredNotifications.map((ntf) => {
                   const barberName =
                     hq.staff.find((s) => s.id === ntf.staffId)?.shortName ?? 'Equipo';
                   return (
@@ -1022,6 +1358,11 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                             <p className="mt-0.5 text-xs font-medium text-slate-700 dark:text-slate-200">
                               {ntf.serviceName} (${ntf.priceUsd})
                             </p>
+                            {(ntf.clientCedula || ntf.clientEmail) && (
+                              <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                {[ntf.clientCedula, ntf.clientEmail].filter(Boolean).join(' · ')}
+                              </p>
+                            )}
                           </div>
                         </div>
 
@@ -1039,7 +1380,11 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                         <button
                           type="button"
                           onClick={() =>
-                            setMessageTarget({ name: ntf.clientName, phone: ntf.clientPhone })
+                            setMessageTarget({
+                              name: ntf.clientName,
+                              phone: ntf.clientPhone,
+                              email: ntf.clientEmail,
+                            })
                           }
                           className="cursor-pointer rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
                         >
@@ -1072,17 +1417,29 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
         {/* ================= TAB 4: CAJA POS + COMISIONES (SCREENSHOT 7) ================= */}
         {activeTab === 'caja' && (
           <section className="mx-auto max-w-4xl space-y-4">
-            {/* KPI Summary + Tasa BCV */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {/* KPI Summary + Tasa BCV + Split Barbería vs Barbero */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-[#141820]">
                 <p className="text-[11px] font-extrabold text-slate-500 uppercase dark:text-slate-400">
-                  Cobrado ({formatDateHeaderEs(selectedDateKey)})
+                  {roleView === 'barber' ? 'Tu Producción' : 'Facturado'} ({formatDateHeaderEs(selectedDateKey)})
                 </p>
                 <p className="mt-1 font-display text-2xl font-black text-[#4F7CF7]">
                   ${totalDayUsd.toFixed(2)} USD
                 </p>
                 <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   {totalDayBs.toLocaleString('es-VE')} Bs BCV
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-xs dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                <p className="text-[11px] font-extrabold text-emerald-700 uppercase dark:text-emerald-300">
+                  {roleView === 'barber' ? 'Tu Comisión Ganada' : 'Comisiones Barberos'}
+                </p>
+                <p className="mt-1 font-display text-2xl font-black text-emerald-700 dark:text-emerald-300">
+                  +${totalCommissionDayUsd.toFixed(2)} USD
+                </p>
+                <p className="text-xs font-bold text-emerald-800/80 dark:text-emerald-200/80">
+                  Neto barbería: ${totalShopNetDayUsd.toFixed(2)} USD
                 </p>
               </div>
 
@@ -1101,6 +1458,7 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                     min={1}
                     step={0.5}
                     value={hq.bcvRate}
+                    disabled={roleView !== 'admin'}
                     onChange={(e) => {
                       const val = Math.max(1, Number(e.target.value) || 1);
                       updateHq((prev) => ({ ...prev, bcvRate: val }));
@@ -1136,14 +1494,17 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
             {/* Commissions per Barber */}
             <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-[#141820]">
               <h2 className="font-display text-sm font-black text-slate-900 dark:text-white">
-                Resumen y Comisiones del Equipo (50%)
+                {roleView === 'barber'
+                  ? `Cortes y Comisiones de ${loggedBarber.shortName}`
+                  : 'Cortes y Comisiones del Equipo (por servicio)'}
               </h2>
-              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {hq.staff.map((st) => {
-                  const barberTotal = todaySales
-                    .filter((s) => s.staffId === st.id)
-                    .reduce((sum, s) => sum + s.totalUsd, 0);
-                  const commission = Math.round(barberTotal * st.commissionRate * 100) / 100;
+              <div
+                className={`mt-3 grid grid-cols-1 gap-2.5 ${
+                  visibleStaff.length > 1 ? 'sm:grid-cols-3' : ''
+                }`}
+              >
+                {visibleStaff.map((st) => {
+                  const metrics = getBarberLiveMetrics(st, allDayAppointments, allTodaySales);
                   return (
                     <div
                       key={st.id}
@@ -1157,19 +1518,29 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                         </span>
                         <div>
                           <p className="text-xs font-black text-slate-900 dark:text-white">
-                            {st.shortName}
+                            {st.shortName} · {metrics.cutsCount} cortes
                           </p>
-                          <p className="text-[10px] text-slate-500">Vendido: ${barberTotal}</p>
+                          <p className="text-[10px] text-slate-500">
+                            Facturado: ${metrics.salesUsd.toFixed(2)}
+                          </p>
                         </div>
                       </div>
                       <span className="rounded-full bg-emerald-100 px-2.5 py-1 font-mono text-xs font-black text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                        +${commission}
+                        +${metrics.commissionUsd.toFixed(2)}
                       </span>
                     </div>
                   );
                 })}
               </div>
             </div>
+
+            {roleView === 'admin' && (
+              <CommissionMatrixPanel
+                staff={hq.staff}
+                services={hq.services}
+                onUpdateCommission={handleUpdateCommission}
+              />
+            )}
 
             {/* Two Columns: Pending Checkouts & Completed Receipts */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -1252,220 +1623,95 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
 
         {/* ================= TAB 5: CLIENT ONLINE BOOKING LINK SIMULATOR ================= */}
         {activeTab === 'reservar' && (
-          <section className="mx-auto max-w-xl space-y-4">
-            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-white/10 dark:bg-[#141820]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-black text-[#3B68E8] uppercase dark:bg-[#4F7CF7]/15 dark:text-blue-300">
-                <CalendarCheck className="h-3.5 w-3.5" />
-                <span>Simulador Link de Reservas para tus Clientes</span>
-              </span>
-              <h2 className="mt-2 font-display text-xl font-black text-slate-900 dark:text-white">
-                Reserva tu silla en {hq.shopName}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                Así ven tus clientes tu agenda desde Instagram o WhatsApp: eligen servicio, barbero y hora, y a ti te llega al instante como notificación en <strong>Avisos</strong>.
-              </p>
-
-              <div className="mt-5 space-y-4 text-xs">
-                <div>
-                  <p className="mb-1.5 font-extrabold text-slate-600 uppercase dark:text-slate-400">
-                    1. Elige el servicio
-                  </p>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {hq.services.slice(0, 6).map((srv) => (
-                      <button
-                        key={srv.id}
-                        type="button"
-                        onClick={() => setBookServiceId(srv.id)}
-                        className={`flex cursor-pointer items-center justify-between rounded-2xl border p-3 text-left transition-all ${
-                          bookServiceId === srv.id
-                            ? 'border-[#4F7CF7] bg-blue-50/70 ring-2 ring-[#4F7CF7]/25 dark:bg-[#4F7CF7]/15'
-                            : 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-[#0E1219]'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-bold text-slate-900 dark:text-white">
-                            {srv.name}
-                          </p>
-                          <p className="text-[11px] text-slate-500">{srv.durationMin} min</p>
-                        </div>
-                        <span className="font-display text-sm font-black text-[#4F7CF7]">
-                          ${srv.priceUsd}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="mb-1.5 font-extrabold text-slate-600 uppercase dark:text-slate-400">
-                    2. Elige barbero y hora hoy
-                  </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {hq.staff.map((st) => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => setBookStaffId(st.id)}
-                        className={`cursor-pointer rounded-2xl border p-2.5 text-center transition-all ${
-                          bookStaffId === st.id
-                            ? 'border-[#4F7CF7] bg-blue-50 text-[#3B68E8] ring-2 ring-[#4F7CF7]/25 dark:bg-[#4F7CF7]/15 dark:text-blue-200'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300'
-                        }`}
-                      >
-                        <span
-                          className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-xs font-black text-white ${st.avatarBg}`}
-                        >
-                          {st.initials}
-                        </span>
-                        <p className="mt-1 font-extrabold">{st.shortName}</p>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="no-scrollbar mt-2.5 flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
-                    {[
-                      14 * 60,
-                      14 * 60 + 30,
-                      15 * 60 + 30,
-                      16 * 60 + 30,
-                      17 * 60 + 30,
-                      18 * 60 + 30,
-                    ].map((minVal) => (
-                      <button
-                        key={minVal}
-                        type="button"
-                        onClick={() => setBookHourMin(minVal)}
-                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-xs font-bold ${
-                          bookHourMin === minVal
-                            ? 'border-[#4F7CF7] bg-[#4F7CF7] text-white'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300'
-                        }`}
-                      >
-                        <Clock className="h-3 w-3" />
-                        <span>{minutesToTimeLabel(minVal)}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    aria-label="Tu nombre completo"
-                    value={bookClientName}
-                    onChange={(e) => setBookClientName(e.target.value)}
-                    placeholder="Tu nombre *"
-                    className="prospector-input w-full rounded-xl px-3.5 py-2.5 text-xs font-bold"
-                  />
-                  <input
-                    type="tel"
-                    aria-label="Tu número de WhatsApp"
-                    value={bookClientPhone}
-                    onChange={(e) => setBookClientPhone(e.target.value)}
-                    placeholder="Tu WhatsApp (ej. 0412-5551234)"
-                    className="prospector-input w-full rounded-xl px-3.5 py-2.5 font-mono text-xs font-bold"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  disabled={bookClientName.trim().length < 2}
-                  onClick={handleSubmitClientOnlineBooking}
-                  className={`flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 font-display text-sm font-black text-white shadow-lg transition-all ${
-                    bookClientName.trim().length < 2
-                      ? 'cursor-not-allowed bg-slate-300 text-slate-500 shadow-none'
-                      : 'cursor-pointer bg-[#4F7CF7] shadow-[#4F7CF7]/25 hover:bg-[#3B68E8]'
-                  }`}
-                >
-                  <CalendarCheck className="h-4 w-4" />
-                  <span>Confirmar Reserva Online</span>
-                </button>
-              </div>
-
-              {bookSuccessSummary && (
-                <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs dark:border-emerald-500/35 dark:bg-emerald-950/20">
-                  <p className="font-display text-sm font-black text-emerald-900 dark:text-emerald-200">
-                    ✅ ¡Solicitud enviada a {hq.shopName}!
-                  </p>
-                  <p className="mt-1 text-emerald-800 dark:text-emerald-300">
-                    {bookSuccessSummary.clientName} pidió{' '}
-                    <strong>{bookSuccessSummary.serviceName}</strong> con{' '}
-                    <strong>{bookSuccessSummary.staffName}</strong> hoy a las{' '}
-                    <strong>{bookSuccessSummary.timeLabel}</strong>. Ya puedes verla y aceptarla en{' '}
-                    <strong>🔔 Avisos</strong>.
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('avisos')}
-                      className="cursor-pointer rounded-full bg-[#4F7CF7] px-3.5 py-2 font-black text-white"
-                    >
-                      Ver en Avisos 🔔
-                    </button>
-                    <a
-                      href={bookSuccessSummary.waUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-2 font-black text-white"
-                    >
-                      <WhatsAppIcon className="h-3.5 w-3.5" />
-                      <span>Abrir WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
+          <ClientBookingPortal
+            shopName={hq.shopName}
+            shopLocation={hq.shopZone}
+            dateKey={todayKey}
+            staff={hq.staff}
+            services={hq.services}
+            dayAppointments={allDayAppointments}
+            daySales={allTodaySales}
+            selectedServiceId={bookServiceId}
+            onSelectServiceId={setBookServiceId}
+            selectedStaffId={bookStaffId}
+            onSelectStaffId={setBookStaffId}
+            selectedHourMin={bookHourMin}
+            onSelectHourMin={setBookHourMin}
+            clientName={bookClientName}
+            onClientNameChange={setBookClientName}
+            clientCedula={bookClientCedula}
+            onClientCedulaChange={setBookClientCedula}
+            clientBirthDate={bookClientBirthDate}
+            onClientBirthDateChange={setBookClientBirthDate}
+            clientPhone={bookClientPhone}
+            onClientPhoneChange={setBookClientPhone}
+            clientEmail={bookClientEmail}
+            onClientEmailChange={setBookClientEmail}
+            successSummary={bookSuccessSummary}
+            onClearSuccess={() => setBookSuccessSummary(null)}
+            onSubmit={handleSubmitClientOnlineBooking}
+          />
+        )}
+          </>
         )}
       </main>
 
-      {/* Native Mobile Bottom Tab Bar (5 Noona HQ Tabs) */}
-      <nav
-        aria-label="Navegación móvil BarberHQ"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200/90 bg-white/95 backdrop-blur-lg pb-safe-nav lg:hidden dark:border-white/10 dark:bg-[#0B0D11]/95"
-      >
-        <div className="grid grid-cols-5 gap-1 px-1.5 pt-1.5">
-          {(
-            [
-              { id: 'agenda', label: 'Agenda', icon: Calendar },
-              { id: 'clientes', label: 'Clientes', icon: Users },
-              { id: 'avisos', label: 'Avisos', icon: Bell, badge: unreadNotifications },
-              { id: 'caja', label: 'Caja', icon: ShoppingCart },
-              { id: 'reservar', label: 'Reservar', icon: Smartphone },
-            ] as Array<{
-              id: BarberHqTab;
-              label: string;
-              icon: typeof Calendar;
-              badge?: number;
-            }>
-          ).map((tab) => {
-            const IconComp = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition-colors ${
-                  active
-                    ? 'bg-blue-50 text-[#4F7CF7] dark:bg-[#4F7CF7]/15 dark:text-blue-300'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                <span className="relative inline-flex">
-                  <IconComp className="h-4 w-4" />
-                  {tab.badge && tab.badge > 0 ? (
-                    <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white">
-                      {tab.badge}
-                    </span>
-                  ) : null}
-                </span>
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Native Mobile Bottom Tab Bar */}
+      {roleView !== 'client' && (
+        <nav
+          aria-label="Navegación móvil BarberHQ"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200/90 bg-white/95 backdrop-blur-lg pb-safe-nav lg:hidden dark:border-white/10 dark:bg-[#0B0D11]/95"
+        >
+          <div className={`grid gap-1 px-1.5 pt-1.5 ${roleView === 'admin' ? 'grid-cols-5' : 'grid-cols-4'}`}>
+            {(
+              (roleView === 'admin'
+                ? [
+                    { id: 'agenda', label: 'Agenda', icon: Calendar },
+                    { id: 'clientes', label: 'Clientes', icon: Users },
+                    { id: 'avisos', label: 'Avisos', icon: Bell, badge: unreadNotifications },
+                    { id: 'caja', label: 'Caja', icon: ShoppingCart },
+                    { id: 'reservar', label: 'Reservar', icon: Smartphone },
+                  ]
+                : [
+                    { id: 'agenda', label: 'Agenda', icon: Calendar },
+                    { id: 'clientes', label: 'Clientes', icon: Users },
+                    { id: 'avisos', label: 'Avisos', icon: Bell, badge: unreadNotifications },
+                    { id: 'caja', label: 'Comisión', icon: ShoppingCart },
+                  ]) as Array<{
+                id: BarberHqTab;
+                label: string;
+                icon: typeof Calendar;
+                badge?: number;
+              }>
+            ).map((tab) => {
+              const IconComp = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-extrabold transition-colors ${
+                    active
+                      ? 'bg-blue-50 text-[#4F7CF7] dark:bg-[#4F7CF7]/15 dark:text-blue-300'
+                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  <span className="relative inline-flex">
+                    <IconComp className="h-4 w-4" />
+                    {tab.badge && tab.badge > 0 ? (
+                      <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white">
+                        {tab.badge}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {/* Modals */}
       {editingApt && (
@@ -1479,7 +1725,7 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
           onSave={handleSaveAppointment}
           onDelete={handleDeleteAppointment}
           onDuplicate={handleDuplicateAppointment}
-          onOpenMessage={(name, phone) => setMessageTarget({ name, phone })}
+          onOpenMessage={(name, phone, email) => setMessageTarget({ name, phone, email })}
           onOpenCheckout={(apt) => {
             setEditingApt(null);
             setPosTargetApt(apt);
@@ -1510,6 +1756,8 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                 clientId: cl.id,
                 clientName: cl.name,
                 clientPhone: cl.phone,
+                clientCedula: cl.cedula,
+                clientEmail: cl.email,
                 serviceId: srv.id,
                 serviceName: srv.name,
                 startMinutes: 11 * 60,
@@ -1523,7 +1771,9 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
               },
             });
           }}
-          onMessageClient={(cl) => setMessageTarget({ name: cl.name, phone: cl.phone })}
+          onMessageClient={(cl) =>
+            setMessageTarget({ name: cl.name, phone: cl.phone, email: cl.email })
+          }
         />
       )}
 
@@ -1532,6 +1782,7 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
           shopName={hq.shopName}
           clientName={messageTarget.name}
           clientPhone={messageTarget.phone}
+          clientEmail={messageTarget.email}
           onClose={() => setMessageTarget(null)}
         />
       )}
