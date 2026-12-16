@@ -62,6 +62,7 @@ function injectRecordIntoHtml(
   );
 
   html = replaceMetaContent(html, 'name', 'description', description);
+  html = replaceMetaContent(html, 'property', 'og:site_name', `${record.n} · Propuesta Web`);
   html = replaceMetaContent(html, 'property', 'og:url', canonicalUrl);
   html = replaceMetaContent(html, 'property', 'og:title', ogTitle);
   html = replaceMetaContent(html, 'property', 'og:description', description);
@@ -74,6 +75,21 @@ function injectRecordIntoHtml(
   html = replaceMetaContent(html, 'name', 'twitter:description', description);
   html = replaceMetaContent(html, 'name', 'twitter:image', ogImageUrl);
   html = replaceMetaContent(html, 'name', 'twitter:image:alt', ogTitle);
+
+  const jsonLdPayload = {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    name: record.n,
+    url: canonicalUrl,
+    image: ogImageUrl,
+    description,
+    address: record.d,
+    telephone: record.t,
+  };
+  html = html.replace(
+    /<script type="application\/ld\+json">[\s\S]*?<\/script>/i,
+    `<script type="application/ld+json">${escapeInlineJson(jsonLdPayload)}</script>`
+  );
 
   const bootstrapScript = `<script id="__maom_preview_data__">window.__MAOM_PREVIEW__=${escapeInlineJson(
     record
@@ -128,7 +144,9 @@ export async function GET(request: Request): Promise<Response> {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store, max-age=0, must-revalidate',
+      'Cache-Control': record
+        ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
+        : 'no-store, max-age=0, must-revalidate',
     },
   });
 }

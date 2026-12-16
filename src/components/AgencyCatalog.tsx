@@ -7,6 +7,7 @@ import {
   Layers,
   MapPin,
   Radar,
+  Send,
   ShieldCheck,
   Sparkles,
   Star,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { DEMOS, NICHE_CATEGORIES } from '../data/demos';
 import type { DemoConfig, NicheCategory } from '../types/demo';
+import { appendSourceParam, buildOmnichannelPitch } from '../utils/crmStore';
 import { BrandMark, WhatsAppIcon } from './Icons';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -296,6 +298,66 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
                         </>
                       )}
                     </button>
+                  </div>
+
+                  {/* Quick Social Share Strip (?src= tracked) */}
+                  <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+                    <a
+                      href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                        buildOmnichannelPitch({
+                          platform: 'whatsapp',
+                          businessName: demo.identity.brandName,
+                          previewUrl: fullUrl,
+                          nicheLabel: demo.niche,
+                        })
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Compartir demo por WhatsApp"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2 py-1.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                    >
+                      <WhatsAppIcon className="h-3 w-3 shrink-0" />
+                      <span>WA</span>
+                    </a>
+                    <a
+                      href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+                        appendSourceParam(fullUrl, 'facebook')
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Compartir demo en Facebook"
+                      className="inline-flex items-center justify-center rounded-lg border border-blue-200 bg-blue-50/70 px-2 py-1.5 text-[10px] font-bold text-blue-700 hover:bg-blue-100 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300"
+                    >
+                      <span>📘 FB</span>
+                    </a>
+                    <a
+                      href={`https://t.me/share/url?url=${encodeURIComponent(
+                        appendSourceParam(fullUrl, 'telegram')
+                      )}&text=${encodeURIComponent(`${demo.identity.brandName} — Vista previa web`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Compartir demo por Telegram"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg border border-sky-200 bg-sky-50/70 px-2 py-1.5 text-[10px] font-bold text-sky-700 hover:bg-sky-100 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300"
+                    >
+                      <Send className="h-2.5 w-2.5 shrink-0" />
+                      <span>TG</span>
+                    </a>
+                    <a
+                      href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
+                        buildOmnichannelPitch({
+                          platform: 'x',
+                          businessName: demo.identity.brandName,
+                          previewUrl: fullUrl,
+                          nicheLabel: demo.niche,
+                        })
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Compartir demo en X / Twitter"
+                      className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-200 dark:border-white/15 dark:bg-white/10 dark:text-slate-200"
+                    >
+                      <span>✖️ X</span>
+                    </a>
                   </div>
                 </div>
               </article>

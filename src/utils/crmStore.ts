@@ -11,7 +11,128 @@ export type FollowUpUrgency =
   | 'scheduled'
   | 'done';
 
-export type CrmChannel = 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'telegram' | 'call';
+export type CrmChannel =
+  | 'whatsapp'
+  | 'instagram'
+  | 'tiktok'
+  | 'facebook'
+  | 'telegram'
+  | 'x'
+  | 'email'
+  | 'sms'
+  | 'call';
+
+export type PreviewTrafficSource =
+  | 'whatsapp'
+  | 'instagram'
+  | 'facebook'
+  | 'tiktok'
+  | 'telegram'
+  | 'x'
+  | 'email'
+  | 'sms'
+  | 'direct';
+
+export type PreviewSourcesMap = Partial<Record<PreviewTrafficSource, number>>;
+
+export const SOCIAL_SOURCE_META: Record<
+  PreviewTrafficSource,
+  {
+    code: string;
+    emoji: string;
+    label: string;
+    shortLabel: string;
+    badgeClass: string;
+  }
+> = {
+  whatsapp: {
+    code: 'wa',
+    emoji: '💬',
+    label: 'WhatsApp',
+    shortLabel: 'WA',
+    badgeClass:
+      'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300',
+  },
+  instagram: {
+    code: 'ig',
+    emoji: '📸',
+    label: 'Instagram',
+    shortLabel: 'IG',
+    badgeClass:
+      'border-pink-300 bg-pink-50 text-pink-800 dark:border-pink-500/35 dark:bg-pink-500/15 dark:text-pink-300',
+  },
+  facebook: {
+    code: 'fb',
+    emoji: '📘',
+    label: 'Facebook',
+    shortLabel: 'FB',
+    badgeClass:
+      'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-500/35 dark:bg-blue-500/15 dark:text-blue-300',
+  },
+  tiktok: {
+    code: 'tt',
+    emoji: '🎵',
+    label: 'TikTok',
+    shortLabel: 'TikTok',
+    badgeClass:
+      'border-cyan-300 bg-cyan-50 text-cyan-800 dark:border-cyan-500/35 dark:bg-cyan-500/15 dark:text-cyan-300',
+  },
+  telegram: {
+    code: 'tg',
+    emoji: '✈️',
+    label: 'Telegram',
+    shortLabel: 'TG',
+    badgeClass:
+      'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300',
+  },
+  x: {
+    code: 'x',
+    emoji: '✖️',
+    label: 'X / Twitter',
+    shortLabel: 'X',
+    badgeClass:
+      'border-slate-300 bg-slate-100 text-slate-800 dark:border-white/20 dark:bg-white/10 dark:text-slate-200',
+  },
+  email: {
+    code: 'email',
+    emoji: '📧',
+    label: 'Correo',
+    shortLabel: 'Email',
+    badgeClass:
+      'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300',
+  },
+  sms: {
+    code: 'sms',
+    emoji: '📱',
+    label: 'SMS',
+    shortLabel: 'SMS',
+    badgeClass:
+      'border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-500/35 dark:bg-violet-500/15 dark:text-violet-300',
+  },
+  direct: {
+    code: 'direct',
+    emoji: '🔗',
+    label: 'Enlace Directo',
+    shortLabel: 'Web',
+    badgeClass:
+      'border-slate-200 bg-slate-50 text-slate-600 dark:border-white/15 dark:bg-white/5 dark:text-slate-300',
+  },
+};
+
+export function appendSourceParam(url: string, source: PreviewTrafficSource): string {
+  if (!url || source === 'direct') return url;
+  const code = SOCIAL_SOURCE_META[source]?.code ?? source;
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set('src', code);
+    return parsed.toString();
+  } catch {
+    if (/[?&]src=/.test(url)) {
+      return url.replace(/([?&]src=)[^&]*/i, `$1${encodeURIComponent(code)}`);
+    }
+    return `${url}${url.includes('?') ? '&' : '?'}src=${encodeURIComponent(code)}`;
+  }
+}
 
 export type WhatsAppLaunchMode = 'desktop' | 'web' | 'mobile';
 
@@ -46,6 +167,8 @@ export interface PreviewStatsDto {
   lastCtaAt?: string;
   lastDevice?: 'mobile' | 'desktop';
   lastIntent?: PreviewCtaIntent;
+  lastSource?: PreviewTrafficSource;
+  sources?: PreviewSourcesMap;
 }
 
 export interface CrmLeadRecord {
@@ -77,6 +200,8 @@ export interface CrmLeadRecord {
   lastCtaAt?: string;
   lastDevice?: 'mobile' | 'desktop';
   lastIntent?: PreviewCtaIntent;
+  lastSource?: PreviewTrafficSource;
+  sources?: PreviewSourcesMap;
   dealUsd?: number;
   notes?: string;
   updatedAt: string;
@@ -293,6 +418,23 @@ export function advanceCrmFollowUp(lead: CrmLeadRecord, now = Date.now()): CrmLe
   };
 }
 
+function mergeSourcesMaps(
+  a?: PreviewSourcesMap,
+  b?: PreviewSourcesMap
+): PreviewSourcesMap | undefined {
+  if (!a && !b) return undefined;
+  const out: PreviewSourcesMap = {};
+  for (const map of [a, b]) {
+    if (!map) continue;
+    for (const [k, v] of Object.entries(map) as Array<[PreviewTrafficSource, number | undefined]>) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        out[k] = Math.max(out[k] ?? 0, Math.floor(v));
+      }
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 export function mergeRedisStatsIntoCrm(
   leads: CrmLeadRecord[],
   statsBySlug: Record<string, PreviewStatsDto>,
@@ -318,6 +460,11 @@ export function mergeRedisStatsIntoCrm(
       nextStage = 'vio_demo';
     }
 
+    const mergedSources = mergeSourcesMaps(lead.sources, stat.sources);
+    const incomingSource =
+      stat.lastSource && stat.lastSource !== 'direct' ? stat.lastSource : undefined;
+    const nextLastSource = incomingSource ?? lead.lastSource ?? stat.lastSource;
+
     const statsChanged =
       nextViews !== prevViews ||
       nextCta !== prevCta ||
@@ -325,7 +472,9 @@ export function mergeRedisStatsIntoCrm(
       (stat.lastViewedAt && stat.lastViewedAt !== lead.lastViewedAt) ||
       (stat.lastCtaAt && stat.lastCtaAt !== lead.lastCtaAt) ||
       (stat.lastDevice && stat.lastDevice !== lead.lastDevice) ||
-      (stat.lastIntent && stat.lastIntent !== lead.lastIntent);
+      (stat.lastIntent && stat.lastIntent !== lead.lastIntent) ||
+      (nextLastSource && nextLastSource !== lead.lastSource) ||
+      JSON.stringify(mergedSources ?? {}) !== JSON.stringify(lead.sources ?? {});
 
     if (!statsChanged) return lead;
 
@@ -342,6 +491,8 @@ export function mergeRedisStatsIntoCrm(
       lastCtaAt: stat.lastCtaAt || lead.lastCtaAt,
       lastDevice: stat.lastDevice || lead.lastDevice,
       lastIntent: stat.lastIntent || lead.lastIntent,
+      lastSource: nextLastSource,
+      sources: mergedSources,
       stage: nextStage,
       updatedAt: nowIso,
     };
@@ -584,6 +735,11 @@ function mergeTwoLeads(base: CrmLeadRecord, incoming: CrmLeadRecord): CrmLeadRec
     lastCtaAt: pickLatestDate(base.lastCtaAt, incoming.lastCtaAt),
     lastDevice: primary.lastDevice ?? secondary.lastDevice,
     lastIntent: primary.lastIntent ?? secondary.lastIntent,
+    lastSource:
+      primary.lastSource && primary.lastSource !== 'direct'
+        ? primary.lastSource
+        : secondary.lastSource ?? primary.lastSource,
+    sources: mergeSourcesMaps(base.sources, incoming.sources),
     notes: primary.notes || secondary.notes,
     phoneDisplay: primary.phoneDisplay || secondary.phoneDisplay,
     whatsappNumber: primary.whatsappNumber || secondary.whatsappNumber,
@@ -623,6 +779,7 @@ export interface DailySalesProgress {
   contactedTodayCount: number;
   hotLeadsCount: number;
   totalViews: number;
+  sourcesBreakdown: PreviewSourcesMap;
 }
 
 export function getDailySalesProgress(
@@ -636,9 +793,23 @@ export function getDailySalesProgress(
   let contactedTodayCount = 0;
   let hotLeadsCount = 0;
   let totalViews = 0;
+  const sourcesBreakdown: PreviewSourcesMap = {};
 
   for (const lead of leads) {
     totalViews += lead.views;
+    if (lead.sources) {
+      for (const [src, cnt] of Object.entries(lead.sources) as Array<
+        [PreviewTrafficSource, number | undefined]
+      >) {
+        if (typeof cnt === 'number' && cnt > 0) {
+          sourcesBreakdown[src] = (sourcesBreakdown[src] ?? 0) + cnt;
+        }
+      }
+    } else if (lead.views > 0) {
+      const src = lead.lastSource ?? 'direct';
+      sourcesBreakdown[src] = (sourcesBreakdown[src] ?? 0) + lead.views;
+    }
+
     const amount = lead.dealUsd ?? defaultPriceUsd;
 
     if (lead.stage === 'cerrado') {
@@ -663,6 +834,7 @@ export function getDailySalesProgress(
     contactedTodayCount,
     hotLeadsCount,
     totalViews,
+    sourcesBreakdown,
   };
 }
 
@@ -679,4 +851,54 @@ export function buildQuickWhatsAppPitch(params: {
     `👉 ${previewUrl}\n\n` +
     `Si les gusta cómo quedó, podemos adaptarla con sus fotos reales hoy mismo sin compromiso. ¿La pudieron abrir?`
   );
+}
+
+export function buildOmnichannelPitch(params: {
+  platform: Exclude<PreviewTrafficSource, 'direct'>;
+  businessName: string;
+  previewUrl: string;
+  nicheLabel?: string;
+  step?: 'hook' | 'demo';
+}): string {
+  const { platform, businessName, previewUrl, nicheLabel, step = 'demo' } = params;
+  const trackedUrl = appendSourceParam(previewUrl, platform);
+  const nicheHint = nicheLabel ? ` de ${nicheLabel}` : '';
+
+  if (platform === 'whatsapp') {
+    return buildQuickWhatsAppPitch({ businessName, previewUrl: trackedUrl, nicheLabel });
+  }
+
+  if (platform === 'instagram') {
+    if (step === 'hook') {
+      return `¡Hola, equipo de ${businessName}! 👋 Vi su perfil y me gustó su trabajo${nicheHint}. Les armé una muestra de página web lista con su botón directo a WhatsApp para que los clientes de Google les escriban sin perderse. ¿Se las paso por aquí para que la miren?`;
+    }
+    return `Aquí tienen la vista previa de ${businessName} lista para probar desde el teléfono 👇\n${trackedUrl}\n\nSi les gusta, se las activo con sus fotos reales y sin mensualidades. ¿Qué les parece?`;
+  }
+
+  if (platform === 'facebook') {
+    return `Hola, equipo de ${businessName} 👋 Vi su página y les diseñé una muestra web con sus datos y botón directo a WhatsApp para captar más clientes de Google:\n\n👉 ${trackedUrl}\n\nSi quieren cambiar algún texto o foto me avisan y lo ajustamos sin compromiso. ¿Qué tal la ven?`;
+  }
+
+  if (platform === 'tiktok') {
+    return `¡Hola! Vi su perfil de ${businessName} 🔥 Les armé una web de muestra con su botón directo a WhatsApp para que no pierdan clientes en el enlace del perfil:\n👉 ${trackedUrl}`;
+  }
+
+  if (platform === 'telegram') {
+    return `Hola, equipo de ${businessName} 👋 Les dejo esta vista previa de página web con sus datos, servicios y botón directo a WhatsApp:\n👉 ${trackedUrl}\n\nSi les gusta, la personalizamos con sus fotos reales y queda online en 24-48h.`;
+  }
+
+  if (platform === 'x') {
+    return `Hola ${businessName} 👋 Les preparé una vista previa de página web lista para recibir clientes directo a WhatsApp: ${trackedUrl} ¿Qué opinan?`;
+  }
+
+  if (platform === 'email') {
+    return (
+      `Hola, equipo de ${businessName}:\n\n` +
+      `Les preparé sin compromiso una propuesta de página web profesional lista para móvil, con sus servicios y botón directo a su WhatsApp para captar clientes desde Google:\n\n` +
+      `${trackedUrl}\n\n` +
+      `Podemos adaptarla con su logo y fotos reales en 24 a 48 horas con pago único (sin mensualidades). Quedo atento por si desean hacer algún cambio.`
+    );
+  }
+
+  return `Hola ${businessName}, les diseñé una muestra de su página web con botón directo a WhatsApp: ${trackedUrl} - Me cuentan qué tal!`;
 }

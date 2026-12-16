@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Eye, Sparkles } from 'lucide-react';
-import type { PreviewCtaIntent } from '../utils/crmStore';
+import type { PreviewCtaIntent, PreviewTrafficSource } from '../utils/crmStore';
 import { normalizeVenezuelanPhone } from '../utils/previewBuilder';
 import { WhatsAppIcon } from './Icons';
 import { PreviewActivateModal } from './PreviewActivateModal';
@@ -12,6 +12,7 @@ interface PreviewBannerProps {
   sellerWhatsApp?: string;
   slug?: string;
   isOwnerPreview?: boolean;
+  trafficSource?: PreviewTrafficSource;
 }
 
 export function PreviewBanner({
@@ -19,6 +20,7 @@ export function PreviewBanner({
   sellerWhatsApp,
   slug,
   isOwnerPreview,
+  trafficSource = 'direct',
 }: PreviewBannerProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const seller = normalizeVenezuelanPhone(sellerWhatsApp || DEFAULT_SELLER_WHATSAPP);
@@ -35,7 +37,7 @@ export function PreviewBanner({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         keepalive: true,
-        body: JSON.stringify({ slug, event: 'cta', device, intent }),
+        body: JSON.stringify({ slug, event: 'cta', device, intent, source: trafficSource }),
       }).catch(() => undefined);
     } catch {
       // Silencioso para no interrumpir la navegación a WhatsApp

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
+import type { PreviewTrafficSource } from '../utils/crmStore';
 import { PreviewBanner } from './PreviewBanner';
 
 const CoronaDentalLanding = lazy(() =>
@@ -62,10 +63,45 @@ function getInitialSlugRecord(cleanSlug: string): PreviewQueryParams | null {
   return null;
 }
 
+function detectTrafficSource(search: string): PreviewTrafficSource {
+  if (typeof window === 'undefined') return 'direct';
+  const params = new URLSearchParams(search);
+  const rawParam = (params.get('src') || params.get('utm_source') || '').trim().toLowerCase();
+
+  if (rawParam === 'wa' || rawParam === 'whatsapp') return 'whatsapp';
+  if (rawParam === 'ig' || rawParam === 'instagram') return 'instagram';
+  if (rawParam === 'fb' || rawParam === 'facebook' || rawParam === 'messenger') return 'facebook';
+  if (rawParam === 'tt' || rawParam === 'tiktok') return 'tiktok';
+  if (rawParam === 'tg' || rawParam === 'telegram') return 'telegram';
+  if (rawParam === 'x' || rawParam === 'twitter') return 'x';
+  if (rawParam === 'mail' || rawParam === 'email' || rawParam === 'gmail') return 'email';
+  if (rawParam === 'sms') return 'sms';
+
+  const ua = window.navigator?.userAgent || '';
+  if (/Instagram/i.test(ua)) return 'instagram';
+  if (/FBAN|FBAV|FB_IAB|Messenger/i.test(ua)) return 'facebook';
+  if (/TikTok|BytedanceWebview|Musical_ly/i.test(ua)) return 'tiktok';
+  if (/Telegram/i.test(ua)) return 'telegram';
+  if (/WhatsApp/i.test(ua)) return 'whatsapp';
+
+  const ref = (window.document?.referrer || '').toLowerCase();
+  if (ref.includes('instagram.com') || ref.includes('l.instagram.com')) return 'instagram';
+  if (ref.includes('facebook.com') || ref.includes('fb.com') || ref.includes('messenger.com') || ref.includes('lm.facebook.com')) {
+    return 'facebook';
+  }
+  if (ref.includes('tiktok.com')) return 'tiktok';
+  if (ref.includes('t.me') || ref.includes('telegram')) return 'telegram';
+  if (ref.includes('t.co') || ref.includes('x.com') || ref.includes('twitter.com')) return 'x';
+  if (ref.includes('wa.me') || ref.includes('whatsapp.com')) return 'whatsapp';
+
+  return 'direct';
+}
+
 export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewPageProps) {
   const cleanSlug = slug ? sanitizeSlug(slug) : '';
   const initialRecord = cleanSlug ? getInitialSlugRecord(cleanSlug) : null;
   const isOwnerPreview = new URLSearchParams(search).get('owner') === '1';
+  const trafficSource = detectTrafficSource(search);
 
   const [remoteRecord, setRemoteRecord] = useState<PreviewQueryParams | null>(initialRecord);
   const [status, setStatus] = useState<'ready' | 'loading' | 'not_found'>(() => {
@@ -118,9 +154,9 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       keepalive: true,
-      body: JSON.stringify({ slug: cleanSlug, event: 'view', device }),
+      body: JSON.stringify({ slug: cleanSlug, event: 'view', device, source: trafficSource }),
     }).catch(() => undefined);
-  }, [cleanSlug, status, isOwnerPreview]);
+  }, [cleanSlug, status, isOwnerPreview, trafficSource]);
 
   if (cleanSlug && status === 'loading') {
     return (
@@ -181,6 +217,7 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
         sellerWhatsApp={effectiveParams.s}
         slug={cleanSlug || undefined}
         isOwnerPreview={isOwnerPreview}
+        trafficSource={trafficSource}
       />
       <Suspense fallback={<PreviewTemplateLoader />}>
         {renderer === 'corona' ? (

@@ -20,20 +20,24 @@ import {
 } from 'lucide-react';
 import {
   CRM_STAGE_META,
+  SOCIAL_SOURCE_META,
   appendOwnerParam,
   buildFollowUpPitch,
   buildWhatsAppDirectHref,
   exportCrmToCsv,
   formatDueLabelEs,
   formatRelativeTimeEs,
+  getDailySalesProgress,
   getLeadUrgency,
   sortCrmLeadsByUrgency,
   type CrmLeadRecord,
   type CrmStage,
+  type PreviewTrafficSource,
   type WhatsAppLaunchMode,
 } from '../utils/crmStore';
 import { NICHE_TEMPLATES } from '../utils/previewBuilder';
 import { WhatsAppIcon } from './Icons';
+import { SocialShareKit } from './SocialShareKit';
 
 interface ProspectorCrmBoardProps {
   mode: 'followup' | 'crm';
@@ -84,6 +88,7 @@ export function ProspectorCrmBoard({
   const [stageFilter, setStageFilter] = useState<'all' | CrmStage>('all');
   const [showScheduledInFollowup, setShowScheduledInFollowup] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [expandedShareId, setExpandedShareId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -92,11 +97,11 @@ export function ProspectorCrmBoard({
   const effectiveNow = lastStatsSyncAt ? Math.max(nowSnapshot, Date.parse(lastStatsSyncAt) || 0) : nowSnapshot;
 
   const statsSummary = useMemo(() => {
+    const daily = getDailySalesProgress(leads, priceUsd, effectiveNow);
     let hotViews = 0;
     let ctaClicksCount = 0;
     let dueToday = 0;
     let closedCount = 0;
-    let closedRevenueUsd = 0;
 
     for (const lead of leads) {
       if (lead.views > 0) hotViews += 1;
@@ -112,9 +117,15 @@ export function ProspectorCrmBoard({
       }
       if (lead.stage === 'cerrado') {
         closedCount += 1;
-        closedRevenueUsd += lead.dealUsd ?? priceUsd;
       }
     }
+
+    const topSources = (
+      Object.entries(daily.sourcesBreakdown) as Array<[PreviewTrafficSource, number | undefined]>
+    )
+      .filter((entry): entry is [PreviewTrafficSource, number] => typeof entry[1] === 'number' && entry[1] > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
 
     return {
       total: leads.length,
@@ -122,7 +133,8 @@ export function ProspectorCrmBoard({
       ctaClicksCount,
       dueToday,
       closedCount,
-      closedRevenueUsd,
+      closedRevenueUsd: daily.closedTotalUsd,
+      topSources,
     };
   }, [effectiveNow, leads, priceUsd]);
 
@@ -236,9 +248,13 @@ export function ProspectorCrmBoard({
             {statsSummary.hotViews}
           </p>
           <p className="mt-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300/80">
-            {statsSummary.ctaClicksCount > 0
-              ? `🔥 ${statsSummary.ctaClicksCount} tocaron Activar Web`
-              : 'Aperturas reales sin bots'}
+            {statsSummary.topSources.length > 0
+              ? statsSummary.topSources
+                  .map(([src, cnt]) => `${SOCIAL_SOURCE_META[src].emoji} ${SOCIAL_SOURCE_META[src].shortLabel}: ${cnt}`)
+                  .join(' · ')
+              : statsSummary.ctaClicksCount > 0
+                ? `🔥 ${statsSummary.ctaClicksCount} tocaron Activar Web`
+                : 'Aperturas reales sin bots'}
           </p>
         </div>
 
@@ -534,6 +550,15 @@ export function ProspectorCrmBoard({
                         </span>
                       )}
 
+                      {lead.lastSource && lead.lastSource !== 'direct' && (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${SOCIAL_SOURCE_META[lead.lastSource].badgeClass}`}
+                        >
+                          <span>{SOCIAL_SOURCE_META[lead.lastSource].emoji}</span>
+                          <span>{SOCIAL_SOURCE_META[lead.lastSource].shortLabel}</span>
+                        </span>
+                      )}
+
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 uppercase dark:bg-white/8 dark:text-slate-300">
                         {NICHE_TEMPLATES[lead.nicho]?.shortLabel ?? lead.nicho}
                       </span>
@@ -642,6 +667,40 @@ export function ProspectorCrmBoard({
                       className="prospector-input w-full rounded-xl px-3 py-1.5 text-xs"
                     />
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedShareId((prev) => (prev === lead.id ? null : lead.id))
+                    }
+                    className="w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-600 transition-colors hover:border-sky-300 hover:text-sky-700 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300"
+                  >
+                    {expandedShareId === lead.id
+                      ? '▲ Ocultar redes sociales'
+                      : '📲 Enviar por Instagram, Facebook, TikTok o Telegram'}
+                  </button>
+
+                  {expandedShareId === lead.id && (
+                    <div className="pt-1">
+                      <SocialShareKit
+                        variant="compact"
+                        businessName={lead.name}
+                        previewUrl={lead.previewUrl}
+                        nicheLabel={NICHE_TEMPLATES[lead.nicho]?.shortLabel}
+                        whatsappNumber={lead.whatsappNumber}
+                        waMode={waMode}
+                        instagramHandle={lead.instagramHandle}
+                        tiktokHandle={lead.tiktokHandle}
+                        facebookHandle={lead.facebookHandle}
+                        facebookUrl={lead.facebookUrl}
+                        telegramHandle={lead.telegramHandle}
+                        onShared={(channel) => {
+                          onUpdateLead(lead.id, { channel });
+                          onAdvanceFollowUp(lead.id);
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Actions */}
@@ -733,6 +792,40 @@ export function ProspectorCrmBoard({
                       </button>
                     )}
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedShareId((prev) => (prev === lead.id ? null : lead.id))
+                    }
+                    className="w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-600 transition-colors hover:border-sky-300 hover:text-sky-700 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300"
+                  >
+                    {expandedShareId === lead.id
+                      ? '▲ Ocultar redes sociales'
+                      : '📲 Enviar por Instagram, Facebook, TikTok o Telegram'}
+                  </button>
+
+                  {expandedShareId === lead.id && (
+                    <div className="pt-1">
+                      <SocialShareKit
+                        variant="compact"
+                        businessName={lead.name}
+                        previewUrl={lead.previewUrl}
+                        nicheLabel={NICHE_TEMPLATES[lead.nicho]?.shortLabel}
+                        whatsappNumber={lead.whatsappNumber}
+                        waMode={waMode}
+                        instagramHandle={lead.instagramHandle}
+                        tiktokHandle={lead.tiktokHandle}
+                        facebookHandle={lead.facebookHandle}
+                        facebookUrl={lead.facebookUrl}
+                        telegramHandle={lead.telegramHandle}
+                        onShared={(channel) => {
+                          onUpdateLead(lead.id, { channel });
+                          onAdvanceFollowUp(lead.id);
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               </article>
             );

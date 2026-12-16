@@ -18,6 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  SOCIAL_SOURCE_META,
   appendOwnerParam,
   buildFollowUpPitch,
   buildQuickWhatsAppPitch,
@@ -48,6 +49,7 @@ import {
 import { WhatsAppIcon } from './Icons';
 import { ProspectorCrmBoard } from './ProspectorCrmBoard';
 import { SalesScriptsPanel } from './SalesScriptsPanel';
+import { SocialShareKit } from './SocialShareKit';
 
 interface EasySalesModeProps {
   origin: string;
@@ -58,6 +60,7 @@ interface EasySalesModeProps {
   rawText: string;
   onChangeRawText: (text: string) => void;
   whatsappLeads: ParsedProspect[];
+  otherLeads: ParsedProspect[];
   otherLeadsCount: number;
   contactedMap: Record<string, boolean>;
   onMarkContacted: (id: string, value: boolean) => void;
@@ -111,6 +114,7 @@ export function EasySalesMode({
   rawText,
   onChangeRawText,
   whatsappLeads,
+  otherLeads,
   otherLeadsCount,
   contactedMap,
   onMarkContacted,
@@ -146,15 +150,24 @@ export function EasySalesMode({
   // Express 10s Page Creator State
   const [expressName, setExpressName] = useState('');
   const [expressPhone, setExpressPhone] = useState('');
+  const [expressSocial, setExpressSocial] = useState('');
   const [expressZone, setExpressZone] = useState(radarZone || 'Caracas');
   const [expressResult, setExpressResult] = useState<{
     name: string;
     previewUrl: string;
-    waHref: string;
+    whatsappNumber: string;
+    instagramHandle?: string;
+    tiktokHandle?: string;
+    facebookHandle?: string;
+    facebookUrl?: string;
+    telegramHandle?: string;
+    zone: string;
+    lead: ParsedProspect;
   } | null>(null);
   const [isCreatingExpress, setIsCreatingExpress] = useState(false);
 
-  // Maps 1-by-1 Queue State
+  // Maps & Social 1-by-1 Queue State
+  const [queueSourceTab, setQueueSourceTab] = useState<'whatsapp' | 'social'>('whatsapp');
   const [queueOnlyPending, setQueueOnlyPending] = useState(true);
   const [queueIndex, setQueueIndex] = useState(0);
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
@@ -178,10 +191,12 @@ export function EasySalesMode({
     return sortCrmLeadsByUrgency(active, effectiveNow)[0] ?? null;
   }, [crmLeads, effectiveNow]);
 
+  const activeRawQueue = queueSourceTab === 'social' ? otherLeads : whatsappLeads;
+
   const queueLeads = useMemo(() => {
-    if (!queueOnlyPending) return whatsappLeads;
-    return whatsappLeads.filter((l) => !contactedMap[l.id]);
-  }, [contactedMap, queueOnlyPending, whatsappLeads]);
+    if (!queueOnlyPending) return activeRawQueue;
+    return activeRawQueue.filter((l) => !contactedMap[l.id]);
+  }, [activeRawQueue, contactedMap, queueOnlyPending]);
 
   const safeQueueIndex = queueLeads.length > 0 ? Math.min(queueIndex, queueLeads.length - 1) : 0;
   const currentQueueLead = queueLeads[safeQueueIndex] ?? null;
@@ -211,8 +226,41 @@ export function EasySalesMode({
 
   const handleCreateExpressPage = async () => {
     const cleanName = expressName.trim();
-    const normPhone = normalizeVenezuelanPhone(expressPhone.trim());
-    if (!cleanName || normPhone.whatsapp.length < 10) return;
+    if (cleanName.length < 2) return;
+
+    const rawPhone = expressPhone.trim();
+    const normPhone = normalizeVenezuelanPhone(rawPhone);
+    const hasPhoneDigits = rawPhone.replace(/\D/g, '').length >= 7;
+    const displayPhone = hasPhoneDigits ? normPhone.display : '0412-0000000';
+    const waNumber = hasPhoneDigits && normPhone.whatsapp.length >= 10 ? normPhone.whatsapp : '';
+
+    const socialRaw = expressSocial.trim();
+    const cleanHandle = socialRaw
+      .replace(/^https?:\/\/(?:www\.|m\.)?(?:instagram\.com|tiktok\.com|facebook\.com|t\.me)\//i, '')
+      .replace(/^@+/, '')
+      .split(/[/?#]/)[0]
+      .trim();
+
+    let igHandle: string | undefined;
+    let ttHandle: string | undefined;
+    let fbHandle: string | undefined;
+    let fbUrl: string | undefined;
+    let tgHandle: string | undefined;
+    let initialChannel: CrmChannel = waNumber ? 'whatsapp' : 'instagram';
+
+    if (socialRaw.toLowerCase().includes('tiktok.com')) {
+      ttHandle = cleanHandle || undefined;
+      if (!waNumber) initialChannel = 'tiktok';
+    } else if (socialRaw.toLowerCase().includes('facebook.com') || socialRaw.toLowerCase().includes('fb.com')) {
+      fbUrl = socialRaw.startsWith('http') ? socialRaw : `https://facebook.com/${cleanHandle}`;
+      fbHandle = cleanHandle || undefined;
+      if (!waNumber) initialChannel = 'facebook';
+    } else if (socialRaw.toLowerCase().includes('t.me')) {
+      tgHandle = cleanHandle || undefined;
+      if (!waNumber) initialChannel = 'telegram';
+    } else if (cleanHandle) {
+      igHandle = cleanHandle;
+    }
 
     setIsCreatingExpress(true);
     try {
@@ -221,7 +269,7 @@ export function EasySalesMode({
       const defaultHours = NICHE_TEMPLATES[niche].defaultHours;
 
       const syntheticLead: ParsedProspect = {
-        id: `express-${slug}-${normPhone.whatsapp}`,
+        id: `express-${slug}-${waNumber || cleanHandle || 'direct'}`,
         slug,
         normalizedName: cleanName.toLowerCase(),
         name: cleanName,
@@ -229,18 +277,23 @@ export function EasySalesMode({
         reviewsCount: '18',
         address: zoneClean,
         hours: defaultHours,
-        phoneDisplay: normPhone.display,
-        phoneTel: normPhone.tel,
-        whatsappNumber: normPhone.whatsapp,
-        hasMobileWhatsApp: true,
+        phoneDisplay: displayPhone,
+        phoneTel: hasPhoneDigits ? normPhone.tel : '',
+        whatsappNumber: waNumber,
+        hasMobileWhatsApp: Boolean(waNumber),
         hasWebsite: false,
-        source: 'maps',
+        instagramHandle: igHandle,
+        tiktokHandle: ttHandle,
+        facebookHandle: fbHandle,
+        facebookUrl: fbUrl,
+        telegramHandle: tgHandle,
+        source: initialChannel === 'whatsapp' ? 'maps' : (initialChannel as ParsedProspect['source']),
         rawBlock: cleanName,
       };
 
       saveLocalPreviewCache(slug, {
         n: cleanName,
-        t: normPhone.display,
+        t: displayPhone,
         d: zoneClean,
         r: '4.9',
         c: '18',
@@ -251,7 +304,7 @@ export function EasySalesMode({
 
       let finalUrl = buildPreviewUrl(origin, {
         n: cleanName,
-        t: normPhone.display,
+        t: displayPhone,
         d: zoneClean,
         r: '4.9',
         c: '18',
@@ -262,25 +315,23 @@ export function EasySalesMode({
 
       if (storageStatus === 'ready') {
         const res = await publishLeadsBatch([syntheticLead]);
-        const pubKey = `${syntheticLead.id}:${niche}:${slug}:${activeSeller.whatsapp}:${syntheticLead.whatsappNumber}`;
+        const pubKey = `${syntheticLead.id}:${niche}:${slug}:${activeSeller.whatsapp}:${syntheticLead.whatsappNumber || syntheticLead.phoneDisplay}`;
         finalUrl = res[pubKey] ?? buildShortPreviewUrl(origin, slug);
       }
 
-      const pitch = buildQuickWhatsAppPitch({
-        businessName: cleanName,
+      onSaveProspectToCrm(syntheticLead, initialChannel, finalUrl);
+      setExpressResult({
+        name: cleanName,
         previewUrl: finalUrl,
-        nicheLabel: selectedNicheMeta.label,
+        whatsappNumber: waNumber,
+        instagramHandle: igHandle,
+        tiktokHandle: ttHandle,
+        facebookHandle: fbHandle,
+        facebookUrl: fbUrl,
+        telegramHandle: tgHandle,
+        zone: zoneClean,
+        lead: syntheticLead,
       });
-      const waHref = buildWhatsAppDirectHref(normPhone.whatsapp, pitch, waMode);
-
-      onSaveProspectToCrm(syntheticLead, 'whatsapp', finalUrl);
-      onMarkContacted(syntheticLead.id, true);
-      onRecordSend();
-      setExpressResult({ name: cleanName, previewUrl: finalUrl, waHref });
-
-      if (typeof window !== 'undefined') {
-        window.open(waHref, waMode === 'desktop' ? '_self' : '_blank', 'noopener,noreferrer');
-      }
     } finally {
       setIsCreatingExpress(false);
     }
@@ -329,8 +380,7 @@ export function EasySalesMode({
     }
   };
 
-  const expressPhoneNorm = normalizeVenezuelanPhone(expressPhone.trim());
-  const canSubmitExpress = expressName.trim().length >= 2 && expressPhoneNorm.whatsapp.length >= 10;
+  const canSubmitExpress = expressName.trim().length >= 2;
 
   return (
     <div className="space-y-6">
@@ -425,6 +475,9 @@ export function EasySalesMode({
                 Abrió su muestra {hottestLead.views} {hottestLead.views === 1 ? 'vez' : 'veces'}
                 {hottestLead.lastViewedAt
                   ? ` (${formatRelativeTimeEs(hottestLead.lastViewedAt, effectiveNow)})`
+                  : ''}
+                {hottestLead.lastSource
+                  ? ` · desde ${SOCIAL_SOURCE_META[hottestLead.lastSource]?.emoji ?? ''} ${SOCIAL_SOURCE_META[hottestLead.lastSource]?.label ?? hottestLead.lastSource}`
                   : ''}
                 . ¡Escríbele ahorita mientras la tiene abierta!
               </p>
@@ -572,14 +625,14 @@ export function EasySalesMode({
             </div>
           </div>
 
-          {/* 3 Clean Inputs */}
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {/* 4 Clean Inputs (Only Name is required!) */}
+          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div>
               <label
                 htmlFor="express-name"
                 className="mb-1.5 block text-xs font-extrabold tracking-wide text-slate-700 uppercase dark:text-slate-300"
               >
-                2. Nombre del negocio
+                2. Nombre del negocio *
               </label>
               <input
                 id="express-name"
@@ -596,7 +649,7 @@ export function EasySalesMode({
                 htmlFor="express-phone"
                 className="mb-1.5 block text-xs font-extrabold tracking-wide text-slate-700 uppercase dark:text-slate-300"
               >
-                3. WhatsApp del negocio
+                3. WhatsApp (opcional)
               </label>
               <input
                 id="express-phone"
@@ -605,6 +658,23 @@ export function EasySalesMode({
                 onChange={(e) => setExpressPhone(e.target.value)}
                 placeholder="Ej. 0412-5551234"
                 className="prospector-input w-full rounded-2xl px-4 py-3 font-mono text-sm font-bold"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="express-social"
+                className="mb-1.5 block text-xs font-extrabold tracking-wide text-slate-700 uppercase dark:text-slate-300"
+              >
+                @Usuario o Red (opcional)
+              </label>
+              <input
+                id="express-social"
+                type="text"
+                value={expressSocial}
+                onChange={(e) => setExpressSocial(e.target.value)}
+                placeholder="Ej. @clinica o link FB/TikTok"
+                className="prospector-input w-full rounded-2xl px-4 py-3 text-sm font-bold"
               />
             </div>
 
@@ -634,58 +704,84 @@ export function EasySalesMode({
               className={`inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 font-display text-sm font-black text-white shadow-lg transition-all sm:text-base ${
                 !canSubmitExpress || isCreatingExpress
                   ? 'cursor-not-allowed bg-slate-300 text-slate-500 shadow-none dark:bg-white/10 dark:text-slate-500'
-                  : 'cursor-pointer bg-[#25D366] shadow-[#25D366]/25 hover:-translate-y-0.5 hover:bg-[#1ebe5b]'
+                  : 'cursor-pointer bg-[#EB0A1E] shadow-[#EB0A1E]/25 hover:-translate-y-0.5 hover:bg-[#c80818]'
               }`}
             >
-              <WhatsAppIcon className="h-5 w-5 shrink-0" />
+              <Sparkles className="h-5 w-5 shrink-0" />
               <span>
                 {isCreatingExpress
                   ? 'Creando página...'
-                  : '✨ Crear Página y Enviar WhatsApp'}
+                  : '✨ Crear Página Lista para Todas las Redes'}
               </span>
             </button>
 
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Se guarda automático en tu CRM para avisarte cuando la abran.
+              Funciona aunque no tengas su WhatsApp: te da botones listos para Instagram, Facebook, TikTok, Telegram, X y Correo.
             </span>
           </div>
 
           {expressResult && (
-            <div className="mt-6 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-500/40 dark:bg-emerald-950/25">
-              <p className="font-display text-sm font-black text-emerald-900 dark:text-emerald-200">
-                ✅ ¡Página creada y guardada para {expressResult.name}!
-              </p>
-              <p className="mt-1 break-all font-mono text-xs text-emerald-800 dark:text-emerald-300">
-                {expressResult.previewUrl}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <a
-                  href={appendOwnerParam(expressResult.previewUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-[#141820] dark:text-emerald-200"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  <span>👀 Ver su página</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyValue('express-url', expressResult.previewUrl)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-[#141820] dark:text-emerald-200"
-                >
-                  {copiedId === 'express-url' ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" />
-                      <span>¡Copiado!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>Copiar link</span>
-                    </>
-                  )}
-                </button>
+            <div className="mt-6 space-y-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 sm:p-5 dark:border-emerald-500/40 dark:bg-emerald-950/25">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-display text-base font-black text-emerald-900 dark:text-emerald-200">
+                    ✅ ¡Página creada para {expressResult.name}!
+                  </p>
+                  <p className="mt-1 break-all font-mono text-xs text-emerald-800 dark:text-emerald-300">
+                    {expressResult.previewUrl}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={appendOwnerParam(expressResult.previewUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-[#141820] dark:text-emerald-200"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>👀 Ver su página</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyValue('express-url', expressResult.previewUrl)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-[#141820] dark:text-emerald-200"
+                  >
+                    {copiedId === 'express-url' ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>¡Copiado!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copiar link</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
+
+              <SocialShareKit
+                variant="full"
+                title="Elige por qué red social enviársela ahora (rastrea vistas por red):"
+                businessName={expressResult.name}
+                previewUrl={expressResult.previewUrl}
+                nicheLabel={selectedNicheMeta.label}
+                whatsappNumber={expressResult.whatsappNumber}
+                waMode={waMode}
+                instagramHandle={expressResult.instagramHandle}
+                tiktokHandle={expressResult.tiktokHandle}
+                facebookHandle={expressResult.facebookHandle}
+                facebookUrl={expressResult.facebookUrl}
+                telegramHandle={expressResult.telegramHandle}
+                zone={expressResult.zone}
+                onShared={(channel, trackedUrl) => {
+                  onSaveProspectToCrm(expressResult.lead, channel, trackedUrl);
+                  onMarkContacted(expressResult.lead.id, true);
+                  if (channel === 'whatsapp') onRecordSend();
+                }}
+              />
             </div>
           )}
         </section>
@@ -750,15 +846,41 @@ export function EasySalesMode({
                   <MapPin className="h-4 w-4 shrink-0" />
                   <span>1. Abrir Google Maps</span>
                 </a>
-                <a
-                  href={buildSocialDiscoveryUrl('ig-wa', niche, radarZone)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-pink-200 bg-pink-50 px-4 py-2 text-xs font-extrabold text-pink-800 hover:bg-pink-100 dark:border-pink-500/35 dark:bg-pink-500/12 dark:text-pink-200"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  <span>También buscar en Instagram + WhatsApp</span>
-                </a>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  <a
+                    href={buildSocialDiscoveryUrl('ig-wa', niche, radarZone)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-pink-200 bg-pink-50 px-2.5 py-2 text-[11px] font-extrabold text-pink-800 hover:bg-pink-100 dark:border-pink-500/35 dark:bg-pink-500/12 dark:text-pink-200"
+                  >
+                    <span>📸 Instagram</span>
+                  </a>
+                  <a
+                    href={buildSocialDiscoveryUrl('tiktok', niche, radarZone)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-cyan-200 bg-cyan-50 px-2.5 py-2 text-[11px] font-extrabold text-cyan-900 hover:bg-cyan-100 dark:border-cyan-500/35 dark:bg-cyan-500/12 dark:text-cyan-200"
+                  >
+                    <span>🎵 TikTok</span>
+                  </a>
+                  <a
+                    href={buildSocialDiscoveryUrl('facebook', niche, radarZone)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-2 text-[11px] font-extrabold text-blue-800 hover:bg-blue-100 dark:border-blue-500/35 dark:bg-blue-500/12 dark:text-blue-200"
+                  >
+                    <span>📘 Facebook</span>
+                  </a>
+                  <a
+                    href={buildSocialDiscoveryUrl('telegram', niche, radarZone)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-2 text-[11px] font-extrabold text-sky-800 hover:bg-sky-100 dark:border-sky-500/35 dark:bg-sky-500/12 dark:text-sky-200"
+                  >
+                    <span>✈️ Telegram</span>
+                  </a>
+                </div>
               </div>
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                 En Google Maps presiona <strong>Ctrl+A</strong> y luego <strong>Ctrl+C</strong> para copiar la lista completa.
@@ -829,12 +951,19 @@ export function EasySalesMode({
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
-                  ✅ Listos con WhatsApp sin web: {whatsappLeads.length}
+                  ✅ Con WhatsApp: {whatsappLeads.length}
                 </span>
                 {otherLeadsCount > 0 && (
-                  <span className="text-slate-500 dark:text-slate-400">
-                    ({otherLeadsCount} más disponibles en Modo Experto para IG/llamada)
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQueueSourceTab('social');
+                      setQueueIndex(0);
+                    }}
+                    className="cursor-pointer font-bold text-pink-700 underline hover:text-pink-600 dark:text-pink-300"
+                  >
+                    📱 Ver {otherLeadsCount} en Redes Sociales (IG / FB / TikTok / TG)
+                  </button>
                 )}
               </div>
             </section>
@@ -853,6 +982,37 @@ export function EasySalesMode({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-[#0E1219]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQueueSourceTab('whatsapp');
+                      setQueueIndex(0);
+                    }}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
+                      queueSourceTab === 'whatsapp'
+                        ? 'bg-[#25D366] text-white'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                    }`}
+                  >
+                    💬 WhatsApp ({whatsappLeads.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQueueSourceTab('social');
+                      setQueueIndex(0);
+                    }}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
+                      queueSourceTab === 'social'
+                        ? 'bg-pink-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                    }`}
+                  >
+                    📱 Redes Sociales ({otherLeads.length})
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -975,14 +1135,16 @@ export function EasySalesMode({
                           <span>👀 Ver su página</span>
                         </a>
 
-                        <button
-                          type="button"
-                          onClick={() => void handleQueueSendAndNext(currentQueueLead)}
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#25D366] px-6 py-3.5 font-display text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition-all hover:-translate-y-0.5 hover:bg-[#1ebe5b]"
-                        >
-                          <WhatsAppIcon className="h-4 w-4 shrink-0" />
-                          <span>💬 Enviar WhatsApp y pasar al siguiente</span>
-                        </button>
+                        {eff.whatsappNumber ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleQueueSendAndNext(currentQueueLead)}
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#25D366] px-6 py-3.5 font-display text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition-all hover:-translate-y-0.5 hover:bg-[#1ebe5b]"
+                          >
+                            <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                            <span>💬 Enviar WhatsApp y pasar al siguiente</span>
+                          </button>
+                        ) : null}
 
                         <button
                           type="button"
@@ -997,6 +1159,32 @@ export function EasySalesMode({
                           <span>Saltar</span>
                         </button>
                       </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <SocialShareKit
+                        variant="full"
+                        title="O envíale su página por cualquiera de sus redes sociales:"
+                        businessName={eff.name}
+                        previewUrl={previewUrl}
+                        nicheLabel={selectedNicheMeta.label}
+                        whatsappNumber={eff.whatsappNumber}
+                        waMode={waMode}
+                        instagramHandle={eff.instagramHandle}
+                        tiktokHandle={eff.tiktokHandle}
+                        facebookHandle={eff.facebookHandle}
+                        facebookUrl={eff.facebookUrl}
+                        telegramHandle={eff.telegramHandle}
+                        zone={radarZone || 'Caracas'}
+                        onShared={(channel, trackedUrl) => {
+                          onSaveProspectToCrm(currentQueueLead, channel, trackedUrl);
+                          onMarkContacted(currentQueueLead.id, true);
+                          if (channel === 'whatsapp') onRecordSend();
+                          if (!queueOnlyPending && queueLeads.length > 1) {
+                            setQueueIndex((prev) => (prev + 1) % queueLeads.length);
+                          }
+                        }}
+                      />
                     </div>
                   </div>
                 );

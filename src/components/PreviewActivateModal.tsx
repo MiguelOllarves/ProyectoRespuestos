@@ -1,5 +1,15 @@
-import { useEffect } from 'react';
-import { CheckCircle2, Globe, Pencil, Rocket, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Globe,
+  Pencil,
+  Rocket,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import type { PreviewCtaIntent } from '../utils/crmStore';
 import { WhatsAppIcon } from './Icons';
 
@@ -20,6 +30,8 @@ export function PreviewActivateModal({
   sellerDisplay,
   onTrackIntent,
 }: PreviewActivateModalProps) {
+  const [copiedPhone, setCopiedPhone] = useState(false);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -173,16 +185,45 @@ export function PreviewActivateModal({
             <span>Pago Móvil (BCV) · Binance USDT · Zelle · 50% al iniciar y 50% al entregar</span>
           </div>
 
-          <a
-            href={customHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => onTrackIntent('customize')}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            <span>Quiero cambios primero ({sellerDisplay})</span>
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={customHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onTrackIntent('customize')}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>Quiero cambios primero</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => {
+                onTrackIntent('customize');
+                void navigator.clipboard
+                  ?.writeText(sellerDisplay)
+                  .then(() => {
+                    setCopiedPhone(true);
+                    window.setTimeout(() => setCopiedPhone(false), 2500);
+                  })
+                  .catch(() => undefined);
+              }}
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200"
+            >
+              {copiedPhone ? (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>¡Copiado {sellerDisplay}!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copiar WhatsApp ({sellerDisplay})</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>

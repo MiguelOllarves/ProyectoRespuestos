@@ -1159,6 +1159,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             rawText={rawText}
             onChangeRawText={handleRawTextChange}
             whatsappLeads={parsed.whatsappLeads}
+            otherLeads={parsed.otherLeads}
             otherLeadsCount={parsed.otherLeads.length}
             contactedMap={contactedMap}
             onMarkContacted={markContacted}

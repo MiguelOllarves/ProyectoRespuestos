@@ -7,6 +7,7 @@ import {
   sanitizeCtaIntent,
   sanitizePreviewPayload,
   sanitizePreviewSlug,
+  sanitizeTrafficSource,
   savePreviewRecord,
   type PreviewDeviceKind,
   type PreviewStatsEvent,
@@ -138,6 +139,7 @@ export async function POST(request: Request): Promise<Response> {
       const device: PreviewDeviceKind | undefined =
         rawDevice === 'mobile' || rawDevice === 'desktop' ? rawDevice : undefined;
       const intent = sanitizeCtaIntent(body?.intent);
+      const source = body?.source !== undefined ? sanitizeTrafficSource(body.source) : undefined;
 
       if (!slug) {
         return Response.json(
@@ -146,7 +148,7 @@ export async function POST(request: Request): Promise<Response> {
         );
       }
 
-      const { stats } = await recordPreviewEvent(slug, event, device, intent);
+      const { stats } = await recordPreviewEvent(slug, event, device, intent, source);
       metric('api.preview.track_ms', Math.round(performance.now() - startedAt), {
         event,
       });

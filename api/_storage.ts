@@ -28,6 +28,19 @@ export type PreviewDeviceKind = 'mobile' | 'desktop';
 
 export type PreviewCtaIntent = 'activate_100' | 'activate_150' | 'customize';
 
+export type PreviewTrafficSource =
+  | 'whatsapp'
+  | 'instagram'
+  | 'facebook'
+  | 'tiktok'
+  | 'telegram'
+  | 'x'
+  | 'email'
+  | 'sms'
+  | 'direct';
+
+export type PreviewSourcesMap = Partial<Record<PreviewTrafficSource, number>>;
+
 export interface PreviewStatsRecord {
   slug: string;
   views: number;
@@ -36,6 +49,8 @@ export interface PreviewStatsRecord {
   lastCtaAt?: string;
   lastDevice?: PreviewDeviceKind;
   lastIntent?: PreviewCtaIntent;
+  lastSource?: PreviewTrafficSource;
+  sources?: PreviewSourcesMap;
 }
 
 export type StoredCrmStage = 'contactado' | 'vio_demo' | 'interesado' | 'cerrado' | 'descartado';
@@ -46,6 +61,9 @@ export type StoredCrmChannel =
   | 'tiktok'
   | 'facebook'
   | 'telegram'
+  | 'x'
+  | 'email'
+  | 'sms'
   | 'call';
 
 export interface StoredCrmLead {
@@ -77,6 +95,8 @@ export interface StoredCrmLead {
   lastCtaAt?: string;
   lastDevice?: PreviewDeviceKind;
   lastIntent?: PreviewCtaIntent;
+  lastSource?: PreviewTrafficSource;
+  sources?: PreviewSourcesMap;
   dealUsd?: number;
   notes?: string;
   updatedAt: string;
@@ -298,11 +318,66 @@ export function sanitizeCtaIntent(raw: unknown): PreviewCtaIntent | undefined {
   return VALID_CTA_INTENTS.has(clean) ? clean : undefined;
 }
 
+const VALID_TRAFFIC_SOURCES = new Set<PreviewTrafficSource>([
+  'whatsapp',
+  'instagram',
+  'facebook',
+  'tiktok',
+  'telegram',
+  'x',
+  'email',
+  'sms',
+  'direct',
+]);
+
+export function sanitizeTrafficSource(raw: unknown): PreviewTrafficSource {
+  if (typeof raw !== 'string') return 'direct';
+  const clean = raw.trim().toLowerCase();
+  if (clean === 'wa' || clean === 'whatsapp') return 'whatsapp';
+  if (clean === 'ig' || clean === 'instagram') return 'instagram';
+  if (clean === 'fb' || clean === 'facebook' || clean === 'messenger') return 'facebook';
+  if (clean === 'tt' || clean === 'tiktok') return 'tiktok';
+  if (clean === 'tg' || clean === 'telegram') return 'telegram';
+  if (clean === 'x' || clean === 'twitter') return 'x';
+  if (clean === 'mail' || clean === 'email' || clean === 'gmail') return 'email';
+  if (clean === 'sms') return 'sms';
+  return VALID_TRAFFIC_SOURCES.has(clean as PreviewTrafficSource)
+    ? (clean as PreviewTrafficSource)
+    : 'direct';
+}
+
+function sanitizeSourcesMap(raw: unknown): PreviewSourcesMap | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: PreviewSourcesMap = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const src = sanitizeTrafficSource(k);
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+      out[src] = (out[src] ?? 0) + Math.floor(v);
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function mergeSourcesMaps(a?: PreviewSourcesMap, b?: PreviewSourcesMap): PreviewSourcesMap | undefined {
+  if (!a && !b) return undefined;
+  const out: PreviewSourcesMap = {};
+  for (const map of [a, b]) {
+    if (!map) continue;
+    for (const [k, v] of Object.entries(map) as Array<[PreviewTrafficSource, number | undefined]>) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        out[k] = Math.max(out[k] ?? 0, Math.floor(v));
+      }
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 export async function recordPreviewEvent(
   rawSlug: string,
   event: PreviewStatsEvent,
   device?: PreviewDeviceKind,
-  intent?: PreviewCtaIntent
+  intent?: PreviewCtaIntent,
+  source?: PreviewTrafficSource
 ): Promise<{ stats: PreviewStatsRecord | null; provider: StorageProvider }> {
   const slug = sanitizePreviewSlug(rawSlug);
   const provider = detectStorageProvider();
@@ -315,6 +390,14 @@ export async function recordPreviewEvent(
   const existing = await redis.get<PreviewStatsRecord>(key);
   const nowIso = new Date().toISOString();
   const cleanIntent = sanitizeCtaIntent(intent);
+  const cleanSource = source ? sanitizeTrafficSource(source) : undefined;
+  const nextSources: PreviewSourcesMap = { ...(existing?.sources ?? {}) };
+
+  if (event === 'view' && cleanSource) {
+    nextSources[cleanSource] = (nextSources[cleanSource] ?? 0) + 1;
+  } else if (event === 'cta' && cleanSource && !nextSources[cleanSource]) {
+    nextSources[cleanSource] = 1;
+  }
 
   const next: PreviewStatsRecord = {
     slug,
@@ -324,6 +407,8 @@ export async function recordPreviewEvent(
     lastCtaAt: existing?.lastCtaAt,
     lastDevice: device ?? existing?.lastDevice,
     lastIntent: existing?.lastIntent,
+    lastSource: cleanSource && cleanSource !== 'direct' ? cleanSource : existing?.lastSource ?? cleanSource,
+    sources: Object.keys(nextSources).length > 0 ? nextSources : existing?.sources,
   };
 
   if (event === 'view') {
@@ -391,6 +476,9 @@ const VALID_CRM_CHANNELS = new Set<StoredCrmChannel>([
   'tiktok',
   'facebook',
   'telegram',
+  'x',
+  'email',
+  'sms',
   'call',
 ]);
 
@@ -498,6 +586,11 @@ export function sanitizeStoredCrmLead(raw: unknown): StoredCrmLead | null {
   if (lastCta) sanitized.lastCtaAt = lastCta;
   if (lastDevice) sanitized.lastDevice = lastDevice;
   if (lastIntent) sanitized.lastIntent = lastIntent;
+  if (typeof obj.lastSource === 'string' && obj.lastSource.trim()) {
+    sanitized.lastSource = sanitizeTrafficSource(obj.lastSource);
+  }
+  const cleanSources = sanitizeSourcesMap(obj.sources);
+  if (cleanSources) sanitized.sources = cleanSources;
   if (dealRaw !== undefined) sanitized.dealUsd = dealRaw;
   const notes = clampString(obj.notes, 400);
   if (notes) sanitized.notes = notes;
@@ -542,6 +635,11 @@ function mergeTwoStoredCrmLeads(base: StoredCrmLead, incoming: StoredCrmLead): S
     lastCtaAt,
     lastDevice: primary.lastDevice ?? secondary.lastDevice,
     lastIntent,
+    lastSource:
+      primary.lastSource && primary.lastSource !== 'direct'
+        ? primary.lastSource
+        : secondary.lastSource ?? primary.lastSource,
+    sources: mergeSourcesMaps(base.sources, incoming.sources),
     notes: primary.notes || secondary.notes,
     phoneDisplay: primary.phoneDisplay || secondary.phoneDisplay,
     whatsappNumber: primary.whatsappNumber || secondary.whatsappNumber,
