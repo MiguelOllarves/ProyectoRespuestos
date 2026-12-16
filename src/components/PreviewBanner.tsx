@@ -7,13 +7,36 @@ const DEFAULT_SELLER_WHATSAPP = '584160695955';
 interface PreviewBannerProps {
   businessName: string;
   sellerWhatsApp?: string;
+  slug?: string;
+  isOwnerPreview?: boolean;
 }
 
-export function PreviewBanner({ businessName, sellerWhatsApp }: PreviewBannerProps) {
+export function PreviewBanner({
+  businessName,
+  sellerWhatsApp,
+  slug,
+  isOwnerPreview,
+}: PreviewBannerProps) {
   const seller = normalizeVenezuelanPhone(sellerWhatsApp || DEFAULT_SELLER_WHATSAPP);
   const activateHref = `https://api.whatsapp.com/send?phone=${seller.whatsapp}&text=${encodeURIComponent(
     `Hola Maom IA 👋 Vi la propuesta web de ${businessName} y quiero activarla.`
   )}`;
+
+  const handleActivateClick = () => {
+    if (!slug || isOwnerPreview) return;
+    try {
+      const device =
+        typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop';
+      void fetch('/api/preview?track=1', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({ slug, event: 'cta', device }),
+      }).catch(() => undefined);
+    } catch {
+      // Silencioso para no interrumpir la navegación a WhatsApp
+    }
+  };
 
   return (
     <div
@@ -37,6 +60,7 @@ export function PreviewBanner({ businessName, sellerWhatsApp }: PreviewBannerPro
           href={activateHref}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={handleActivateClick}
           className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1 text-[11px] font-extrabold text-white shadow-sm transition-colors hover:bg-[#1ebe5b]"
         >
           <WhatsAppIcon className="h-3 w-3 shrink-0" />

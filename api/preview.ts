@@ -1,10 +1,14 @@
 import { metric } from '@vercel/functions';
 import {
   detectStorageProvider,
+  getBatchPreviewStats,
   getPreviewRecord,
+  recordPreviewEvent,
   sanitizePreviewPayload,
   sanitizePreviewSlug,
   savePreviewRecord,
+  type PreviewDeviceKind,
+  type PreviewStatsEvent,
   type StoredPreviewRecord,
 } from './_storage.js';
 
@@ -27,6 +31,44 @@ export async function GET(request: Request): Promise<Response> {
       },
       { headers: { 'Cache-Control': 'no-store' } }
     );
+  }
+
+  const rawStatsParam = url.searchParams.get('stats');
+  if (rawStatsParam !== null) {
+    if (provider === 'none') {
+      return Response.json(
+        {
+          ok: true,
+          configured: false,
+          provider,
+          statsBySlug: {},
+        },
+        { headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' } }
+      );
+    }
+
+    try {
+      const slugList = rawStatsParam
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+      const { statsBySlug } = await getBatchPreviewStats(slugList);
+      return Response.json(
+        {
+          ok: true,
+          configured: true,
+          provider,
+          statsBySlug,
+        },
+        { headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' } }
+      );
+    } catch (error) {
+      console.error('Error reading batch preview stats:', error);
+      return Response.json(
+        { ok: false, configured: true, provider, error: 'STATS_READ_ERROR', statsBySlug: {} },
+        { status: 500, headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' } }
+      );
+    }
   }
 
   const rawSlug = url.searchParams.get('slug') ?? '';
@@ -83,8 +125,35 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const startedAt = performance.now();
+  const url = new URL(request.url);
   try {
     const body = (await request.json()) as Record<string, unknown>;
+
+    if (url.searchParams.get('track') === '1') {
+      const slug = sanitizePreviewSlug(String(body?.slug ?? ''));
+      const rawEvent = String(body?.event ?? 'view').toLowerCase();
+      const event: PreviewStatsEvent = rawEvent === 'cta' ? 'cta' : 'view';
+      const rawDevice = String(body?.device ?? '').toLowerCase();
+      const device: PreviewDeviceKind | undefined =
+        rawDevice === 'mobile' || rawDevice === 'desktop' ? rawDevice : undefined;
+
+      if (!slug) {
+        return Response.json(
+          { ok: false, error: 'INVALID_SLUG' },
+          { status: 400, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+
+      const { stats } = await recordPreviewEvent(slug, event, device);
+      metric('api.preview.track_ms', Math.round(performance.now() - startedAt), {
+        event,
+      });
+      return Response.json(
+        { ok: true, stats },
+        { headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' } }
+      );
+    }
+
     const rawItems = Array.isArray(body?.items) ? body.items.slice(0, 100) : [body];
 
     const prepared: BatchItemInput[] = [];

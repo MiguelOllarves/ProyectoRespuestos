@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  BookmarkPlus,
+  Briefcase,
   Check,
   CheckCircle2,
   Cloud,
@@ -9,7 +11,9 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Eye,
   Filter,
+  Flame,
   Globe,
   Layers,
   Link2,
@@ -28,7 +32,23 @@ import {
   Users,
 } from 'lucide-react';
 import { InstagramIcon, WhatsAppIcon } from '../components/Icons';
+import { ProspectorCrmBoard } from '../components/ProspectorCrmBoard';
 import { ThemeToggle } from '../components/ThemeToggle';
+import {
+  advanceCrmFollowUp,
+  appendOwnerParam,
+  buildWhatsAppDirectHref,
+  formatRelativeTimeEs,
+  getLeadUrgency,
+  loadCrmLeads,
+  mergeRedisStatsIntoCrm,
+  saveCrmLeads,
+  upsertCrmLeadFromProspect,
+  type CrmChannel,
+  type CrmLeadRecord,
+  type PreviewStatsDto,
+  type WhatsAppLaunchMode,
+} from '../utils/crmStore';
 import {
   SAMPLE_GOOGLE_MAPS_DUMP,
   VENEZUELA_ZONES,
@@ -64,7 +84,6 @@ const STORAGE_DAILY_SENDS_KEY = 'maom_prospector_daily_sends_v1';
 
 type StorageHealthStatus = 'checking' | 'ready' | 'unconfigured';
 type StorageProvider = 'redis' | 'none';
-type WhatsAppLaunchMode = 'desktop' | 'web' | 'mobile';
 type ActiveSellerId = 'linea-1' | 'linea-2' | 'custom';
 
 function loadSavedNiche(): PreviewNiche {
@@ -152,21 +171,6 @@ function loadDefaultWaMode(): WhatsAppLaunchMode {
   return /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent) ? 'mobile' : 'desktop';
 }
 
-function buildWhatsAppDirectHref(
-  phoneIntl: string,
-  text: string,
-  mode: WhatsAppLaunchMode
-): string {
-  const encoded = encodeURIComponent(text);
-  if (mode === 'desktop') {
-    return `whatsapp://send?phone=${phoneIntl}&text=${encoded}`;
-  }
-  if (mode === 'web') {
-    return `https://web.whatsapp.com/send?phone=${phoneIntl}&text=${encoded}`;
-  }
-  return `https://api.whatsapp.com/send?phone=${phoneIntl}&text=${encoded}`;
-}
-
 function loadContactedMap(): Record<string, boolean> {
   try {
     const raw = window.localStorage.getItem(STORAGE_CONTACTED_KEY);
@@ -197,7 +201,11 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   const [closingHookText, setClosingHookText] = useState<string>(
     'su dominio propio (.com / .com.ve), sus fotos reales y cualquier cambio a medida'
   );
-  const [activeTab, setActiveTab] = useState<'whatsapp' | 'other' | 'website'>('whatsapp');
+  const [activeTab, setActiveTab] = useState<'whatsapp' | 'other' | 'website' | 'followup' | 'crm'>('whatsapp');
+  const [crmLeads, setCrmLeads] = useState<CrmLeadRecord[]>(() => loadCrmLeads());
+  const [previewStatsBySlug, setPreviewStatsBySlug] = useState<Record<string, PreviewStatsDto>>({});
+  const [isSyncingStats, setIsSyncingStats] = useState(false);
+  const [lastStatsSyncAt, setLastStatsSyncAt] = useState<string | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'contacted'>('all');
   const [onlyHighRated, setOnlyHighRated] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -551,6 +559,113 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     return () => window.clearTimeout(timer);
   }, [allLeads, getPublishKey, publishLeadsBatch, publishedSlugs, storageStatus]);
 
+  const updateCrmLeads = useCallback((updater: (prev: CrmLeadRecord[]) => CrmLeadRecord[]) => {
+    setCrmLeads((prev) => {
+      const next = updater(prev);
+      saveCrmLeads(next);
+      return next;
+    });
+  }, []);
+
+  const fetchBatchPreviewStats = useCallback(async (slugs: string[]) => {
+    const unique = Array.from(new Set(slugs.map((s) => sanitizeSlug(s)).filter(Boolean)));
+    if (unique.length === 0) return;
+
+    const aggregated: Record<string, PreviewStatsDto> = {};
+    for (let i = 0; i < unique.length; i += 100) {
+      const chunk = unique.slice(i, i + 100);
+      const res = await fetch(
+        `/api/preview?stats=${encodeURIComponent(chunk.join(','))}`,
+        { cache: 'no-store' }
+      );
+      if (!res.ok) continue;
+      const json = (await res.json()) as {
+        ok?: boolean;
+        statsBySlug?: Record<string, PreviewStatsDto>;
+      };
+      if (json?.ok && json.statsBySlug) {
+        Object.assign(aggregated, json.statsBySlug);
+      }
+    }
+
+    const nowMs = Date.now();
+    setLastStatsSyncAt(new Date(nowMs).toISOString());
+    if (Object.keys(aggregated).length > 0) {
+      setPreviewStatsBySlug((prev) => ({ ...prev, ...aggregated }));
+      updateCrmLeads((prev) => {
+        const merged = mergeRedisStatsIntoCrm(prev, aggregated, nowMs);
+        return merged.changed ? merged.leads : prev;
+      });
+    }
+  }, [updateCrmLeads]);
+
+  const handleRefreshStats = useCallback(() => {
+    const slugs = [
+      ...crmLeads.map((l) => l.slug),
+      ...allLeads.map((l) => getEffectiveSlug(l)),
+    ];
+    if (slugs.length === 0) return;
+    setIsSyncingStats(true);
+    void fetchBatchPreviewStats(slugs).finally(() => {
+      setIsSyncingStats(false);
+    });
+  }, [allLeads, crmLeads, fetchBatchPreviewStats, getEffectiveSlug]);
+
+  useEffect(() => {
+    if (storageStatus !== 'ready') return;
+    const slugs = [
+      ...crmLeads.map((l) => l.slug),
+      ...allLeads.map((l) => getEffectiveSlug(l)),
+    ];
+    if (slugs.length === 0) return;
+
+    let cancelled = false;
+    const runPoll = () => {
+      if (cancelled) return;
+      void fetchBatchPreviewStats(slugs).catch(() => undefined);
+    };
+
+    const initTimer = window.setTimeout(runPoll, 400);
+    const intervalId = window.setInterval(runPoll, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(initTimer);
+      window.clearInterval(intervalId);
+    };
+  }, [allLeads, crmLeads, fetchBatchPreviewStats, getEffectiveSlug, storageStatus]);
+
+  const crmMapBySlug = useMemo(() => {
+    const map = new Map<string, CrmLeadRecord>();
+    for (const item of crmLeads) {
+      map.set(item.slug, item);
+    }
+    return map;
+  }, [crmLeads]);
+
+  const crmMapById = useMemo(() => {
+    const map = new Map<string, CrmLeadRecord>();
+    for (const item of crmLeads) {
+      map.set(item.id, item);
+    }
+    return map;
+  }, [crmLeads]);
+
+  const crmDueTodayCount = useMemo(() => {
+    let count = 0;
+    for (const item of crmLeads) {
+      const urg = getLeadUrgency(item, nowTick);
+      if (
+        urg === 'hot_cta' ||
+        urg === 'hot_viewer' ||
+        urg === 'due_day2' ||
+        urg === 'due_day5'
+      ) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [crmLeads, nowTick]);
+
   const currentList =
     activeTab === 'whatsapp'
       ? parsed.whatsappLeads
@@ -605,6 +720,95 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     });
   };
 
+  const saveProspectToCrm = useCallback(
+    (lead: ParsedProspect, channel: CrmChannel, previewUrlOverride?: string) => {
+      const eff = resolveEffectiveLead(lead);
+      const effectiveSlug = getEffectiveSlug(eff);
+      const pubKey = getPublishKey(lead, effectiveSlug);
+      const resolvedUrl =
+        previewUrlOverride ||
+        publishedSlugs[pubKey] ||
+        (storageStatus === 'ready'
+          ? buildShortPreviewUrl(origin, effectiveSlug)
+          : buildPreviewUrl(origin, {
+              n: eff.name,
+              t: eff.phoneDisplay,
+              d: eff.address,
+              r: eff.rating,
+              c: eff.reviewsCount,
+              h: eff.hours,
+              nicho: niche,
+              s: activeSeller.whatsapp,
+            }));
+
+      updateCrmLeads((prev) =>
+        upsertCrmLeadFromProspect({
+          lead: eff,
+          slug: effectiveSlug,
+          nicho: niche,
+          previewUrl: resolvedUrl,
+          channel,
+          existingLeads: prev,
+          dealUsd: priceUsd,
+        })
+      );
+    },
+    [
+      activeSeller.whatsapp,
+      getEffectiveSlug,
+      getPublishKey,
+      niche,
+      origin,
+      priceUsd,
+      publishedSlugs,
+      resolveEffectiveLead,
+      storageStatus,
+      updateCrmLeads,
+    ]
+  );
+
+  const handleUpdateCrmLead = useCallback(
+    (id: string, patch: Partial<CrmLeadRecord>) => {
+      const nowIso = new Date().toISOString();
+      updateCrmLeads((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, ...patch, updatedAt: nowIso } : item))
+      );
+    },
+    [updateCrmLeads]
+  );
+
+  const handleAdvanceCrmFollowUp = useCallback(
+    (id: string) => {
+      updateCrmLeads((prev) =>
+        prev.map((item) => (item.id === id ? advanceCrmFollowUp(item) : item))
+      );
+    },
+    [updateCrmLeads]
+  );
+
+  const handleDeleteCrmLead = useCallback(
+    (id: string) => {
+      updateCrmLeads((prev) => prev.filter((item) => item.id !== id));
+    },
+    [updateCrmLeads]
+  );
+
+  const handleClearCrm = useCallback(() => {
+    updateCrmLeads(() => []);
+  }, [updateCrmLeads]);
+
+  const handleImportCrmLeads = useCallback(
+    (imported: CrmLeadRecord[]) => {
+      updateCrmLeads((prev) => {
+        const byKey = new Map<string, CrmLeadRecord>();
+        for (const item of prev) byKey.set(item.slug || item.id, item);
+        for (const item of imported) byKey.set(item.slug || item.id, item);
+        return Array.from(byKey.values());
+      });
+    },
+    [updateCrmLeads]
+  );
+
   const handleCopySocialDm = async (lead: ParsedProspect, step: 'hook' | 'demo') => {
     const eff = resolveEffectiveLead(lead);
     let previewUrl = '';
@@ -625,6 +829,10 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           : lead.source === 'telegram'
             ? 'telegram'
             : 'instagram';
+
+    if (step === 'demo') {
+      saveProspectToCrm(lead, platform, previewUrl);
+    }
 
     const dmText = buildSocialDmPitch({
       prospect: eff,
@@ -1406,9 +1614,36 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               <Globe className="h-4 w-4" />
               <span>Con Web ({parsed.websiteLeads.length})</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('followup')}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm ${
+                activeTab === 'followup'
+                  ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/20'
+                  : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-200 dark:hover:bg-rose-500/20'
+              }`}
+            >
+              <Flame className="h-4 w-4" />
+              <span>Seguimiento Hoy ({crmDueTodayCount})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('crm')}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm ${
+                activeTab === 'crm'
+                  ? 'bg-slate-900 text-white shadow-lg dark:bg-white dark:text-[#0B0D11]'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:text-slate-900 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-200 dark:hover:text-white'
+              }`}
+            >
+              <Briefcase className="h-4 w-4" />
+              <span>Mi CRM ({crmLeads.length})</span>
+            </button>
           </div>
 
           {/* Search, Status Filter & Export */}
+          {activeTab !== 'followup' && activeTab !== 'crm' && (
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
@@ -1478,9 +1713,28 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               </button>
             )}
           </div>
+          )}
         </section>
 
-        {/* Prospects Board */}
+        {/* Prospects Board or CRM Follow-Up View */}
+        {activeTab === 'followup' || activeTab === 'crm' ? (
+          <ProspectorCrmBoard
+            mode={activeTab}
+            leads={crmLeads}
+            waMode={waMode}
+            priceUsd={priceUsd}
+            storageStatus={storageStatus}
+            isSyncingStats={isSyncingStats}
+            lastStatsSyncAt={lastStatsSyncAt}
+            onRefreshStats={handleRefreshStats}
+            onUpdateLead={handleUpdateCrmLead}
+            onAdvanceFollowUp={handleAdvanceCrmFollowUp}
+            onDeleteLead={handleDeleteCrmLead}
+            onClearCrm={handleClearCrm}
+            onImportLeads={handleImportCrmLeads}
+            onRecordSend={recordSendForActiveLine}
+          />
+        ) : (
         <section className="mt-6">
           {filteredList.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center dark:border-white/15 dark:bg-[#141820]/60">
@@ -1536,6 +1790,12 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                 const pubKey = getPublishKey(lead, effectiveSlug);
                 const isShortPublished = Boolean(publishedSlugs[pubKey]);
                 const previewHref = getPreviewLink(lead);
+                const liveStats = previewStatsBySlug[effectiveSlug];
+                const crmMatch = crmMapBySlug.get(effectiveSlug) ?? crmMapById.get(lead.id);
+                const cardViews = Math.max(liveStats?.views ?? 0, crmMatch?.views ?? 0);
+                const cardCtaClicks = Math.max(liveStats?.ctaClicks ?? 0, crmMatch?.ctaClicks ?? 0);
+                const cardLastViewed = liveStats?.lastViewedAt || crmMatch?.lastViewedAt;
+                const isInCrm = Boolean(crmMatch);
                 const pitchText = buildProspectWhatsAppPitch({
                   prospect: effLead,
                   previewUrl: previewHref,
@@ -1621,24 +1881,64 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                                 <span>Tiene Web</span>
                               </span>
                             )}
+                            {cardCtaClicks > 0 ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white">
+                                <Flame className="h-2.5 w-2.5" />
+                                <span>Clic Activar ({cardCtaClicks})</span>
+                              </span>
+                            ) : cardViews > 0 ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-400/20 dark:text-amber-300">
+                                <Eye className="h-2.5 w-2.5" />
+                                <span>
+                                  {cardViews} {cardViews === 1 ? 'vista' : 'vistas'}
+                                  {cardLastViewed ? ` · ${formatRelativeTimeEs(cardLastViewed, nowTick)}` : ''}
+                                </span>
+                              </span>
+                            ) : null}
                           </div>
                           <h3 className="mt-2.5 font-display text-lg leading-snug font-black text-slate-900 dark:text-white">
                             {lead.name}
                           </h3>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => markContacted(lead.id, !isContacted)}
-                          title={isContacted ? 'Marcar como pendiente' : 'Marcar como contactado'}
-                          className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all ${
-                            isContacted
-                              ? 'border-emerald-500 bg-emerald-500 text-white'
-                              : 'border-slate-300 bg-slate-50 text-slate-400 hover:border-emerald-500 hover:text-emerald-600 dark:border-white/20 dark:bg-[#0E1219] dark:hover:border-emerald-400 dark:hover:text-emerald-400'
-                          }`}
-                        >
-                          <CheckCircle2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              saveProspectToCrm(
+                                lead,
+                                effLead.hasMobileWhatsApp
+                                  ? 'whatsapp'
+                                  : lead.instagramHandle
+                                    ? 'instagram'
+                                    : 'call',
+                                previewHref
+                              )
+                            }
+                            title={isInCrm ? 'Ya está en tu CRM' : 'Guardar en CRM con seguimiento automático'}
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-extrabold transition-colors ${
+                              isInCrm
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-400 hover:text-sky-700 dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-300 dark:hover:border-sky-400 dark:hover:text-sky-300'
+                            }`}
+                          >
+                            <BookmarkPlus className="h-3 w-3" />
+                            <span>{isInCrm ? 'En CRM' : '+ CRM'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => markContacted(lead.id, !isContacted)}
+                            title={isContacted ? 'Marcar como pendiente' : 'Marcar como contactado'}
+                            className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all ${
+                              isContacted
+                                ? 'border-emerald-500 bg-emerald-500 text-white'
+                                : 'border-slate-300 bg-slate-50 text-slate-400 hover:border-emerald-500 hover:text-emerald-600 dark:border-white/20 dark:bg-[#0E1219] dark:hover:border-emerald-400 dark:hover:text-emerald-400'
+                            }`}
+                          >
+                            <CheckCircle2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
@@ -1729,7 +2029,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                       {/* Open Social / Demo Links */}
                       <div className="grid grid-cols-3 gap-1.5">
                         <a
-                          href={previewHref}
+                          href={appendOwnerParam(previewHref)}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => {
@@ -1847,6 +2147,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           rel={waMode === 'desktop' ? undefined : 'noopener noreferrer'}
                           onClick={() => {
                             markContacted(lead.id, true);
+                            saveProspectToCrm(lead, 'whatsapp', previewHref);
                             recordSendForActiveLine();
                             if (storageStatus === 'ready' && !isShortPublished) {
                               void publishLeadsBatch([lead]);
@@ -1876,6 +2177,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           rel="noopener noreferrer"
                           onClick={() => {
                             markContacted(lead.id, true);
+                            saveProspectToCrm(lead, 'instagram', previewHref);
                             if (storageStatus === 'ready' && !isShortPublished) {
                               void publishLeadsBatch([lead]);
                             }
@@ -1896,6 +2198,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           rel="noopener noreferrer"
                           onClick={() => {
                             markContacted(lead.id, true);
+                            saveProspectToCrm(lead, 'telegram', previewHref);
                             if (storageStatus === 'ready' && !isShortPublished) {
                               void publishLeadsBatch([lead]);
                             }
@@ -1912,6 +2215,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           rel="noopener noreferrer"
                           onClick={() => {
                             markContacted(lead.id, true);
+                            saveProspectToCrm(lead, 'tiktok', previewHref);
                             if (storageStatus === 'ready' && !isShortPublished) {
                               void publishLeadsBatch([lead]);
                             }
@@ -1928,6 +2232,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                           rel="noopener noreferrer"
                           onClick={() => {
                             markContacted(lead.id, true);
+                            saveProspectToCrm(lead, 'facebook', previewHref);
                             if (storageStatus === 'ready' && !isShortPublished) {
                               void publishLeadsBatch([lead]);
                             }
@@ -1963,6 +2268,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             </div>
           )}
         </section>
+        )}
       </main>
     </div>
   );

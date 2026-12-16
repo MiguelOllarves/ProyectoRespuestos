@@ -65,6 +65,7 @@ function getInitialSlugRecord(cleanSlug: string): PreviewQueryParams | null {
 export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewPageProps) {
   const cleanSlug = slug ? sanitizeSlug(slug) : '';
   const initialRecord = cleanSlug ? getInitialSlugRecord(cleanSlug) : null;
+  const isOwnerPreview = new URLSearchParams(search).get('owner') === '1';
 
   const [remoteRecord, setRemoteRecord] = useState<PreviewQueryParams | null>(initialRecord);
   const [status, setStatus] = useState<'ready' | 'loading' | 'not_found'>(() => {
@@ -98,6 +99,28 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
 
     return () => controller.abort();
   }, [cleanSlug, initialRecord]);
+
+  useEffect(() => {
+    if (!cleanSlug || status !== 'ready' || isOwnerPreview) return;
+
+    const sessionKey = `maom_viewed_${cleanSlug}`;
+    try {
+      if (window.sessionStorage.getItem(sessionKey) === '1') {
+        return;
+      }
+      window.sessionStorage.setItem(sessionKey, '1');
+    } catch {
+      // Continuar si sessionStorage está restringido
+    }
+
+    const device = window.innerWidth < 768 ? 'mobile' : 'desktop';
+    void fetch('/api/preview?track=1', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({ slug: cleanSlug, event: 'view', device }),
+    }).catch(() => undefined);
+  }, [cleanSlug, status, isOwnerPreview]);
 
   if (cleanSlug && status === 'loading') {
     return (
@@ -156,6 +179,8 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
       <PreviewBanner
         businessName={demo.identity.brandName}
         sellerWhatsApp={effectiveParams.s}
+        slug={cleanSlug || undefined}
+        isOwnerPreview={isOwnerPreview}
       />
       <Suspense fallback={<PreviewTemplateLoader />}>
         {renderer === 'corona' ? (

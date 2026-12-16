@@ -22,6 +22,19 @@ export interface StoredPreviewRecord {
   updatedAt: string;
 }
 
+export type PreviewStatsEvent = 'view' | 'cta';
+
+export type PreviewDeviceKind = 'mobile' | 'desktop';
+
+export interface PreviewStatsRecord {
+  slug: string;
+  views: number;
+  ctaClicks: number;
+  lastViewedAt: string;
+  lastCtaAt?: string;
+  lastDevice?: PreviewDeviceKind;
+}
+
 export const PREVIEW_OG_IMAGES: Record<PreviewNicheKey, string> = {
   salud: '/og/preview-salud.jpg',
   automotriz: '/og/preview-automotriz.jpg',
@@ -221,4 +234,79 @@ export async function getPreviewRecord(
   const redis = createRedisClient();
   const record = await redis.get<StoredPreviewRecord>(`preview:${slug}`);
   return { record: record ?? null, provider };
+}
+
+const STATS_TTL_SECONDS = 60 * 60 * 24 * 180;
+
+export async function recordPreviewEvent(
+  rawSlug: string,
+  event: PreviewStatsEvent,
+  device?: PreviewDeviceKind
+): Promise<{ stats: PreviewStatsRecord | null; provider: StorageProvider }> {
+  const slug = sanitizePreviewSlug(rawSlug);
+  const provider = detectStorageProvider();
+  if (!slug || provider === 'none') {
+    return { stats: null, provider };
+  }
+
+  const redis = createRedisClient();
+  const key = `stats:${slug}`;
+  const existing = await redis.get<PreviewStatsRecord>(key);
+  const nowIso = new Date().toISOString();
+
+  const next: PreviewStatsRecord = {
+    slug,
+    views: (existing?.views ?? 0) + (event === 'view' ? 1 : 0),
+    ctaClicks: (existing?.ctaClicks ?? 0) + (event === 'cta' ? 1 : 0),
+    lastViewedAt: existing?.lastViewedAt || nowIso,
+    lastCtaAt: existing?.lastCtaAt,
+    lastDevice: device ?? existing?.lastDevice,
+  };
+
+  if (event === 'view') {
+    next.lastViewedAt = nowIso;
+  } else if (event === 'cta') {
+    next.lastCtaAt = nowIso;
+    if (!existing?.lastViewedAt) {
+      next.lastViewedAt = nowIso;
+    }
+  }
+
+  await redis.set(key, next, { ex: STATS_TTL_SECONDS });
+  return { stats: next, provider };
+}
+
+export async function getBatchPreviewStats(
+  rawSlugs: string[]
+): Promise<{ statsBySlug: Record<string, PreviewStatsRecord>; provider: StorageProvider }> {
+  const provider = detectStorageProvider();
+  if (provider === 'none') {
+    return { statsBySlug: {}, provider };
+  }
+
+  const uniqueSlugs = Array.from(
+    new Set(
+      rawSlugs
+        .map((s) => sanitizePreviewSlug(s))
+        .filter((s) => s.length > 0)
+    )
+  ).slice(0, 100);
+
+  if (uniqueSlugs.length === 0) {
+    return { statsBySlug: {}, provider };
+  }
+
+  const redis = createRedisClient();
+  const keys = uniqueSlugs.map((slug) => `stats:${slug}`);
+  const rows = await redis.mget<Array<PreviewStatsRecord | null>>(...keys);
+
+  const statsBySlug: Record<string, PreviewStatsRecord> = {};
+  uniqueSlugs.forEach((slug, idx) => {
+    const item = rows?.[idx];
+    if (item && typeof item.views === 'number') {
+      statsBySlug[slug] = item;
+    }
+  });
+
+  return { statsBySlug, provider };
 }
