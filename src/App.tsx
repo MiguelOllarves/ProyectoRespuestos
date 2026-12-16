@@ -32,6 +32,9 @@ const ProspectorTool = lazy(() =>
 const ChannelSpyTool = lazy(() =>
   import('./pages/ChannelSpyTool').then((m) => ({ default: m.ChannelSpyTool }))
 );
+const BarberHqApp = lazy(() =>
+  import('./pages/BarberHqApp').then((m) => ({ default: m.BarberHqApp }))
+);
 
 function RouteLoader() {
   return (
@@ -45,6 +48,7 @@ type RouteState =
   | { view: 'catalog' }
   | { view: 'prospector' }
   | { view: 'canales' }
+  | { view: 'barber-hq'; search: string }
   | { view: 'preview'; search: string; slug?: string }
   | { view: 'demo'; slug: string };
 
@@ -57,6 +61,14 @@ function resolveRoute(pathname: string, search: string): RouteState {
 
   if (cleanPath === '/canales' || cleanPath === '/radar-canales') {
     return { view: 'canales' };
+  }
+
+  if (
+    cleanPath === '/barber-hq' ||
+    cleanPath === '/demo/barber-hq' ||
+    cleanPath === '/app/barberia'
+  ) {
+    return { view: 'barber-hq', search };
   }
 
   if (cleanPath === '/preview' || cleanPath === '/demo-express') {
@@ -126,6 +138,10 @@ export function App() {
       return <ChannelSpyTool onNavigate={navigate} />;
     }
 
+    if (route.view === 'barber-hq') {
+      return <BarberHqApp search={route.search} onNavigate={navigate} />;
+    }
+
     if (route.view === 'preview') {
       return (
         <DynamicPreviewPage
@@ -157,7 +173,7 @@ export function App() {
     <>
       <Suspense fallback={<RouteLoader />}>{renderActiveView()}</Suspense>
       <Suspense fallback={null}>
-        <AppSystemChrome routeView={route.view} />
+        <AppSystemChrome routeView={route.view === 'barber-hq' ? 'demo' : route.view} />
       </Suspense>
     </>
   );

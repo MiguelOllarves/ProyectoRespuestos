@@ -7,6 +7,7 @@ import {
   Layers,
   MapPin,
   Radar,
+  Scissors,
   Send,
   ShieldCheck,
   Sparkles,
@@ -130,6 +131,66 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
             .
           </p>
         </div>
+
+        {/* Featured Web-App Product: BarberHQ (Noona HQ style) */}
+        <section className="mt-8 rounded-3xl border border-blue-200 bg-linear-to-r from-blue-50 via-white to-sky-50/80 p-5 shadow-sm sm:p-6 dark:border-[#4F7CF7]/30 dark:from-[#12192A] dark:via-[#141820] dark:to-[#111B2E]">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#4F7CF7] px-3 py-1 text-[11px] font-black tracking-wide text-white uppercase">
+                <Scissors className="h-3.5 w-3.5" />
+                <span>Nueva App Barberías · Estilo Noona HQ</span>
+              </div>
+              <h2 className="mt-2 font-display text-xl font-black text-slate-900 sm:text-2xl dark:text-white">
+                BarberHQ: App de Agenda Multi-Barbero, Clientes, Avisos y Caja POS
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-300">
+                Incluye calendario diario por sillas, ficha de clientes con historial, avisos en vivo de reservas, cobro en <strong>$ USD / Bs BCV</strong> con recibo a WhatsApp y comisiones del equipo. Personalizable con el nombre de cualquier barbería vía URL (<code className="rounded bg-blue-100 px-1.5 py-0.5 text-[#3B68E8] dark:bg-white/10 dark:text-blue-300">/barber-hq?n=...</code>).
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('/barber-hq')}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#4F7CF7] px-5 py-3 font-display text-xs font-black text-white shadow-lg shadow-[#4F7CF7]/25 transition-all hover:-translate-y-0.5 hover:bg-[#3B68E8] sm:text-sm"
+              >
+                <Scissors className="h-4 w-4 shrink-0" />
+                <span>Abrir App BarberHQ</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void copyText('barber-hq-link', `${origin}/barber-hq`)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 hover:border-[#4F7CF7] dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-200"
+              >
+                {copiedId === 'barber-hq-link' ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    <span>Link copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copiar link</span>
+                  </>
+                )}
+              </button>
+
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                  `¡Hola! Te diseñé esta App de Agenda + Caja POS + Clientes para tu barbería (funciona instalada en tu teléfono sin mensualidades): 👉 ${origin}/barber-hq`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-2xl bg-[#25D366] px-4 py-3 text-xs font-black text-white shadow-sm hover:bg-[#1ebe5b]"
+              >
+                <WhatsAppIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Enviar por WA</span>
+              </a>
+            </div>
+          </div>
+        </section>
 
         {/* Niche Filter Pills (swipeable on mobile) */}
         <div className="no-scrollbar mt-6 flex w-full max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:mt-8 sm:flex-wrap sm:overflow-visible sm:pb-0">
