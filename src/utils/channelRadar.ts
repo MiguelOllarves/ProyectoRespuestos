@@ -834,12 +834,30 @@ export type VeoVisualStyle =
 
 export type VeoLanguage = 'es' | 'en';
 
+export const DEFAULT_PRESENTER_PROFILE_ES =
+  'joven emprendedor latino de piel morena, cabello negro corto con corte degradado limpio, sin barba, franela casual limpia';
+
+export const DEFAULT_PRESENTER_PROFILE_EN =
+  'young brown-skinned Latino entrepreneur, short faded black hair, clean-shaven, neat casual t-shirt';
+
+export interface VideoSceneClip {
+  clipNumber: 1 | 2 | 3 | 4;
+  timeRange: string;
+  label: string;
+  maxSeconds: 8;
+  spokenLine: string;
+  wordCount: number;
+  prompt: string;
+  screenRecordTip?: string;
+}
+
 export interface WeeklyVideoPackItem {
   dayNumber: number;
   dayLabel: string;
   formatTag: string;
   viralTitle: string;
   veoPrompt: string;
+  scenes: VideoSceneClip[];
   voiceoverScript: string;
   captionSeo: string;
   hashtags: string;
@@ -896,10 +914,10 @@ export const VEO_STYLE_OPTIONS: {
 
 export const STUDIO_SHORTCUTS = [
   {
-    id: 'gemini',
-    label: 'Abrir Gemini Pro',
-    sublabel: 'Genera el clip',
-    url: 'https://gemini.google.com/app',
+    id: 'aistudio',
+    label: 'Google AI Studio (Omni)',
+    sublabel: 'Elige modelo de video · 8s',
+    url: 'https://aistudio.google.com/prompts/new_chat',
     cls: 'border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-200',
   },
   {
@@ -910,9 +928,30 @@ export const STUDIO_SHORTCUTS = [
     cls: 'border-purple-200 bg-purple-50 text-purple-800 hover:bg-purple-100 dark:border-purple-500/35 dark:bg-purple-500/15 dark:text-purple-200',
   },
   {
+    id: 'kling',
+    label: 'Kling AI (Gratis diario)',
+    sublabel: 'Lip-Sync + Física pro',
+    url: 'https://klingai.com/',
+    cls: 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200',
+  },
+  {
+    id: 'heygen',
+    label: 'HeyGen (Avatar 30s)',
+    sublabel: 'Tu rostro hablando 30s',
+    url: 'https://app.heygen.com/',
+    cls: 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200',
+  },
+  {
+    id: 'hedra',
+    label: 'Hedra (Foto hablada)',
+    sublabel: 'Anima tu selfie con voz',
+    url: 'https://www.hedra.com/',
+    cls: 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-200',
+  },
+  {
     id: 'yt-studio',
     label: 'YouTube Studio',
-    sublabel: 'Subir y programar 7 días',
+    sublabel: 'Programar Shorts 7 días',
     url: 'https://studio.youtube.com/',
     cls: 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300',
   },
@@ -922,13 +961,6 @@ export const STUDIO_SHORTCUTS = [
     sublabel: 'Programar TikTok gratis',
     url: 'https://www.tiktok.com/tiktokstudio/upload',
     cls: 'border-cyan-200 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-500/35 dark:bg-cyan-500/15 dark:text-cyan-200',
-  },
-  {
-    id: 'meta-suite',
-    label: 'Meta Reels Suite',
-    sublabel: 'Programar IG / FB',
-    url: 'https://business.facebook.com/latest/composer',
-    cls: 'border-pink-200 bg-pink-50 text-pink-700 hover:bg-pink-100 dark:border-pink-500/35 dark:bg-pink-500/15 dark:text-pink-200',
   },
 ] as const;
 
@@ -1123,6 +1155,102 @@ const DAY_TEMPLATES = [
   { dayNumber: 7, dayLabel: 'Día 7 · Domingo', formatTag: 'Oferta / Cierre Directo' },
 ] as const;
 
+function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function clampSpokenWords(text: string, maxWords = 18): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return words.join(' ');
+  return `${words.slice(0, maxWords).join(' ')}.`;
+}
+
+export function sanitizeForVideoPrompt(text: string): string {
+  return text
+    .replace(/\bwhatsapp\b/gi, 'mensajería directa')
+    .replace(/\binstagram\b/gi, 'redes sociales')
+    .replace(/\btiktok\b/gi, 'videos cortos')
+    .replace(/\bgoogle maps\b/gi, 'mapas en línea')
+    .replace(/\bgoogle\b/gi, 'internet')
+    .replace(/\byoutube\b/gi, 'plataforma de video')
+    .replace(/\bfacebook\b/gi, 'red social')
+    .replace(/\btelegram\b/gi, 'canal de chat')
+    .replace(/\btoyota\b/gi, 'auto moderno')
+    .replace(/\bhotmart\b/gi, 'tienda digital')
+    .replace(/\bmeta ads\b/gi, 'anuncios en línea')
+    .replace(/\$\s*\d+(?:[.,]\d+)?/g, 'un pago accesible')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildFourClipScriptBeats(input: {
+  niche: ChannelNiche;
+  viralTitle: string;
+  isSales: boolean;
+  language: VeoLanguage;
+}): [string, string, string, string] {
+  const { niche, viralTitle, isSales, language } = input;
+  const shortTopic = niche.shortLabel;
+
+  if (language === 'en') {
+    const hook = clampSpokenWords(
+      niche.id === 'agencias-web' || niche.id === 'negocios-locales'
+        ? 'Hey, if you only use social media with no website, you are losing buyers daily.'
+        : viralTitle,
+      17
+    );
+    const problem = clampSpokenWords(
+      isSales
+        ? 'When buyers search online and find no official page, they lose trust and leave.'
+        : `Most people waste hours in ${shortTopic} because they skip the real proven system.`,
+      16
+    );
+    const solution = clampSpokenWords(
+      isSales
+        ? 'With a fast mobile website, clients trust your reviews and tap once to message.'
+        : `This simple ${shortTopic} step-by-step method works in minutes and gives clear daily proof.`,
+      16
+    );
+    const cta = clampSpokenWords(
+      isSales
+        ? 'Want a custom preview built for your business today? Message us on the bio link.'
+        : 'Save this clip right now and tap the link in bio for the full guide.',
+      16
+    );
+    return [hook, problem, solution, cta];
+  }
+
+  const hook = clampSpokenWords(
+    niche.id === 'agencias-web' || niche.id === 'negocios-locales' || niche.id === 'freelance-ia'
+      ? 'Oye, si solo tienes redes sociales sin página web, estás perdiendo clientes todos los días.'
+      : viralTitle,
+    18
+  );
+
+  const problem = clampSpokenWords(
+    isSales
+      ? 'Cuando alguien te busca en internet y no ve tu web oficial, duda y se va.'
+      : `La mayoría pierde tiempo en ${shortTopic} por seguir métodos largos que ya no dan resultados.`,
+    17
+  );
+
+  const solution = clampSpokenWords(
+    isSales
+      ? 'Con tu página web rápida, ven tus reseñas y con un toque te escriben directo.'
+      : `Aplicando esta fórmula directa en ${shortTopic} ahorras horas y consigues resultados mucho más rápido.`,
+    17
+  );
+
+  const cta = clampSpokenWords(
+    isSales
+      ? 'Te hago una muestra en vivo para tu negocio hoy. Escríbeme al enlace del perfil.'
+      : 'Guarda este video ahora y entra al enlace del perfil para ver más recursos gratis.',
+    16
+  );
+
+  return [hook, problem, solution, cta];
+}
+
 export function buildWeeklyVeoPack(input: {
   analysis: ChannelAnalysis;
   nicheId: string;
@@ -1130,8 +1258,17 @@ export function buildWeeklyVeoPack(input: {
   visualStyle: VeoVisualStyle;
   language: VeoLanguage;
   ctaTarget: string;
+  presenterProfile?: string;
 }): WeeklyVideoPackItem[] {
-  const { analysis, nicheId, goalMode, visualStyle, language, ctaTarget } = input;
+  const {
+    analysis,
+    nicheId,
+    goalMode,
+    visualStyle,
+    language,
+    ctaTarget,
+    presenterProfile,
+  } = input;
   const niche = getNicheById(nicheId);
   const styleObj =
     VEO_STYLE_OPTIONS.find((s) => s.id === visualStyle) ?? VEO_STYLE_OPTIONS[0];
@@ -1143,8 +1280,13 @@ export function buildWeeklyVeoPack(input: {
       ? 'Escríbenos directo al WhatsApp o entra en el link del perfil'
       : 'Link directo en la bio / perfil');
 
+  const safePresenter = sanitizeForVideoPrompt(
+    presenterProfile?.trim() ||
+      (language === 'en' ? DEFAULT_PRESENTER_PROFILE_EN : DEFAULT_PRESENTER_PROFILE_ES)
+  );
+
   const spanishTitles = [
-    niche.exampleHooks[1] ?? `El error #1 en ${niche.shortLabel} que te hace perder tiempo hoy`,
+    niche.exampleHooks[1] ?? `El error #1 en ${niche.shortLabel} que te hace perder clientes hoy`,
     niche.exampleHooks[0] ?? `3 claves rápidas en ${niche.shortLabel} que casi nadie aplica`,
     `Antes y después real aplicando la fórmula correcta en ${niche.shortLabel}`,
     `Deja de creer este mito sobre ${niche.shortLabel} (lo que sí funciona)`,
@@ -1154,36 +1296,117 @@ export function buildWeeklyVeoPack(input: {
   ];
 
   const titles = language === 'en' ? sceneCfg.enTitles : spanishTitles;
-  const topPattern = analysis.detectedHooks[0]?.name ?? 'Números y Dolor Inmediato';
+  const safeSceneVisual = sanitizeForVideoPrompt(
+    language === 'en' ? sceneCfg.sceneEn : sceneCfg.sceneEs
+  );
+  const safeStyleDirective = sanitizeForVideoPrompt(
+    language === 'en' ? styleObj.promptDirectiveEn : styleObj.promptDirectiveEs
+  );
 
   return DAY_TEMPLATES.map((tpl, idx) => {
     const viralTitle = titles[idx] ?? titles[0];
+    const [line1, line2, line3, line4] = buildFourClipScriptBeats({
+      niche,
+      viralTitle,
+      isSales,
+      language,
+    });
 
-    const veoPrompt =
+    const safeSpeech1 = sanitizeForVideoPrompt(line1);
+    const safeSpeech2 = sanitizeForVideoPrompt(line2);
+    const safeSpeech3 = sanitizeForVideoPrompt(line3);
+    const safeSpeech4 = sanitizeForVideoPrompt(line4);
+
+    const scenes: VideoSceneClip[] =
       language === 'en'
         ? [
-            `Vertical video 9:16 aspect ratio (YouTube Shorts & TikTok), 8-12 seconds seamless high-retention visual clip.`,
-            `Visual scene: ${sceneCfg.sceneEn}.`,
-            `Direct visual beat for "${viralTitle}" (Beat ${tpl.dayNumber}: ${tpl.formatTag}).`,
-            `Visual style: ${styleObj.promptDirectiveEn}.`,
-            `Audio & Voice: Energetic confident voiceover speaking clearly in English opening with the hook line, subtle modern background beat, clean sound design swoosh on scene transitions. Do NOT render garbled text overlays on screen.`,
-          ].join(' ')
+            {
+              clipNumber: 1,
+              timeRange: '0–8 seg',
+              label: 'Hook on camera',
+              maxSeconds: 8,
+              spokenLine: safeSpeech1,
+              wordCount: countWords(safeSpeech1),
+              prompt: `Duration MAX: 8 seconds. Vertical 9:16 video. ONE single continuous medium close-up shot (no scene cuts). Subject: ${safePresenter}, seated at a clean modern desk with a softly blurred monitor behind. Looking straight into the camera with natural hand gestures, speaking clearly in energetic English: "${safeSpeech1}". Visual style: ${safeStyleDirective}. Clean voice audio, subtle background beat, NO on-screen text overlays.`,
+            },
+            {
+              clipNumber: 2,
+              timeRange: '8–16 seg',
+              label: 'The problem (B-Roll)',
+              maxSeconds: 8,
+              spokenLine: safeSpeech2,
+              wordCount: countWords(safeSpeech2),
+              prompt: `Duration MAX: 8 seconds. Vertical 9:16 video. ONE single continuous close-up shot (no scene cuts). Over-the-shoulder view of hands holding a smartphone browsing an empty or confusing profile with frustrated hesitation, then putting the phone down. Visual style: ${safeStyleDirective}. Clear young male Latino voiceover speaking in English: "${safeSpeech2}". Clean motion, NO garbled or unreadable text on screen.`,
+            },
+            {
+              clipNumber: 3,
+              timeRange: '16–24 seg',
+              label: 'Visual solution / Demo',
+              maxSeconds: 8,
+              spokenLine: safeSpeech3,
+              wordCount: countWords(safeSpeech3),
+              screenRecordTip:
+                'Ahorra tokens: puedes omitir este clip en IA y grabar 8s de tu pantalla abriendo una demo real en demos-para-ti.vercel.app.',
+              prompt: `Duration MAX: 8 seconds. Vertical 9:16 video. ONE single continuous smooth dolly shot (no abrupt cuts). Visual scene: ${safeSceneVisual}. Visual style: ${safeStyleDirective}. Clear young male Latino voiceover speaking confidently in English: "${safeSpeech3}". Crisp lighting, NO distorted text.`,
+            },
+            {
+              clipNumber: 4,
+              timeRange: '24–32 seg',
+              label: 'CTA closer on camera',
+              maxSeconds: 8,
+              spokenLine: safeSpeech4,
+              wordCount: countWords(safeSpeech4),
+              prompt: `Duration MAX: 8 seconds. Vertical 9:16 video. ONE single continuous medium shot (no cuts). Same ${safePresenter}, smiling confidently at the modern desk, gesturing once toward the bottom of the frame while looking at the camera and saying clearly in English: "${safeSpeech4}". Visual style: ${safeStyleDirective}. Clean voice audio, upbeat outro, NO screen text.`,
+            },
+          ]
         : [
-            `Video vertical formato 9:16 (YouTube Shorts, TikTok y Reels), duración dinámica de alta retención.`,
-            `Escena principal: ${sceneCfg.sceneEs}.`,
-            `Acción visual enfocada en "${viralTitle}" (Enfoque: ${tpl.formatTag}).`,
-            `Estilo visual: ${styleObj.promptDirectiveEs}.`,
-            `Audio y Voz: Voz en español neutro natural, enérgica y cercana narrando el gancho inicial con música moderna sutil de fondo y efectos limpios de transición. Evita textos largos o letras deformadas dentro de la imagen generada.`,
-          ].join(' ');
+            {
+              clipNumber: 1,
+              timeRange: '0–8 seg',
+              label: 'Gancho a cámara',
+              maxSeconds: 8,
+              spokenLine: safeSpeech1,
+              wordCount: countWords(safeSpeech1),
+              prompt: `Duración MÁXIMA: 8 segundos. Video vertical 9:16. UNA sola toma continua en plano medio cercano (sin cortes bruscos). Protagonista: ${safePresenter}, sentado frente a un escritorio moderno con un monitor ligeramente desenfocado detrás. Mira directo a cámara con naturalidad y dice en español latino claro y con energía: "${safeSpeech1}". Estilo visual: ${safeStyleDirective}. Voz nítida, música sutil de fondo, SIN textos escritos en pantalla.`,
+            },
+            {
+              clipNumber: 2,
+              timeRange: '8–16 seg',
+              label: 'El problema visual',
+              maxSeconds: 8,
+              spokenLine: safeSpeech2,
+              wordCount: countWords(safeSpeech2),
+              prompt: `Duración MÁXIMA: 8 segundos. Video vertical 9:16. UNA sola toma continua (sin cortes de escena). Plano cercano por encima del hombro de un cliente sosteniendo un teléfono mirando una pantalla confusa y sin botones claros, hace gesto de duda y bloquea la pantalla. Estilo visual: ${safeStyleDirective}. Voz en off masculina latina joven diciendo en español claro: "${safeSpeech2}". SIN textos largos ni letras deformadas en pantalla.`,
+            },
+            {
+              clipNumber: 3,
+              timeRange: '16–24 seg',
+              label: 'Solución / Demostración',
+              maxSeconds: 8,
+              spokenLine: safeSpeech3,
+              wordCount: countWords(safeSpeech3),
+              screenRecordTip:
+                'Ahorra tokens: puedes saltarte este clip en IA y grabar 8s de tu pantalla abriendo una demo real en demos-para-ti.vercel.app (¡vende 10x más!).',
+              prompt: `Duración MÁXIMA: 8 segundos. Video vertical 9:16. UNA sola toma continua suave (sin saltos rápidos). Escena visual limpia: ${safeSceneVisual}. Estilo visual: ${safeStyleDirective}. Voz en off masculina latina joven diciendo en español claro: "${safeSpeech3}". Iluminación nítida, SIN textos ilegibles.`,
+            },
+            {
+              clipNumber: 4,
+              timeRange: '24–32 seg',
+              label: 'Cierre CTA a cámara',
+              maxSeconds: 8,
+              spokenLine: safeSpeech4,
+              wordCount: countWords(safeSpeech4),
+              prompt: `Duración MÁXIMA: 8 segundos. Video vertical 9:16. UNA sola toma continua en plano medio (sin cortes). Mismo ${safePresenter}, sonriendo con seguridad frente a su escritorio moderno, señala suavemente hacia abajo mientras mira directo a cámara y dice en español latino cercano: "${safeSpeech4}". Estilo visual: ${safeStyleDirective}. Voz clara, cierre con energía, SIN letras sobrepuestas.`,
+            },
+          ];
 
-    const voiceoverScript =
-      language === 'en'
-        ? `Hook (0-3s): "${viralTitle}". Body (3-18s): Notice how top accounts like ${analysis.channelName} avoid slow intros and show real proof right away in ${niche.shortLabel}. CTA (18-25s): Save this clip and check ${cleanCta}.`
-        : `Gancho (0-3s): "${viralTitle}". Desarrollo (3-20s): Mientras la mayoría da vueltas, aplicando este enfoque de ${topPattern} consigues resultados mucho más rápido en ${niche.shortLabel}. Cierre (20-28s): ${isSales ? `Si quieres verlo aplicado hoy, ve a ${cleanCta}.` : `Guarda este video para no perderlo y revisa ${cleanCta}.`}`;
+    const voiceoverScript = scenes
+      .map((s) => `[${s.timeRange} · ${s.label}] ${s.spokenLine}`)
+      .join('\n');
 
     const captionSeo =
       language === 'en'
-        ? `${viralTitle}\n\nPractical breakdown inspired by top-performing ${niche.shortLabel} formats.\n👉 Action: ${cleanCta}\n\n${sceneCfg.hashtagsEn}`
+        ? `${viralTitle}\n\nPractical breakdown inspired by ${analysis.channelName} (${niche.shortLabel}).\n👉 Action: ${cleanCta}\n\n${sceneCfg.hashtagsEn}`
         : `${viralTitle}\n\n${niche.salesAngle}\n👉 Más info aquí: ${cleanCta}\n\n${sceneCfg.hashtagsEs}`;
 
     const pinnedComment =
@@ -1200,7 +1423,8 @@ export function buildWeeklyVeoPack(input: {
       dayLabel: tpl.dayLabel,
       formatTag: tpl.formatTag,
       viralTitle,
-      veoPrompt,
+      veoPrompt: scenes[0].prompt,
+      scenes,
       voiceoverScript,
       captionSeo,
       hashtags: language === 'en' ? sceneCfg.hashtagsEn : sceneCfg.hashtagsEs,
@@ -1216,11 +1440,10 @@ export function exportWeeklyPackText(
 ): string {
   const header = [
     `==========================================================`,
-    `PAQUETE SEMANAL DE 7 VIDEOS (GEMINI PRO / GOOGLE FLOW VEO)`,
+    `PAQUETE SEMANAL: 7 VIDEOS DE 32s (4 CLIPS x 8s MÁXIMO C/U)`,
     `Nicho: ${nicheLabel} | Modelo de referencia: ${channelName}`,
     `Generado: ${new Date().toISOString().slice(0, 10)} · Maom IA`,
-    `Rutina recomendada: 1) Genera los 7 clips en Gemini Pro / Flow`,
-    `2) Sube y programa 1 por día en YouTube Studio + TikTok Studio`,
+    `Regla de oro: Usa 8s en Duration + 9:16 + chat NUEVO por clip.`,
     `==========================================================`,
   ].join('\n');
 
@@ -1229,8 +1452,10 @@ export function exportWeeklyPackText(
       [
         `\n--- ${item.dayLabel.toUpperCase()} (${item.formatTag}) ---`,
         `TÍTULO VIRAL: ${item.viralTitle}`,
-        `\nPROMPT PARA GEMINI PRO / VEO:\n${item.veoPrompt}`,
-        `\nGUION DE VOZ:\n${item.voiceoverScript}`,
+        ...item.scenes.map(
+          (sc) =>
+            `\n[CLIP ${sc.clipNumber} · ${sc.timeRange} · ${sc.label} · ${sc.wordCount} palabras]\nDIÁLOGO: "${sc.spokenLine}"\nPROMPT 8s:\n${sc.prompt}`
+        ),
         `\nDESCRIPCIÓN + HASHTAGS:\n${item.captionSeo}`,
         `\nPRIMER COMENTARIO FIJADO:\n${item.pinnedComment}`,
       ].join('\n')

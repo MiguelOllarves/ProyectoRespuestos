@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   BookmarkCheck,
   BookmarkPlus,
@@ -23,6 +24,8 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
 import {
+  DEFAULT_PRESENTER_PROFILE_EN,
+  DEFAULT_PRESENTER_PROFILE_ES,
   PLATFORM_META,
   PROVEN_NICHES,
   SAMPLE_SALES_CHANNEL_DUMP,
@@ -55,6 +58,8 @@ const STORAGE_MARKET_KEY = 'maom_channels_market_v1';
 const STORAGE_GOAL_KEY = 'maom_channels_goal_v1';
 const STORAGE_VEO_CTA_KEY = 'maom_veo_cta_v1';
 const STORAGE_VEO_SCHEDULED_KEY = 'maom_veo_scheduled_v1';
+const STORAGE_VEO_PRESENTER_KEY = 'maom_veo_presenter_v1';
+const STORAGE_VEO_CLIPS_DONE_KEY = 'maom_veo_clips_done_v1';
 
 const STATUS_META: Record<
   ChannelStatus,
@@ -136,6 +141,27 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
   >('veo');
   const [veoStyle, setVeoStyle] = useState<VeoVisualStyle>('cinematic-realista');
   const [veoLang, setVeoLang] = useState<VeoLanguage>('es');
+  const [presenterProfile, setPresenterProfile] = useState<string>(() => {
+    if (typeof window === 'undefined') return DEFAULT_PRESENTER_PROFILE_ES;
+    try {
+      return (
+        window.localStorage.getItem(STORAGE_VEO_PRESENTER_KEY) ?? DEFAULT_PRESENTER_PROFILE_ES
+      );
+    } catch {
+      return DEFAULT_PRESENTER_PROFILE_ES;
+    }
+  });
+  const [doneClipsMap, setDoneClipsMap] = useState<Record<string, boolean>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = window.localStorage.getItem(STORAGE_VEO_CLIPS_DONE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, boolean>;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  });
   const [veoCtaTarget, setVeoCtaTarget] = useState<string>(() => {
     if (typeof window === 'undefined') return 'WhatsApp directo / link en bio · demos-para-ti.vercel.app';
     try {
@@ -249,13 +275,34 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
         visualStyle: veoStyle,
         language: veoLang,
         ctaTarget: veoCtaTarget,
+        presenterProfile,
       }),
-    [analysis, selectedNicheId, goalMode, veoStyle, veoLang, veoCtaTarget]
+    [analysis, selectedNicheId, goalMode, veoStyle, veoLang, veoCtaTarget, presenterProfile]
   );
 
   const activePackItem =
     weeklyPack.find((item) => item.dayNumber === selectedPackDay) ?? weeklyPack[0];
   const scheduledDaysForNiche = scheduledDaysMap[selectedNicheId] ?? [];
+
+  const updatePresenterProfile = (value: string) => {
+    setPresenterProfile(value);
+    try {
+      window.localStorage.setItem(STORAGE_VEO_PRESENTER_KEY, value);
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleClipDone = (dayNumber: number, clipNumber: number) => {
+    const key = `${selectedNicheId}:${dayNumber}:${clipNumber}`;
+    const next = { ...doneClipsMap, [key]: !doneClipsMap[key] };
+    setDoneClipsMap(next);
+    try {
+      window.localStorage.setItem(STORAGE_VEO_CLIPS_DONE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
 
   const updateVeoCta = (value: string) => {
     setVeoCtaTarget(value);
@@ -965,7 +1012,12 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                   <div className="mt-1 grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setVeoLang('es')}
+                      onClick={() => {
+                        setVeoLang('es');
+                        if (presenterProfile === DEFAULT_PRESENTER_PROFILE_EN) {
+                          updatePresenterProfile(DEFAULT_PRESENTER_PROFILE_ES);
+                        }
+                      }}
                       className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-colors ${
                         veoLang === 'es'
                           ? 'border-[#EB0A1E] bg-[#EB0A1E] text-white'
@@ -976,7 +1028,12 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVeoLang('en')}
+                      onClick={() => {
+                        setVeoLang('en');
+                        if (presenterProfile === DEFAULT_PRESENTER_PROFILE_ES) {
+                          updatePresenterProfile(DEFAULT_PRESENTER_PROFILE_EN);
+                        }
+                      }}
                       className={`cursor-pointer rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-colors ${
                         veoLang === 'en'
                           ? 'border-sky-600 bg-sky-600 text-white'
@@ -1043,6 +1100,37 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                     <span>.TXT</span>
                   </button>
                 </div>
+
+                {/* Editable Presenter Appearance */}
+                <div className="lg:col-span-12">
+                  <label
+                    htmlFor="veo-presenter-input"
+                    className="block text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400"
+                  >
+                    Tu apariencia en cámara (se inyecta en Clip 1 y Clip 4 para mantener tu imagen)
+                  </label>
+                  <input
+                    id="veo-presenter-input"
+                    type="text"
+                    value={presenterProfile}
+                    onChange={(e) => updatePresenterProfile(e.target.value)}
+                    placeholder={DEFAULT_PRESENTER_PROFILE_ES}
+                    className="prospector-input mt-1 w-full rounded-xl px-3.5 py-2 text-xs font-medium"
+                  />
+                </div>
+              </div>
+
+              {/* Token-Saver Rule Alert */}
+              <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <p className="leading-relaxed">
+                  <strong>Regla anti-desperdicio de tokens:</strong> cada día está dividido en{' '}
+                  <strong>4 clips de 8 segundos MÁXIMO (32s total)</strong> con frases cortas sin
+                  marcas registradas. En Google AI Studio / Kling: elige un modelo de{' '}
+                  <strong>VIDEO</strong> (ej. Gemini Omni / Veo, <strong>NO</strong> Gemini 4
+                  Hydrogen), pon <strong>Aspect ratio = 9:16</strong>,{' '}
+                  <strong>Duration = 8s</strong> y abre un <strong>chat nuevo</strong> por cada clip.
+                </p>
               </div>
 
               {/* 7-Day Selector Strip + Scheduled Progress */}
@@ -1134,45 +1222,94 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                 </div>
 
                 <div className="mt-5 grid gap-5 lg:grid-cols-12">
-                  {/* Left 7 Cols: Veo Prompt + Voiceover */}
+                  {/* Left 7 Cols: 4 Atomic 8-Second Clips (32s total) */}
                   <div className="space-y-4 lg:col-span-7">
-                    <div className="rounded-2xl border border-indigo-200 bg-white p-4 shadow-xs dark:border-indigo-500/30 dark:bg-[#141820]">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold tracking-wide text-indigo-700 uppercase dark:text-indigo-300">
-                          Prompt Listo para Gemini Pro / Google Flow (Veo 9:16)
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyValue(
-                              `veo-prompt-${activePackItem.dayNumber}`,
-                              activePackItem.veoPrompt
-                            )
-                          }
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-xs hover:bg-indigo-500"
-                        >
-                          {copiedKey === `veo-prompt-${activePackItem.dayNumber}` ? (
-                            <>
-                              <Check className="h-3.5 w-3.5" />
-                              <span>¡Prompt copiado!</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3.5 w-3.5" />
-                              <span>Copiar Prompt Veo</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                      <pre className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-800 dark:border-white/10 dark:bg-[#0B0D11] dark:text-slate-200">
-                        {activePackItem.veoPrompt}
-                      </pre>
-                    </div>
+                    {activePackItem.scenes.map((scene) => {
+                      const clipKey = `${selectedNicheId}:${activePackItem.dayNumber}:${scene.clipNumber}`;
+                      const clipDone = Boolean(doneClipsMap[clipKey]);
+                      const promptCopyId = `veo-clip-${activePackItem.dayNumber}-${scene.clipNumber}`;
 
-                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-[#141820]">
+                      return (
+                        <div
+                          key={scene.clipNumber}
+                          className={`rounded-2xl border p-4 shadow-xs transition-colors ${
+                            clipDone
+                              ? 'border-emerald-300 bg-emerald-50/40 dark:border-emerald-500/35 dark:bg-emerald-950/15'
+                              : 'border-indigo-200 bg-white dark:border-indigo-500/30 dark:bg-[#141820]'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-lg bg-indigo-600 px-2 py-0.5 text-[10px] font-black text-white uppercase">
+                                Clip {scene.clipNumber}/4 · {scene.timeRange}
+                              </span>
+                              <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                                {scene.label}
+                              </span>
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                                Máx {scene.maxSeconds}s · {scene.wordCount} pal.
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleClipDone(activePackItem.dayNumber, scene.clipNumber)
+                                }
+                                className={`cursor-pointer rounded-lg border px-2 py-1 text-[10px] font-extrabold transition ${
+                                  clipDone
+                                    ? 'border-emerald-500 bg-emerald-500 text-white'
+                                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-400 dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-300'
+                                }`}
+                              >
+                                {clipDone ? 'Generado ✓' : 'Marcar clip'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => copyValue(promptCopyId, scene.prompt)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-xs hover:bg-indigo-500"
+                              >
+                                {copiedKey === promptCopyId ? (
+                                  <>
+                                    <Check className="h-3 w-3" />
+                                    <span>¡Copiado!</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3 w-3" />
+                                    <span>Copiar 8s</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+
+                          <p className="mt-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-200">
+                            <span className="text-[#EB0A1E]">Diálogo exacto:</span> “
+                            {scene.spokenLine}”
+                          </p>
+
+                          <pre className="mt-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-white/10 dark:bg-[#0B0D11] dark:text-slate-300">
+                            {scene.prompt}
+                          </pre>
+
+                          {scene.screenRecordTip && (
+                            <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                              💡 {scene.screenRecordTip}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Right 5 Cols: Full 30s HeyGen Script, Title, SEO Caption, Pinned Comment */}
+                  <div className="space-y-4 lg:col-span-5">
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/25 dark:bg-amber-500/10">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold tracking-wide text-slate-700 uppercase dark:text-slate-300">
-                          Guion de Voz / Subtítulos (Si ajustas narración)
+                        <span className="text-[11px] font-extrabold tracking-wide text-amber-800 uppercase dark:text-amber-300">
+                          Guion 30s Completo (HeyGen / Hedra / Grabarte)
                         </span>
                         <button
                           type="button"
@@ -1182,7 +1319,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                               activePackItem.voiceoverScript
                             )
                           }
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#EB0A1E] dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-200"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-500/35 dark:bg-[#141820] dark:text-amber-200"
                         >
                           {copiedKey === `veo-voice-${activePackItem.dayNumber}` ? (
                             <>
@@ -1192,19 +1329,15 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                           ) : (
                             <>
                               <Copy className="h-3.5 w-3.5" />
-                              <span>Copiar Guion</span>
+                              <span>Copiar 30s</span>
                             </>
                           )}
                         </button>
                       </div>
-                      <p className="mt-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                      <pre className="mt-2 font-sans text-xs leading-relaxed whitespace-pre-wrap text-slate-800 dark:text-slate-200">
                         {activePackItem.voiceoverScript}
-                      </p>
+                      </pre>
                     </div>
-                  </div>
-
-                  {/* Right 5 Cols: Title, SEO Caption + Hashtags, Pinned Comment */}
-                  <div className="space-y-4 lg:col-span-5">
                     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-[#141820]">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-extrabold tracking-wide text-slate-600 uppercase dark:text-slate-400">
