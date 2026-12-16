@@ -526,7 +526,7 @@ export function EasySalesMode({
       )}
 
       {/* 3 Big Intuitive Tabs */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => setEasyTab('express')}
@@ -627,7 +627,7 @@ export function EasySalesMode({
           </div>
 
           {/* 4 Clean Inputs (Only Name is required!) */}
-          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div>
               <label
                 htmlFor="express-name"
@@ -792,9 +792,9 @@ export function EasySalesMode({
       {easyTab === 'maps' && (
         <div className="space-y-6">
           {/* Steps 1 & 2 Side by Side */}
-          <div className="grid gap-5 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Step 1 */}
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5 dark:border-white/10 dark:bg-[#141820] dark:shadow-none">
+            <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5 dark:border-white/10 dark:bg-[#141820] dark:shadow-none">
               <span className="inline-flex rounded-full bg-sky-100 px-3 py-1 text-[11px] font-black text-sky-800 dark:bg-sky-500/20 dark:text-sky-300">
                 PASO 1 · BUSCAR
               </span>

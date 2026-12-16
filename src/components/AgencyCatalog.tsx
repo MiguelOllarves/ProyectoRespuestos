@@ -67,7 +67,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-[#0B0D11] dark:text-white">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-[#0B0D11] dark:text-white">
       {/* Top Bar */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/92 backdrop-blur-md dark:border-white/10 dark:bg-[#0B0D11]/92">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-4 lg:px-8">
@@ -132,7 +132,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
         </div>
 
         {/* Niche Filter Pills (swipeable on mobile) */}
-        <div className="no-scrollbar mt-6 flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:mt-8 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <div className="no-scrollbar mt-6 flex w-full max-w-full flex-nowrap gap-2 overflow-x-auto pb-1 sm:mt-8 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {(['Todos', ...NICHE_CATEGORIES] as const).map((niche) => {
             const active = activeNiche === niche;
             return (
@@ -153,7 +153,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
         </div>
 
         {/* Demos Grid */}
-        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredDemos.map((demo) => {
             const path = getDemoPath(demo);
             const fullUrl = `${origin}${path}`;
@@ -163,7 +163,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
             return (
               <article
                 key={demo.slug}
-                className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-900/5 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl dark:hover:border-white/25"
+                className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl hover:shadow-slate-900/5 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl dark:hover:border-white/25"
               >
                 {/* Brand Color Top Strip & Preview Header */}
                 <div>
@@ -382,7 +382,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
                 Personalizamos cualquiera de estos diseños con tus fotos reales, tu logo, tus precios y tus botones directos a WhatsApp en menos de 24 a 48 horas.
               </p>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl border border-emerald-300 bg-emerald-50/70 p-4 dark:border-emerald-500/35 dark:bg-emerald-950/20">
                   <p className="text-xs font-black text-emerald-800 uppercase dark:text-emerald-300">
                     Plan Express

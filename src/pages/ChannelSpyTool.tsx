@@ -458,11 +458,11 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
   ).length;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 selection:bg-[#EB0A1E] selection:text-white dark:bg-[#0B0D11] dark:text-white">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 transition-colors duration-200 selection:bg-[#EB0A1E] selection:text-white dark:bg-[#0B0D11] dark:text-white">
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-white/10 dark:bg-[#0B0D11]/92">
         <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:flex-none sm:gap-3">
             <button
               type="button"
               onClick={() => onNavigate('/')}
@@ -563,7 +563,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
           </div>
 
           {/* Nichos Rentables Grid */}
-          <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
             {visibleNiches.map((niche) => {
               const selected = selectedNicheId === niche.id;
               return (
@@ -605,8 +605,8 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
           </div>
 
           {/* Market Selector + Custom Topic */}
-          <div className="mt-5 grid gap-4 rounded-2xl border border-slate-200/90 bg-white/90 p-4 lg:grid-cols-12 lg:items-center dark:border-white/10 dark:bg-[#0E1219]/90">
-            <div className="lg:col-span-7">
+          <div className="mt-5 grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/90 bg-white/90 p-4 lg:grid-cols-12 lg:items-center dark:border-white/10 dark:bg-[#0E1219]/90">
+            <div className="min-w-0 lg:col-span-7">
               <p className="text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400">
                 Mercado / Idioma Objetivo (si eliges Inglés el Radar busca RPM más alto)
               </p>
@@ -628,7 +628,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
               </div>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="min-w-0 lg:col-span-5">
               <label
                 htmlFor="channel-custom-topic"
                 className="block text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400"
@@ -647,7 +647,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
           </div>
 
           {/* 7 Discovery Launch Cards */}
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             {discoveryLinks.map((btn) => {
               const plat = PLATFORM_META[btn.platform];
               return (
@@ -672,9 +672,9 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
         </section>
 
         {/* SECTION 2: Channel Formula Analyzer */}
-        <section className="mt-6 grid gap-6 lg:grid-cols-12">
+        <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left 7 Cols: Paste Area */}
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-7 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl">
+          <div className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-7 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-widest text-[#EB0A1E] uppercase">
@@ -726,7 +726,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
               </div>
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <label
                   htmlFor="channel-url-input"
@@ -984,8 +984,8 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
               </div>
 
               {/* Controls: Style, Language, CTA, Batch Export */}
-              <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 lg:grid-cols-12 dark:border-white/10 dark:bg-[#0E1219]">
-                <div className="lg:col-span-4">
+              <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 lg:grid-cols-12 dark:border-white/10 dark:bg-[#0E1219]">
+                <div className="min-w-0 lg:col-span-4">
                   <label
                     htmlFor="veo-style-select"
                     className="block text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400"
@@ -1222,9 +1222,9 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                   </button>
                 </div>
 
-                <div className="mt-5 grid gap-5 lg:grid-cols-12">
+                <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
                   {/* Left 7 Cols: 4 Atomic 8-Second Clips (32s total) */}
-                  <div className="space-y-4 lg:col-span-7">
+                  <div className="min-w-0 space-y-4 lg:col-span-7">
                     {activePackItem.scenes.map((scene) => {
                       const clipKey = `${selectedNicheId}:${activePackItem.dayNumber}:${scene.clipNumber}`;
                       const clipDone = Boolean(doneClipsMap[clipKey]);
@@ -1306,7 +1306,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                   </div>
 
                   {/* Right 5 Cols: Full 30s HeyGen Script, Title, SEO Caption, Pinned Comment */}
-                  <div className="space-y-4 lg:col-span-5">
+                  <div className="min-w-0 space-y-4 lg:col-span-5">
                     <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/25 dark:bg-amber-500/10">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-extrabold tracking-wide text-amber-800 uppercase dark:text-amber-300">
@@ -1444,8 +1444,8 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
           )}
 
           {blueprintTab === 'identity' && (
-            <div className="mt-6 grid gap-6 lg:grid-cols-12">
-              <div className="space-y-4 lg:col-span-6">
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="min-w-0 space-y-4 lg:col-span-6">
                 <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/25 dark:bg-amber-500/10">
                   <div className="flex items-center gap-2 text-xs font-extrabold text-amber-800 uppercase dark:text-amber-300">
                     <Lightbulb className="h-4 w-4" />
@@ -1480,7 +1480,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 lg:col-span-6 dark:border-white/10 dark:bg-[#0E1219]">
+              <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-5 lg:col-span-6 dark:border-white/10 dark:bg-[#0E1219]">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-extrabold tracking-wide text-slate-700 uppercase dark:text-slate-300">
                     Bio Optimizada Lista para Copiar
@@ -1511,8 +1511,8 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
           )}
 
           {blueprintTab === 'scripts' && (
-            <div className="mt-6 grid gap-6 lg:grid-cols-12">
-              <div className="space-y-2.5 lg:col-span-6">
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="min-w-0 space-y-2.5 lg:col-span-6">
                 <p className="text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-slate-400">
                   6 Títulos / Ganchos Listos para Grabar Hoy
                 </p>
@@ -1541,7 +1541,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                 ))}
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 lg:col-span-6 dark:border-white/10 dark:bg-[#0E1219]">
+              <div className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-5 lg:col-span-6 dark:border-white/10 dark:bg-[#0E1219]">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-extrabold tracking-wide text-slate-700 uppercase dark:text-slate-300">
                     Estructura de Guion Corto (45-60 seg)
@@ -1598,8 +1598,8 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
           )}
 
           {blueprintTab === 'roadmap' && (
-            <div className="mt-6 grid gap-6 lg:grid-cols-12">
-              <div className="space-y-3 lg:col-span-5">
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="min-w-0 space-y-3 lg:col-span-5">
                 <p className="text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-slate-400">
                   Escalera de Monetización
                 </p>
@@ -1629,7 +1629,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
                 </div>
               </div>
 
-              <div className="lg:col-span-7">
+              <div className="min-w-0 lg:col-span-7">
                 <p className="text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-slate-400">
                   Plan de Ejecución de 7 Días (De 0 a Lanzado)
                 </p>
@@ -1739,7 +1739,7 @@ export function ChannelSpyTool({ onNavigate }: ChannelSpyToolProps) {
               </p>
             </div>
           ) : (
-            <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {filteredBank.map((item) => {
                 const plat = PLATFORM_META[item.platform];
                 const niche = getNicheById(item.nicheId);

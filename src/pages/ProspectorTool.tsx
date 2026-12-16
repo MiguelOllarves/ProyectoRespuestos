@@ -1038,11 +1038,11 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 selection:bg-[#EB0A1E] selection:text-white dark:bg-[#0B0D11] dark:text-white">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 transition-colors duration-200 selection:bg-[#EB0A1E] selection:text-white dark:bg-[#0B0D11] dark:text-white">
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-white/10 dark:bg-[#0B0D11]/92">
         <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:flex-none sm:gap-3">
             <button
               type="button"
               onClick={() => onNavigate('/')}
@@ -1067,7 +1067,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               </div>
               <div className="min-w-0">
                 <p className="truncate font-display text-xs font-black tracking-tight text-slate-900 sm:text-base dark:text-white">
-                  PROSPECTOR <span className="text-[#EB0A1E]">GOOGLE MAPS</span>
+                  PROSPECTOR <span className="hidden text-[#EB0A1E] sm:inline">GOOGLE MAPS</span>
                 </p>
                 <p className="hidden truncate text-[11px] font-medium text-slate-500 sm:block dark:text-slate-400">
                   Motor de prospección masiva · Demos dinámicas en /preview
@@ -1129,7 +1129,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
-                <span className="sm:hidden">🌟 Fácil</span>
+                <span className="sm:hidden">Fácil</span>
                 <span className="hidden sm:inline">🌟 Modo Fácil</span>
               </button>
               <button
@@ -1141,7 +1141,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
-                <span className="sm:hidden">⚙️ Experto</span>
+                <span className="sm:hidden">Experto</span>
                 <span className="hidden sm:inline">⚙️ Modo Experto</span>
               </button>
             </div>
@@ -1261,7 +1261,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             ))}
           </div>
 
-          <div className="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {(
               [
                 {
@@ -1317,9 +1317,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
         </section>
 
         {/* Top Config + Bulk Paste Module */}
-        <section className="grid gap-6 lg:grid-cols-12">
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left 7 Cols: Bulk Google Maps Textarea */}
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-7 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl">
+          <div className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-7 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-widest text-[#EB0A1E] uppercase">
@@ -1371,7 +1371,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           </div>
 
           {/* Right 5 Cols: Niche Selector & Offer Config */}
-          <div className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-5 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl">
+          <div className="flex min-w-0 flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-5 dark:border-white/10 dark:bg-[#141820] dark:shadow-xl">
             <div className="space-y-5">
               <div>
                 <span className="text-[11px] font-extrabold tracking-widest text-[#EB0A1E] uppercase">
@@ -1412,7 +1412,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               </div>
 
               {/* Price, Closing Hook & Variant Toggles */}
-              <div className="grid gap-2.5 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <button
                   type="button"
                   role="switch"
@@ -1995,7 +1995,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               )}
             </div>
           ) : (
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {filteredList.map((lead) => {
                 const effLead = resolveEffectiveLead(lead);
                 const isContacted = Boolean(contactedMap[lead.id]);

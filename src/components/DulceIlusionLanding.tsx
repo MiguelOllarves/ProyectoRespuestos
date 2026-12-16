@@ -418,9 +418,9 @@ export function DulceIlusionLanding({
   const galleryItems = demo.gallery?.items ?? [];
 
   return (
-    <div className="min-h-screen bg-[#FFFBF5] text-[#23140F] transition-colors duration-200 selection:bg-[#7C3AED] selection:text-white dark:bg-[#140B08] dark:text-[#FFF8F0]">
-      {/* Live Bakery Marquee Ribbon */}
-      <div className="overflow-hidden border-b border-violet-200/80 bg-linear-to-r from-[#6D28D9] via-[#7C3AED] to-[#9333EA] py-1.5 text-[11px] font-bold tracking-wide text-white sm:py-2 sm:text-xs">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#FFFBF5] text-[#23140F] transition-colors duration-200 selection:bg-[#7C3AED] selection:text-white dark:bg-[#140B08] dark:text-[#FFF8F0]">
+      {/* Live Bakery Marquee Ribbon (desktop/tablet so mobile header locks cleanly at top-0) */}
+      <div className="hidden overflow-hidden border-b border-violet-200/80 bg-linear-to-r from-[#6D28D9] via-[#7C3AED] to-[#9333EA] py-2 text-xs font-bold tracking-wide text-white lg:block">
         <div className="animate-dulce-marquee">
           {[0, 1].map((dupIdx) => (
             <div key={dupIdx} className="flex shrink-0 items-center gap-8 pr-8">
@@ -491,32 +491,40 @@ export function DulceIlusionLanding({
       </header>
 
       {/* Mobile App Story Highlights Strip (Rappi/Instagram style) */}
-      <div className="border-b border-amber-200/70 bg-white/85 px-3 py-2.5 backdrop-blur-xs lg:hidden dark:border-white/10 dark:bg-[#190F0C]/90">
-        <div className="no-scrollbar flex gap-3.5 overflow-x-auto">
-          {storyHighlights.map((story) => (
-            <button
-              key={story.id}
-              type="button"
-              onClick={() => {
-                setMenuFilter(story.category);
-                document
-                  .getElementById('armar-caja')
-                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-              className="flex w-15 shrink-0 cursor-pointer flex-col items-center gap-1 text-center"
-            >
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-linear-to-tr from-[#7C3AED] via-[#D97706] to-[#EC4899] p-0.5 shadow-xs">
-                <img
-                  src={story.image}
-                  alt={story.shortName}
-                  className="h-full w-full rounded-full border-2 border-white object-cover dark:border-[#190F0C]"
-                />
-              </span>
-              <span className="line-clamp-1 text-[10px] font-extrabold text-[#23140F] dark:text-amber-100">
-                {story.shortName}
-              </span>
-            </button>
-          ))}
+      <div className="w-full max-w-full overflow-hidden border-b border-amber-200/70 bg-white/85 backdrop-blur-xs lg:hidden dark:border-white/10 dark:bg-[#190F0C]/90">
+        <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-3 py-2.5">
+          {storyHighlights.map((story) => {
+            const mobileStoryLabel =
+              story.shortName === 'Minis Choco'
+                ? 'M. Choco'
+                : story.shortName === 'Minis Canela'
+                  ? 'M. Canela'
+                  : story.shortName;
+            return (
+              <button
+                key={story.id}
+                type="button"
+                onClick={() => {
+                  setMenuFilter(story.category);
+                  document
+                    .getElementById('armar-caja')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="flex w-16 shrink-0 cursor-pointer flex-col items-center gap-1 text-center"
+              >
+                <span className="flex h-13 w-13 items-center justify-center rounded-full bg-linear-to-tr from-[#7C3AED] via-[#D97706] to-[#EC4899] p-0.5 shadow-xs">
+                  <img
+                    src={story.image}
+                    alt={story.shortName}
+                    className="h-full w-full rounded-full border-2 border-white object-cover dark:border-[#190F0C]"
+                  />
+                </span>
+                <span className="line-clamp-1 text-[10px] font-extrabold text-[#23140F] dark:text-amber-100">
+                  {mobileStoryLabel}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -528,18 +536,18 @@ export function DulceIlusionLanding({
         <div className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-violet-400/20 blur-3xl dark:bg-violet-600/20" />
         <div className="pointer-events-none absolute bottom-0 -left-20 h-72 w-72 rounded-full bg-amber-300/25 blur-3xl dark:bg-amber-600/15" />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+        <div className="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-5 px-3.5 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
           {/* Left Copy (appears second on mobile so cookies photo shines on screen 1) */}
-          <div className="order-2 lg:order-1 lg:col-span-6">
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-violet-300/80 bg-white/90 px-3 py-1 text-[11px] font-extrabold text-violet-800 shadow-xs sm:px-3.5 sm:py-1.5 sm:text-xs dark:border-violet-400/35 dark:bg-violet-950/60 dark:text-violet-200">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+          <div className="order-2 min-w-0 lg:order-1 lg:col-span-6">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-violet-300/80 bg-white/90 px-3 py-1 text-[11px] font-extrabold text-violet-800 shadow-xs sm:px-3.5 sm:py-1.5 sm:text-xs dark:border-violet-400/35 dark:bg-violet-950/60 dark:text-violet-200">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-500" />
               <span>
                 {demo.identity.googleRating}★ ({reviewCountLabel ?? 'Reseñas reales'}) ·{' '}
                 {demo.identity.shortAddress}
               </span>
             </div>
 
-            <h1 className="mt-3 font-editorial text-3xl leading-[1.08] font-bold tracking-tight text-[#23140F] sm:mt-5 sm:text-5xl lg:text-6xl dark:text-[#FFF8F0]">
+            <h1 className="mt-3 font-editorial text-3xl leading-[1.1] font-bold tracking-tight text-[#23140F] sm:mt-5 sm:text-5xl lg:text-6xl dark:text-[#FFF8F0]">
               Galletas estilo NY:{' '}
               <span className="bg-linear-to-r from-[#7C3AED] via-[#9333EA] to-[#D97706] bg-clip-text text-transparent italic">
                 {demo.hero.headlineAccent}
@@ -547,7 +555,7 @@ export function DulceIlusionLanding({
               .
             </h1>
 
-            <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-[#5C3D2E] sm:mt-5 sm:text-lg dark:text-amber-100/80">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#5C3D2E] sm:mt-5 sm:text-lg dark:text-amber-100/80">
               {demo.hero.subtitleBeforeBrand}
               <strong className="font-extrabold text-[#23140F] dark:text-white">
                 {demo.identity.brandName}
@@ -563,11 +571,11 @@ export function DulceIlusionLanding({
             <div className="mt-5 grid grid-cols-1 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
               <a
                 href="#armar-caja"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-[#7C3AED] to-[#6D28D9] px-6 py-3.5 font-display text-sm font-black text-white shadow-xl shadow-violet-600/30 transition-all hover:-translate-y-0.5 hover:brightness-110 sm:w-auto sm:py-4"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-r from-[#7C3AED] to-[#6D28D9] px-5 py-3.5 font-display text-sm font-black text-white shadow-xl shadow-violet-600/30 transition-all hover:-translate-y-0.5 hover:brightness-110 sm:w-auto sm:px-6 sm:py-4"
               >
                 <Gift className="h-4 w-4 shrink-0" />
                 <span>Armar mi Caja ahora</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </a>
 
               <a
@@ -582,7 +590,7 @@ export function DulceIlusionLanding({
             </div>
 
             {/* Quick Craving Chips -> 1-Click Add to Box */}
-            <div className="mt-6 rounded-2xl border border-amber-200/90 bg-white/85 p-3.5 shadow-xs backdrop-blur-xs sm:mt-8 sm:p-4 dark:border-white/10 dark:bg-[#1C1210]/90">
+            <div className="mt-6 w-full max-w-full overflow-hidden rounded-2xl border border-amber-200/90 bg-white/85 p-3.5 shadow-xs backdrop-blur-xs sm:mt-8 sm:p-4 dark:border-white/10 dark:bg-[#1C1210]/90">
               <p className="text-[11px] font-extrabold tracking-widest text-[#7C3AED] uppercase dark:text-violet-300">
                 🍪 Toca un antojo y agrégalo directo a tu caja:
               </p>
@@ -603,7 +611,7 @@ export function DulceIlusionLanding({
           </div>
 
           {/* Right Showcase Card + 15-Second Melt Simulator (first on mobile) */}
-          <div className="order-first lg:order-2 lg:col-span-6">
+          <div className="order-first min-w-0 lg:order-2 lg:col-span-6">
             <div
               className={`relative overflow-hidden rounded-3xl border-2 p-2.5 shadow-2xl transition-all duration-500 sm:rounded-4xl sm:p-3 ${
                 warmMode === 'microwave'
@@ -611,21 +619,21 @@ export function DulceIlusionLanding({
                   : 'border-violet-300 bg-white shadow-violet-500/15 dark:border-violet-400/30 dark:bg-[#1D1210]'
               }`}
             >
-              {/* Mode Toggle */}
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/80 bg-[#FFFBF5] px-2.5 py-1.5 sm:mb-3 sm:px-3 sm:py-2 dark:border-white/10 dark:bg-[#140B08]">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#23140F] sm:text-xs dark:text-amber-100">
+              {/* Mode Toggle (full 50/50 bar on 360px phones, row on tablet/desktop) */}
+              <div className="mb-2.5 flex flex-col gap-1.5 rounded-2xl border border-amber-200/80 bg-[#FFFBF5] p-1.5 sm:mb-3 sm:flex-row sm:items-center sm:justify-between sm:px-3 sm:py-2 dark:border-white/10 dark:bg-[#140B08]">
+                <span className="hidden items-center gap-1.5 text-xs font-extrabold text-[#23140F] sm:inline-flex dark:text-amber-100">
                   <Flame
-                    className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${
+                    className={`h-4 w-4 ${
                       warmMode === 'microwave' ? 'text-amber-500' : 'text-violet-600 dark:text-violet-400'
                     }`}
                   />
                   <span>Textura:</span>
                 </span>
-                <div className="inline-flex rounded-xl bg-amber-100/70 p-0.5 sm:p-1 dark:bg-white/10">
+                <div className="grid w-full grid-cols-2 gap-1 rounded-xl bg-amber-100/70 p-0.5 sm:inline-flex sm:w-auto sm:p-1 dark:bg-white/10">
                   <button
                     type="button"
                     onClick={() => setWarmMode('oven')}
-                    className={`cursor-pointer rounded-lg px-2 py-1 text-[10px] font-extrabold transition-all sm:px-2.5 sm:text-[11px] ${
+                    className={`cursor-pointer truncate rounded-lg px-2 py-1.5 text-center text-[11px] font-extrabold transition-all sm:px-2.5 sm:py-1 ${
                       warmMode === 'oven'
                         ? 'bg-[#23140F] text-white dark:bg-white dark:text-[#23140F]'
                         : 'text-[#5C3D2E] hover:text-[#23140F] dark:text-amber-100/75'
@@ -636,13 +644,13 @@ export function DulceIlusionLanding({
                   <button
                     type="button"
                     onClick={() => setWarmMode('microwave')}
-                    className={`cursor-pointer rounded-lg px-2 py-1 text-[10px] font-extrabold transition-all sm:px-2.5 sm:text-[11px] ${
+                    className={`cursor-pointer truncate rounded-lg px-2 py-1.5 text-center text-[11px] font-extrabold transition-all sm:px-2.5 sm:py-1 ${
                       warmMode === 'microwave'
                         ? 'bg-linear-to-r from-amber-500 to-rose-500 text-white shadow-sm'
                         : 'text-[#5C3D2E] hover:text-[#23140F] dark:text-amber-100/75'
                     }`}
                   >
-                    🔥 15 seg Microondas
+                    🔥 15s Microondas
                   </button>
                 </div>
               </div>
@@ -664,13 +672,13 @@ export function DulceIlusionLanding({
 
                 {/* Floating Live Sticker Badge */}
                 {!isPreview && (
-                  <div className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED]/95 px-2.5 py-1 text-[10px] font-black text-white shadow-lg backdrop-blur-xs sm:top-3 sm:left-3 sm:px-3 sm:py-1.5 sm:text-[11px]">
-                    <InstagramIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                    <span>@dulceilusion.vlc</span>
+                  <div className="absolute top-2.5 left-2.5 inline-flex max-w-[46%] items-center gap-1 rounded-full bg-[#7C3AED]/95 px-2.5 py-1 text-[10px] font-black text-white shadow-lg backdrop-blur-xs sm:top-3 sm:left-3 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-[11px]">
+                    <InstagramIcon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                    <span className="truncate">@dulceilusion.vlc</span>
                   </div>
                 )}
 
-                <div className="absolute top-2.5 right-2.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-black text-[#23140F] shadow-md sm:top-3 sm:right-3 sm:px-3 sm:py-1.5 sm:text-[11px] dark:bg-[#140B08]/95 dark:text-amber-200">
+                <div className="absolute top-2.5 right-2.5 max-w-[46%] truncate rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-black text-[#23140F] shadow-md sm:top-3 sm:right-3 sm:px-3 sm:py-1.5 sm:text-[11px] dark:bg-[#140B08]/95 dark:text-amber-200">
                   {warmMode === 'microwave' ? '🔥 Centro Fundido' : '✨ Borde Crujiente'}
                 </div>
 
@@ -725,7 +733,7 @@ export function DulceIlusionLanding({
           </div>
 
           {/* Step 1: Box Size Cards */}
-          <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             {BOX_SIZES.map((box) => {
               const active = selectedBox.id === box.id;
               return (
@@ -733,7 +741,7 @@ export function DulceIlusionLanding({
                   key={box.id}
                   type="button"
                   onClick={() => handleSelectBoxSize(box)}
-                  className={`relative flex cursor-pointer flex-col items-start rounded-2xl border p-4 text-left transition-all ${
+                  className={`relative flex cursor-pointer flex-col items-start rounded-2xl border p-3 text-left transition-all sm:p-4 ${
                     active
                       ? 'border-[#7C3AED] bg-linear-to-br from-violet-50 to-amber-50/70 shadow-md ring-2 ring-[#7C3AED]/25 dark:border-violet-400 dark:from-violet-950/60 dark:to-[#22120E]'
                       : 'border-amber-200/80 bg-white hover:border-violet-300 dark:border-white/10 dark:bg-[#1D1210]'
@@ -759,12 +767,12 @@ export function DulceIlusionLanding({
           </div>
 
           {/* Main 12-Col Builder Grid */}
-          <div className="mt-8 grid gap-8 lg:grid-cols-12">
+          <div className="mt-8 grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12">
             {/* Left 7 Cols: Flavor Picker + Quick Presets */}
-            <div className="space-y-5 lg:col-span-7">
+            <div className="min-w-0 space-y-5 lg:col-span-7">
               {/* Quick Filter + 1-Click Combos */}
-              <div className="flex flex-col gap-3 rounded-2xl border border-amber-200/80 bg-white p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#1D1210]">
-                <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+              <div className="flex w-full max-w-full flex-col gap-3 overflow-hidden rounded-2xl border border-amber-200/80 bg-white p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#1D1210]">
+                <div className="no-scrollbar flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
                   {(
                     [
                       { id: 'all', label: 'Todos (10)' },
@@ -816,7 +824,7 @@ export function DulceIlusionLanding({
               </div>
 
               {/* Flavor Cards Grid */}
-              <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {filteredFlavors.map((flavor) => {
                   const qty = boxCounts[flavor.id] ?? 0;
                   const boxFull = totalPicked >= selectedBox.slots;
@@ -824,7 +832,7 @@ export function DulceIlusionLanding({
                   return (
                     <article
                       key={flavor.id}
-                      className={`flex items-center gap-3.5 rounded-2xl border p-3 transition-all ${
+                      className={`flex min-w-0 items-center gap-3.5 rounded-2xl border p-3 transition-all ${
                         qty > 0
                           ? 'border-[#7C3AED] bg-white shadow-md shadow-violet-500/10 dark:border-violet-400 dark:bg-[#221411]'
                           : 'border-amber-200/75 bg-white hover:border-violet-300 dark:border-white/10 dark:bg-[#1D1210]'
@@ -892,8 +900,8 @@ export function DulceIlusionLanding({
             </div>
 
             {/* Right 5 Cols: Visual Live Gift Tray & Direct Checkout */}
-            <div id="mi-caja-bandeja" className="scroll-mt-24 lg:col-span-5">
-              <div className="sticky top-20 rounded-3xl border-2 border-violet-300 bg-white p-5 shadow-xl shadow-violet-500/10 sm:p-6 dark:border-violet-500/40 dark:bg-[#1D1210]">
+            <div id="mi-caja-bandeja" className="min-w-0 scroll-mt-24 lg:col-span-5">
+              <div className="sticky top-20 rounded-3xl border-2 border-violet-300 bg-white p-4 shadow-xl shadow-violet-500/10 sm:p-6 dark:border-violet-500/40 dark:bg-[#1D1210]">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <p className="text-[11px] font-black tracking-widest text-[#7C3AED] uppercase dark:text-violet-300">
@@ -1002,7 +1010,7 @@ export function DulceIlusionLanding({
                     </button>
                   </div>
 
-                  <div className="grid gap-2.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <input
                       type="text"
                       aria-label="Tu nombre"
@@ -1068,11 +1076,11 @@ export function DulceIlusionLanding({
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {galleryItems.map((item) => (
               <article
                 key={item.id}
-                className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-amber-200/80 bg-[#FFFBF5] shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-[#221411]"
+                className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-amber-200/80 bg-[#FFFBF5] shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-[#221411]"
               >
                 <div className="relative overflow-hidden">
                   <button
@@ -1132,7 +1140,7 @@ export function DulceIlusionLanding({
             </h2>
           </div>
 
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
             {[
               {
                 icon: Heart,
@@ -1202,8 +1210,8 @@ export function DulceIlusionLanding({
         className="border-y border-amber-200/70 bg-white py-16 sm:py-24 dark:border-white/10 dark:bg-[#190F0C]"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-5">
+          <div className="grid grid-cols-1 gap-8 sm:gap-10 lg:grid-cols-12 lg:items-center">
+            <div className="min-w-0 lg:col-span-5">
               <span className="text-xs font-black tracking-widest text-[#7C3AED] uppercase dark:text-violet-300">
                 {demo.about.eyebrow}
               </span>
@@ -1235,7 +1243,7 @@ export function DulceIlusionLanding({
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3 lg:col-span-7">
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-7">
               {demo.testimonials.reviews.map((rev) => (
                 <article
                   key={rev.id}
@@ -1269,9 +1277,9 @@ export function DulceIlusionLanding({
 
       {/* LOCATION + FAQ */}
       <section id="ubicacion" className="py-16 sm:py-24">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           {/* Delivery Coverage Card */}
-          <div className="rounded-3xl border border-violet-200 bg-linear-to-br from-[#23140F] via-[#2C1812] to-[#3B1D5E] p-6 text-white shadow-xl sm:p-8 lg:col-span-6">
+          <div className="min-w-0 rounded-3xl border border-violet-200 bg-linear-to-br from-[#23140F] via-[#2C1812] to-[#3B1D5E] p-6 text-white shadow-xl sm:p-8 lg:col-span-6">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-black text-amber-300 uppercase">
               <MapPin className="h-3.5 w-3.5" />
               <span>{demo.identity.shortAddress}</span>
@@ -1299,7 +1307,7 @@ export function DulceIlusionLanding({
               </p>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-2.5">
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
               <a
                 href={buildDemoWhatsAppUrl(
                   demo.identity.whatsappNumber,
@@ -1307,7 +1315,7 @@ export function DulceIlusionLanding({
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-2xl bg-[#25D366] px-5 py-3 text-xs font-black text-white shadow-lg transition-colors hover:bg-[#1ebe5b]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-3 text-xs font-black text-white shadow-lg transition-colors hover:bg-[#1ebe5b] sm:w-auto"
               >
                 <WhatsAppIcon className="h-4 w-4 shrink-0" />
                 <span>{demo.location.finalCtaButtonLabel}</span>
@@ -1317,7 +1325,7 @@ export function DulceIlusionLanding({
                 href={demo.identity.googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-2xl border border-white/25 bg-white/10 px-4 py-3 text-xs font-bold text-white hover:bg-white/20"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-white/25 bg-white/10 px-4 py-3 text-xs font-bold text-white hover:bg-white/20 sm:w-auto"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span>Ver en Maps</span>
@@ -1326,7 +1334,7 @@ export function DulceIlusionLanding({
           </div>
 
           {/* FAQ Accordion */}
-          <div className="space-y-3 lg:col-span-6">
+          <div className="min-w-0 space-y-3 lg:col-span-6">
             <h2 className="font-editorial text-2xl font-bold text-[#23140F] sm:text-3xl dark:text-white">
               Preguntas frecuentes
             </h2>
