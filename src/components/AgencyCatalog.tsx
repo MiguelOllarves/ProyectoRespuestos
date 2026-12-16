@@ -16,6 +16,7 @@ import {
 import { DEMOS, NICHE_CATEGORIES } from '../data/demos';
 import type { DemoConfig, NicheCategory } from '../types/demo';
 import { appendSourceParam, buildOmnichannelPitch } from '../utils/crmStore';
+import { openAppSystemModal } from '../utils/pwaManager';
 import { BrandMark, WhatsAppIcon } from './Icons';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -438,6 +439,43 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
             </div>
           </div>
         </section>
+
+        {/* Footer: PWA Install, Cookies & Cache, Privacy & Terms */}
+        <footer className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-200/80 pt-8 text-xs text-slate-500 sm:flex-row dark:border-white/10 dark:text-slate-400">
+          <p className="font-semibold text-slate-700 dark:text-slate-300">
+            DEMOS PARA TI · Aplicaciones Web Móviles (PWA) para Negocios Locales
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => openAppSystemModal('pwa')}
+              className="cursor-pointer font-bold text-sky-700 hover:underline dark:text-sky-300"
+            >
+              📱 Instalar como App
+            </button>
+            <button
+              type="button"
+              onClick={() => openAppSystemModal('cookies')}
+              className="cursor-pointer font-bold hover:text-slate-900 hover:underline dark:hover:text-white"
+            >
+              🍪 Cookies y Caché
+            </button>
+            <button
+              type="button"
+              onClick={() => openAppSystemModal('privacy')}
+              className="cursor-pointer font-bold hover:text-slate-900 hover:underline dark:hover:text-white"
+            >
+              🔒 Privacidad
+            </button>
+            <button
+              type="button"
+              onClick={() => openAppSystemModal('terms')}
+              className="cursor-pointer font-bold hover:text-slate-900 hover:underline dark:hover:text-white"
+            >
+              📄 Términos
+            </button>
+          </div>
+        </footer>
       </main>
     </div>
   );

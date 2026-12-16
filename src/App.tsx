@@ -1,6 +1,10 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { DEMOS, getDemoBySlug } from './data/demos';
+import { recordPageVisitCookie } from './utils/cookieManager';
 
+const AppSystemChrome = lazy(() =>
+  import('./components/AppSystemChrome').then((m) => ({ default: m.AppSystemChrome }))
+);
 const AgencyCatalog = lazy(() =>
   import('./components/AgencyCatalog').then((m) => ({ default: m.AgencyCatalog }))
 );
@@ -92,8 +96,10 @@ export function App() {
   );
 
   useEffect(() => {
+    recordPageVisitCookie(window.location.pathname);
     const onPopState = () => {
       setRoute(resolveRoute(window.location.pathname, window.location.search));
+      recordPageVisitCookie(window.location.pathname);
       window.scrollTo({ top: 0 });
     };
     window.addEventListener('popstate', onPopState);
@@ -103,79 +109,57 @@ export function App() {
   const navigate = (path: string) => {
     window.history.pushState({}, '', path);
     setRoute(resolveRoute(window.location.pathname, window.location.search));
+    recordPageVisitCookie(window.location.pathname);
     window.scrollTo({ top: 0 });
   };
 
-  if (route.view === 'catalog') {
-    return (
-      <Suspense fallback={<RouteLoader />}>
-        <AgencyCatalog onNavigate={navigate} />
-      </Suspense>
-    );
-  }
+  const renderActiveView = () => {
+    if (route.view === 'catalog') {
+      return <AgencyCatalog onNavigate={navigate} />;
+    }
 
-  if (route.view === 'prospector') {
-    return (
-      <Suspense fallback={<RouteLoader />}>
-        <ProspectorTool onNavigate={navigate} />
-      </Suspense>
-    );
-  }
+    if (route.view === 'prospector') {
+      return <ProspectorTool onNavigate={navigate} />;
+    }
 
-  if (route.view === 'canales') {
-    return (
-      <Suspense fallback={<RouteLoader />}>
-        <ChannelSpyTool onNavigate={navigate} />
-      </Suspense>
-    );
-  }
+    if (route.view === 'canales') {
+      return <ChannelSpyTool onNavigate={navigate} />;
+    }
 
-  if (route.view === 'preview') {
-    return (
-      <Suspense fallback={<RouteLoader />}>
+    if (route.view === 'preview') {
+      return (
         <DynamicPreviewPage
           key={route.slug ?? route.search}
           slug={route.slug}
           search={route.search}
           onNavigate={navigate}
         />
-      </Suspense>
-    );
-  }
+      );
+    }
 
-  const activeDemo = getDemoBySlug(route.slug) ?? DEMOS[0];
-  if (activeDemo.slug === 'super-shai') {
-    return (
-      <Suspense fallback={<RouteLoader />}>
-        <SuperShaiLanding key={activeDemo.slug} demo={activeDemo} />
-      </Suspense>
-    );
-  }
-  if (activeDemo.slug === 'corona-odontologia') {
-    return (
-      <Suspense fallback={<RouteLoader />}>
-        <CoronaDentalLanding key={activeDemo.slug} demo={activeDemo} />
-      </Suspense>
-    );
-  }
-  if (activeDemo.slug === 'dulce-ilusion') {
-    return (
-      <Suspense fallback={<RouteLoader />}>
-        <DulceIlusionLanding key={activeDemo.slug} demo={activeDemo} />
-      </Suspense>
-    );
-  }
-  if (activeDemo.slug === 'salon-belleza') {
-    return (
-      <Suspense fallback={<RouteLoader />}>
-        <SalonBeautyLanding key={activeDemo.slug} demo={activeDemo} />
-      </Suspense>
-    );
-  }
+    const activeDemo = getDemoBySlug(route.slug) ?? DEMOS[0];
+    if (activeDemo.slug === 'super-shai') {
+      return <SuperShaiLanding key={activeDemo.slug} demo={activeDemo} />;
+    }
+    if (activeDemo.slug === 'corona-odontologia') {
+      return <CoronaDentalLanding key={activeDemo.slug} demo={activeDemo} />;
+    }
+    if (activeDemo.slug === 'dulce-ilusion') {
+      return <DulceIlusionLanding key={activeDemo.slug} demo={activeDemo} />;
+    }
+    if (activeDemo.slug === 'salon-belleza') {
+      return <SalonBeautyLanding key={activeDemo.slug} demo={activeDemo} />;
+    }
+    return <LandingPage key={activeDemo.slug} demo={activeDemo} />;
+  };
+
   return (
-    <Suspense fallback={<RouteLoader />}>
-      <LandingPage key={activeDemo.slug} demo={activeDemo} />
-    </Suspense>
+    <>
+      <Suspense fallback={<RouteLoader />}>{renderActiveView()}</Suspense>
+      <Suspense fallback={null}>
+        <AppSystemChrome />
+      </Suspense>
+    </>
   );
 }
 

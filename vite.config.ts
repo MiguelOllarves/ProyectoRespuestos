@@ -128,21 +128,21 @@ function multiDemoStaticPagesPlugin(): Plugin {
       // Generate static HTML for /catalogo (Agency Hub alias)
       const catalogHtml = renderCustomMetaHtml(baseHtml, {
         url: `${SITE_ORIGIN}/catalogo`,
-        title: 'DEMOS PARA TI | Landing Pages de Alta Conversión para Negocios Locales',
+        title: 'DEMOS PARA TI | Páginas Web para Negocios Locales desde $100',
         description:
-          'Portafolio de landing pages de alta conversión diseñadas para negocios locales en Caracas y Latinoamérica: Automotriz, Odontología, Barberías, Salones de Belleza, Aire Acondicionado y Gastronomía.',
+          'Páginas web listas en 24h para negocios locales en Venezuela y Latinoamérica: Odontología, Repuestos Automotrices, Barberías, Salones de Belleza, Repostería, Refrigeración y Gastronomía.',
         keywords:
-          'demos para ti, paginas web caracas, landing page alta conversion, diseno web negocios locales venezuela, paginas web whatsapp',
+          'demos para ti, paginas web caracas, pagina web negocios locales venezuela, paginas web whatsapp, crear web negocio',
         siteName: 'DEMOS PARA TI · Miguel Ollarves',
-        ogTitle: 'DEMOS PARA TI | Plantillas Web de Alta Conversión (CRO)',
+        ogTitle: 'DEMOS PARA TI | Páginas Web para Negocios Locales desde $100',
         ogDescription:
-          'Demos listas para vender más por WhatsApp: Automotriz, Odontología, Barbería VIP, Salones de Belleza, Servicios Técnicos y Gastronomía · Diseño Mobile-First.',
+          'Páginas web listas en 24h para recibir clientes directo por WhatsApp. Pago único sin mensualidades.',
         ogImage: '/og/catalogo.jpg',
         themeColor: '#F8FAFC',
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
-          name: 'DEMOS PARA TI — Catálogo Multi-Demo CRO para Negocios Locales',
+          name: 'DEMOS PARA TI — Páginas Web para Negocios Locales desde $100',
           url: `${SITE_ORIGIN}/catalogo`,
           image: `${SITE_ORIGIN}/og/catalogo.jpg`,
         },

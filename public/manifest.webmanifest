@@ -1,0 +1,58 @@
+{
+  "name": "DEMOS PARA TI · Páginas Web para Negocios Locales",
+  "short_name": "Demos Para Ti",
+  "description": "Catálogo de páginas web listas en 24h y Prospector Masivo con CRM en vivo para negocios locales.",
+  "start_url": "/",
+  "scope": "/",
+  "id": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "lang": "es-VE",
+  "dir": "ltr",
+  "theme_color": "#0284C7",
+  "background_color": "#F8FAFC",
+  "categories": ["business", "productivity", "shopping"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Vender Ahora (Modo Fácil)",
+      "short_name": "Vender Hoy",
+      "description": "Abrir Prospector Masivo y CRM en vivo",
+      "url": "/prospector",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Dulce Ilusión (Galletas NY)",
+      "short_name": "Dulce Ilusión",
+      "description": "Abrir demo interactiva de galletas y repostería",
+      "url": "/demo/dulce-ilusion",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Catálogo de Demos",
+      "short_name": "Catálogo",
+      "description": "Ver todas las plantillas listas",
+      "url": "/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Allow: /demo/
+Disallow: /prospector
+Disallow: /canales
+Disallow: /api/
 
 Sitemap: https://demos-para-ti.vercel.app/sitemap.xml
