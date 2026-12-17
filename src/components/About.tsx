@@ -114,6 +114,8 @@ export function About({ demo }: AboutProps) {
                       <BrandMark
                         monogram={demo.identity.monogram}
                         accent={demo.theme.accent}
+                        niche={demo.niche}
+                        category={demo.identity.category}
                         className="h-20 w-20 shadow-xl"
                       />
                       <p className="mt-5 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white">

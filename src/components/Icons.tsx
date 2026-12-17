@@ -1,4 +1,6 @@
 import type { SVGProps } from 'react';
+import type { NicheCategory } from '../types/demo';
+import { resolveBrandEmblemKind, type BrandEmblemKind } from '../utils/brandEmblem';
 
 export function WhatsAppIcon(props: SVGProps<SVGSVGElement>) {
   return (
@@ -31,33 +33,231 @@ export function GoogleGIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+function renderEmblemArtwork(kind: BrandEmblemKind, accent: string, monogram: string) {
+  switch (kind) {
+    case 'chef':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#161A22" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke={accent} strokeWidth="2" />
+          {/* Puffed Chef Toque Hat */}
+          <path
+            d="M16 25C12.8 25 10.5 22.6 10.5 19.6C10.5 16.9 12.6 14.8 15.2 14.5C16.2 11.3 19.8 9 24 9C28.2 9 31.8 11.3 32.8 14.5C35.4 14.8 37.5 16.9 37.5 19.6C37.5 22.6 35.2 25 32 25H16Z"
+            fill="#FFFFFF"
+          />
+          <path
+            d="M20 15.5V22M24 14V22M28 15.5V22"
+            stroke="#161A22"
+            strokeOpacity="0.22"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          {/* Accent Chef Headband */}
+          <rect x="15" y="25.2" width="18" height="4.4" rx="1.4" fill={accent} />
+          {/* Crossed Cutlery Accent Below Hat */}
+          <path
+            d="M17.5 34L30.5 39.8M30.5 34L17.5 39.8"
+            stroke="#FFFFFF"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+          <circle cx="24" cy="36.9" r="2.2" fill={accent} />
+        </>
+      );
+
+    case 'automotive':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#161A22" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke={accent} strokeWidth="2" />
+          {/* Precision 8-tooth Gear Ring */}
+          <g stroke={accent} strokeWidth="3.2" strokeLinecap="round">
+            <line x1="24" y1="8.5" x2="24" y2="12" />
+            <line x1="24" y1="36" x2="24" y2="39.5" />
+            <line x1="8.5" y1="24" x2="12" y2="24" />
+            <line x1="36" y1="24" x2="39.5" y2="24" />
+            <line x1="13" y1="13" x2="15.6" y2="15.6" />
+            <line x1="32.4" y1="32.4" x2="35" y2="35" />
+            <line x1="35" y1="13" x2="32.4" y2="15.6" />
+            <line x1="15.6" y1="32.4" x2="13" y2="35" />
+          </g>
+          <circle cx="24" cy="24" r="11.5" stroke={accent} strokeWidth="3" fill="#1E242E" />
+          {/* Mechanic Wrench Head & Hub */}
+          <path
+            d="M19 29L27.5 20.5M26.8 18.2A3.6 3.6 0 0 1 30.8 22.2L29.1 20.5L27.5 22.1L29.2 23.8A3.6 3.6 0 0 1 25.2 19.8"
+            stroke="#FFFFFF"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="18.2" cy="29.8" r="2.2" fill="#FFFFFF" />
+        </>
+      );
+
+    case 'dental':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#0284C7" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke="#BAE6FD" strokeWidth="2" />
+          {/* Smooth Tooth Silhouette */}
+          <path
+            d="M16.5 14C13.6 14 11.5 16.5 11.5 20C11.5 25 13.8 29.5 15 35.5C15.5 38 18 38.6 19.3 36.2L22 30.8C22.8 29.3 25.2 29.3 26 30.8L28.7 36.2C30 38.6 32.5 38 33 35.5C34.2 29.5 36.5 25 36.5 20C36.5 16.5 34.4 14 31.5 14C28.8 14 26.8 15.6 24 15.6C21.2 15.6 19.2 14 16.5 14Z"
+            fill="#FFFFFF"
+          />
+          {/* Cleanliness Sparkle */}
+          <path
+            d="M36.5 8.5L37.5 11.5L40.5 12.5L37.5 13.5L36.5 16.5L35.5 13.5L32.5 12.5L35.5 11.5L36.5 8.5Z"
+            fill="#FDE047"
+          />
+        </>
+      );
+
+    case 'barber':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#161A22" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke={accent} strokeWidth="2" />
+          {/* Small Gold Crown Accent */}
+          <path d="M18.5 13.5L20.5 9.5L24 12L27.5 9.5L29.5 13.5H18.5Z" fill={accent} />
+          {/* Crossed Barber Scissors */}
+          <line
+            x1="17.5"
+            y1="32.5"
+            x2="32.5"
+            y2="16.5"
+            stroke="#FFFFFF"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+          <line
+            x1="30.5"
+            y1="32.5"
+            x2="15.5"
+            y2="16.5"
+            stroke="#FFFFFF"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+          <circle cx="24" cy="25.5" r="1.8" fill={accent} />
+          <circle cx="15.5" cy="35.5" r="3.6" stroke="#FFFFFF" strokeWidth="2.2" fill="#161A22" />
+          <circle cx="32.5" cy="35.5" r="3.6" stroke="#FFFFFF" strokeWidth="2.2" fill="#161A22" />
+        </>
+      );
+
+    case 'beauty':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#BE185D" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke="#FBCFE8" strokeWidth="2" />
+          {/* Blooming Lotus Petals */}
+          <path
+            d="M24 15.5C21.2 19.5 20.5 25.5 24 31C27.5 25.5 26.8 19.5 24 15.5Z"
+            fill="#FFFFFF"
+          />
+          <path
+            d="M14 21C14.5 26.5 17.8 31 23 32.5C21 27.2 18.2 22.8 14 21Z"
+            fill="#FCE7F3"
+          />
+          <path
+            d="M34 21C33.5 26.5 30.2 31 25 32.5C27 27.2 29.8 22.8 34 21Z"
+            fill="#FCE7F3"
+          />
+          <path
+            d="M13 33.5C17 36.2 31 36.2 35 33.5"
+            stroke="#FFFFFF"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          {/* Glam Sparkle */}
+          <path
+            d="M24 8L25 10.6L27.6 11.6L25 12.6L24 15.2L23 12.6L20.4 11.6L23 10.6L24 8Z"
+            fill="#FDE047"
+          />
+        </>
+      );
+
+    case 'technical':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#161A22" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke={accent} strokeWidth="2" />
+          {/* 6-Axis HVAC Snowflake */}
+          <g stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round">
+            <line x1="24" y1="10" x2="24" y2="38" />
+            <line x1="11.9" y1="17" x2="36.1" y2="31" />
+            <line x1="36.1" y1="17" x2="11.9" y2="31" />
+            <path d="M21 13.5L24 16.5L27 13.5" fill="none" />
+            <path d="M21 34.5L24 31.5L27 34.5" fill="none" />
+          </g>
+          {/* Cooling Core */}
+          <circle cx="24" cy="24" r="4.5" fill={accent} stroke="#161A22" strokeWidth="1.5" />
+          <circle cx="24" cy="24" r="1.6" fill="#FFFFFF" />
+        </>
+      );
+
+    case 'bakery':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#6D28D9" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke="#DDD6FE" strokeWidth="2" />
+          {/* Gourmet Cookie */}
+          <circle cx="24" cy="25" r="12.5" fill="#FDE68A" stroke="#F59E0B" strokeWidth="1.6" />
+          <circle cx="19" cy="20" r="2.1" fill="#451A03" />
+          <circle cx="27.5" cy="19.5" r="1.7" fill="#451A03" />
+          <circle cx="24" cy="26" r="2.3" fill="#451A03" />
+          <circle cx="18" cy="29.5" r="1.8" fill="#451A03" />
+          <circle cx="29.5" cy="29.5" r="2" fill="#451A03" />
+          {/* Sugar Sparkle */}
+          <path
+            d="M36 8.5L36.9 11L39.4 11.9L36.9 12.8L36 15.3L35.1 12.8L32.6 11.9L35.1 11L36 8.5Z"
+            fill="#FFFFFF"
+          />
+        </>
+      );
+
+    case 'monogram':
+    default:
+      return (
+        <>
+          <rect width="48" height="48" rx="11" fill="#181B21" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="9.5" stroke={accent} strokeWidth="2" />
+          <path d="M10 11H38V14H10V11Z" fill={accent} />
+          <text
+            x="24"
+            y="33"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontFamily="Montserrat, system-ui, sans-serif"
+            fontWeight="900"
+            fontSize="17"
+            letterSpacing="-0.5"
+          >
+            {monogram.slice(0, 2).toUpperCase()}
+          </text>
+          <circle cx="38" cy="36" r="3" fill={accent} />
+        </>
+      );
+  }
+}
+
 export function BrandMark({
   monogram = 'TR',
   accent = '#EB0A1E',
+  niche,
+  category,
   className = 'h-10 w-10',
 }: {
   monogram?: string;
   accent?: string;
+  niche?: NicheCategory;
+  category?: string;
   className?: string;
 }) {
+  const emblemKind = resolveBrandEmblemKind(niche, category);
+
   return (
     <svg viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
-      <rect width="48" height="48" rx="11" fill="#181B21" />
-      <rect x="1.5" y="1.5" width="45" height="45" rx="9.5" stroke={accent} strokeWidth="2" />
-      <path d="M10 11H38V14H10V11Z" fill={accent} />
-      <text
-        x="24"
-        y="33"
-        textAnchor="middle"
-        fill="#FFFFFF"
-        fontFamily="Montserrat, system-ui, sans-serif"
-        fontWeight="900"
-        fontSize="17"
-        letterSpacing="-0.5"
-      >
-        {monogram.slice(0, 2).toUpperCase()}
-      </text>
-      <circle cx="38" cy="36" r="3" fill={accent} />
+      {renderEmblemArtwork(emblemKind, accent, monogram)}
     </svg>
   );
 }

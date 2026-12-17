@@ -224,6 +224,8 @@ export function LocationFooter({ demo }: LocationFooterProps) {
                 <BrandMark
                   monogram={demo.identity.monogram}
                   accent={demo.theme.accent}
+                  niche={demo.niche}
+                  category={demo.identity.category}
                   className="h-11 w-11 shrink-0"
                 />
                 <div>

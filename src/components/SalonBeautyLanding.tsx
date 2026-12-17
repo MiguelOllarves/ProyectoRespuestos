@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { buildDemoWhatsAppUrl, type DemoConfig } from '../types/demo';
-import { GoogleGIcon, WhatsAppIcon } from './Icons';
+import { BrandMark, GoogleGIcon, WhatsAppIcon } from './Icons';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -28,14 +28,6 @@ interface SalonBeautyLandingProps {
   demo: DemoConfig;
   isPreview?: boolean;
   reviewCountLabel?: string;
-}
-
-function SalonMonogram({ monogram }: { monogram: string }) {
-  return (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-[#BE185D] via-[#DB2777] to-[#9D174D] font-editorial text-lg font-bold tracking-tight text-white shadow-md shadow-pink-900/15">
-      {monogram}
-    </div>
-  );
 }
 
 function ServiceBadgeIcon({ iconName }: { iconName: string }) {
@@ -202,7 +194,13 @@ export function SalonBeautyLanding({
         >
           <div className="mx-auto flex max-w-screen-2xl items-center justify-between gap-6 px-4 py-3.5 sm:px-6 lg:px-8">
             <a href="#inicio" className="group flex min-w-0 shrink items-center gap-3">
-              <SalonMonogram monogram={demo.identity.monogram} />
+              <BrandMark
+                monogram={demo.identity.monogram}
+                accent={demo.theme.accent}
+                niche={demo.niche}
+                category={demo.identity.category}
+                className="h-11 w-11 shrink-0 shadow-md shadow-pink-900/15 transition-transform duration-300 group-hover:scale-105"
+              />
               <div className="min-w-0 leading-tight">
                 <span className="block truncate font-editorial text-base font-bold tracking-tight text-[#241720] sm:text-lg">
                   {demo.identity.shortName}
@@ -1213,7 +1211,13 @@ export function SalonBeautyLanding({
       <footer className="border-t border-rose-100 bg-white pt-8 pb-24 text-xs text-[#6B4E5C] sm:pb-10">
         <div className="mx-auto flex max-w-screen-2xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
-            <SalonMonogram monogram={demo.identity.monogram} />
+            <BrandMark
+              monogram={demo.identity.monogram}
+              accent={demo.theme.accent}
+              niche={demo.niche}
+              category={demo.identity.category}
+              className="h-11 w-11 shrink-0 shadow-md shadow-pink-900/15"
+            />
             <span className="font-bold text-[#241720]">
               © {CURRENT_YEAR} {demo.identity.brandName}
             </span>

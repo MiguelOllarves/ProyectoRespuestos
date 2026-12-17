@@ -255,6 +255,8 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
                       <BrandMark
                         monogram={demo.identity.monogram}
                         accent={demo.theme.accent}
+                        niche={demo.niche}
+                        category={demo.identity.category}
                         className="h-12 w-12 shrink-0"
                       />
                       <span className="rounded-full border border-white/15 bg-black/25 px-3 py-1 text-[11px] font-bold text-neutral-100 backdrop-blur-xs">

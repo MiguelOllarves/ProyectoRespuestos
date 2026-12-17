@@ -80,6 +80,8 @@ export function Header({ demo }: HeaderProps) {
             <BrandMark
               monogram={demo.identity.monogram}
               accent={demo.theme.accent}
+              niche={demo.niche}
+              category={demo.identity.category}
               className="h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105"
             />
             <div className="min-w-0 leading-tight">
