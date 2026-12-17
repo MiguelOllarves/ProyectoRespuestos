@@ -3,13 +3,21 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  Globe,
+  Info,
   Pencil,
-  Rocket,
   ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react';
+import {
+  LANDING_OFFER_DEPOSIT_USD,
+  LANDING_OFFER_INCLUDED,
+  LANDING_OFFER_PRICE_USD,
+  LANDING_OFFER_SCOPE_NOTE,
+  LANDING_OFFER_SCOPE_TITLE,
+} from '../data/landingOffer';
+import { useBcvRate } from '../hooks/useBcvRate';
+import { formatBs } from '../utils/bcvRate';
 import type { PreviewCtaIntent } from '../utils/crmStore';
 import { WhatsAppIcon } from './Icons';
 
@@ -30,6 +38,7 @@ export function PreviewActivateModal({
   sellerDisplay,
   onTrackIntent,
 }: PreviewActivateModalProps) {
+  const { rate: bcvRate } = useBcvRate();
   const [copiedPhone, setCopiedPhone] = useState(false);
 
   useEffect(() => {
@@ -46,14 +55,14 @@ export function PreviewActivateModal({
   const buildWaUrl = (message: string) =>
     `https://api.whatsapp.com/send?phone=${sellerWhatsappIntl}&text=${encodeURIComponent(message)}`;
 
-  const expressHref = buildWaUrl(
-    `Hola Maom IA 👋 Vi la página web de ${businessName} y quiero activar el Plan Express ($100) con mis fotos reales.`
+  const activateHref = buildWaUrl(
+    `Hola Maom IA 👋 Vi la landing page de ${businessName} y quiero activarla con mis fotos reales por $${LANDING_OFFER_PRICE_USD} pago único.`
   );
-  const proHref = buildWaUrl(
-    `Hola Maom IA 🚀 Vi la página web de ${businessName} y quiero activar el Plan Profesional ($150) con dominio propio .com.`
+  const customProjectHref = buildWaUrl(
+    `Hola Maom IA ⚙️ Vi la muestra de ${businessName}, pero necesito cotizar un proyecto más completo (con base de datos, login o funciones a medida).`
   );
-  const customHref = buildWaUrl(
-    `Hola Maom IA ✏️ Vi la vista previa de ${businessName} y quiero pedirle unos cambios primero antes de activarla.`
+  const changesHref = buildWaUrl(
+    `Hola Maom IA ✏️ Vi la vista previa de ${businessName} y quiero pedirle unos cambios antes de activarla.`
   );
 
   return (
@@ -79,7 +88,7 @@ export function PreviewActivateModal({
 
         <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[11px] font-extrabold tracking-wide text-amber-800 uppercase dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300">
           <Sparkles className="h-3.5 w-3.5" />
-          <span>Lista en 24 – 48 horas</span>
+          <span>Lista en 24 – 48 horas · Sin mensualidades</span>
         </span>
 
         <h2
@@ -90,104 +99,82 @@ export function PreviewActivateModal({
           <span className="text-sky-600 dark:text-sky-400">{businessName}</span>?
         </h2>
         <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-          La personalizamos con tus fotos reales, tu logo y tus servicios para que cada cliente que te busque te escriba directo al WhatsApp.
+          La personalizamos con tus fotos reales, tu logo y tus servicios para que cada cliente que
+          te busque te escriba directo al WhatsApp.
         </p>
 
-        {/* Two Simple Pricing Plans */}
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          {/* Plan Express $100 */}
-          <div className="flex flex-col justify-between rounded-2xl border-2 border-emerald-400 bg-emerald-50/50 p-4 dark:border-emerald-500/50 dark:bg-emerald-950/20">
+        {/* Single Fixed-Price Landing Card ($150 pago único · precio único) */}
+        <div className="mt-5 rounded-2xl border-2 border-emerald-500/60 bg-emerald-50/45 p-4 sm:p-5 dark:border-emerald-500/45 dark:bg-emerald-950/20">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/80 pb-3.5 dark:border-emerald-500/20">
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
-                  Plan Express
+              <span className="inline-flex rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-black tracking-wide text-white uppercase">
+                Landing Page Sencilla · Precio Único
+              </span>
+              <p className="mt-1.5 font-display text-3xl font-black text-slate-900 sm:text-4xl dark:text-white">
+                ${LANDING_OFFER_PRICE_USD}{' '}
+                <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                  pago único · precio único
                 </span>
-                <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white">
-                  Más vendido
-                </span>
-              </div>
-              <p className="mt-2 font-display text-3xl font-black text-slate-900 dark:text-white">
-                $100 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">pago único</span>
               </p>
-              <ul className="mt-3 space-y-1.5 text-xs text-slate-700 dark:text-slate-200">
-                <li className="flex items-start gap-1.5">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>Página completa con tus fotos reales y logo</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>Botón directo a tu WhatsApp + mapa Google</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>Sin mensualidades · Link listo para Instagram</span>
-                </li>
-              </ul>
             </div>
-
-            <a
-              href={expressHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => onTrackIntent('activate_100')}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 font-display text-xs font-black text-white shadow-md transition-colors hover:bg-[#1ebe5b]"
-            >
-              <WhatsAppIcon className="h-4 w-4 shrink-0" />
-              <span>Activar Plan Express ($100)</span>
-            </a>
+            <span className="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-extrabold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300">
+              ≈ {formatBs(LANDING_OFFER_PRICE_USD, bcvRate)} BCV
+            </span>
           </div>
 
-          {/* Plan Profesional $150 */}
-          <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/15 dark:bg-[#181E2B]">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black tracking-wide text-sky-700 uppercase dark:text-sky-300">
-                  Plan Profesional
-                </span>
-                <Globe className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-              </div>
-              <p className="mt-2 font-display text-3xl font-black text-slate-900 dark:text-white">
-                $150 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">pago único</span>
-              </p>
-              <ul className="mt-3 space-y-1.5 text-xs text-slate-700 dark:text-slate-200">
-                <li className="flex items-start gap-1.5">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
-                  <span>Todo lo incluido en el Plan Express</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
-                  <span>Tu dominio propio (.com) incluido por 1 año</span>
-                </li>
-                <li className="flex items-start gap-1.5">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
-                  <span>Configuración en tu ficha de Google Maps</span>
-                </li>
-              </ul>
-            </div>
+          <p className="mt-3 text-[11px] font-black tracking-wide text-slate-800 uppercase dark:text-slate-200">
+            Todo lo que te incluimos por tan solo ${LANDING_OFFER_PRICE_USD}:
+          </p>
+          <ul className="mt-2.5 grid gap-2 sm:grid-cols-2">
+            {LANDING_OFFER_INCLUDED.map((item) => (
+              <li
+                key={item}
+                className="flex items-start gap-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-200"
+              >
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
 
-            <a
-              href={proHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => onTrackIntent('activate_150')}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-3 font-display text-xs font-black text-white shadow-md transition-colors hover:bg-sky-500"
-            >
-              <Rocket className="h-4 w-4 shrink-0" />
-              <span>Activar con Dominio ($150)</span>
-            </a>
+          <a
+            href={activateHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => onTrackIntent('activate_150')}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3.5 font-display text-sm font-black text-white shadow-md transition-colors hover:bg-[#1ebe5b]"
+          >
+            <WhatsAppIcon className="h-4 w-4 shrink-0" />
+            <span>Activar mi Landing Page (${LANDING_OFFER_PRICE_USD} pago único)</span>
+          </a>
+        </div>
+
+        {/* Scope Disclaimer (Database / Login / Custom systems cost more) */}
+        <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-amber-300/80 bg-amber-50/85 p-3.5 text-xs leading-relaxed text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div>
+            <p className="font-extrabold text-amber-900 dark:text-amber-300">
+              {LANDING_OFFER_SCOPE_TITLE}
+            </p>
+            <p className="mt-0.5 text-amber-900/90 dark:text-amber-100/90">
+              {LANDING_OFFER_SCOPE_NOTE}
+            </p>
           </div>
         </div>
 
-        {/* Customize first CTA + Payment Methods */}
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Payment Methods + Customize / Quote CTAs */}
+        <div className="mt-4 flex flex-col gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <span>Pago Móvil (BCV) · Binance USDT · Zelle · 50% al iniciar y 50% al entregar</span>
+            <span>
+              Pago Móvil (BCV) · Binance USDT · Zelle · 50% (${LANDING_OFFER_DEPOSIT_USD}) al
+              iniciar y 50% (${LANDING_OFFER_DEPOSIT_USD}) al entregar
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <a
-              href={customHref}
+              href={changesHref}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onTrackIntent('customize')}
@@ -195,6 +182,16 @@ export function PreviewActivateModal({
             >
               <Pencil className="h-3.5 w-3.5" />
               <span>Quiero cambios primero</span>
+            </a>
+
+            <a
+              href={customProjectHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onTrackIntent('customize')}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200"
+            >
+              <span>Cotizar con BD / Login</span>
             </a>
 
             <button

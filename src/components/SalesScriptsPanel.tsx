@@ -14,18 +14,22 @@ const CLOSING_SCRIPTS: SalesScriptItem[] = [
     question: '“¿Cuánto cuesta?”',
     tag: 'Precio claro sin rodeos',
     reply:
-      'Tenemos dos opciones de pago único (sin mensualidades):\n\n' +
-      '✅ *Plan Express ($100):* tu página web completa con tus fotos reales, logo, servicios y botón directo a tu WhatsApp.\n' +
-      '🚀 *Plan Profesional ($150):* todo lo anterior + tu propio dominio (.com) por 1 año + configuración en Google Maps.\n\n' +
-      'Para arrancar hoy solo necesitas abonar el *50%* y el otro *50%* cuando veas tu página lista y aprobada en 24-48 horas.',
+      'Tenemos un *precio único de $150 USD (pago único, sin mensualidades)* para tu landing page sencilla completa. Incluye:\n\n' +
+      '✅ Diseño 100% personalizado con tu logo y fotos reales\n' +
+      '✅ Adaptada a celulares e instalable como App (PWA)\n' +
+      '✅ Botones directos a WhatsApp + formulario de citas/pedidos\n' +
+      '✅ Catálogo con precios en $ USD y Bs (tasa BCV automática)\n' +
+      '✅ Mapa Google Maps, reseñas y conexión con tu dominio si lo tienes\n\n' +
+      '*(Nota: si necesitas base de datos, login de usuarios, panel administrativo o funciones avanzadas a medida, el precio cambia y se cotiza aparte).* \n\n' +
+      'Para arrancar hoy solo abonas el *50% ($75)* y el otro *50% ($75)* al entregártela lista en 24-48 horas.',
   },
   {
     id: 'expensive',
     question: '“Está caro / Ahorita no puedo”',
     tag: 'Bajar barrera con 50%/50%',
     reply:
-      'Entiendo totalmente 🙌 Por eso te dejo arrancar solo con *$50 USD* (Pago Móvil BCV, Binance o Zelle) y pagas los otros *$50 USD* cuando ya tengas el enlace final en tus manos funcionando.\n\n' +
-      'Con un solo cliente nuevo que te escriba desde Google ya recuperas la inversión. ¿Te gustaría apartar el cupo para entregarla esta semana?',
+      'Entiendo totalmente 🙌 Por eso te dejo arrancar solo con *$75 USD* (Pago Móvil BCV, Binance o Zelle) y pagas los otros *$75 USD* cuando ya tengas tu landing page lista en tus manos funcionando.\n\n' +
+      'Con un par de clientes nuevos que te escriban desde Google ya recuperas la inversión. ¿Te gustaría apartar el cupo para entregarla esta semana?',
   },
   {
     id: 'think',
@@ -40,7 +44,7 @@ const CLOSING_SCRIPTS: SalesScriptItem[] = [
     question: '“Sí, quiero activarla, ¿cómo pago?”',
     tag: 'Cierre y cobro inmediato',
     reply:
-      '¡Buenísimo! Para dejarla 100% online en 24-48 horas, puedes hacer el *50% de inicial* ($50 Plan Express o $75 Plan Pro) por:\n' +
+      '¡Buenísimo! Para dejar tu landing page 100% online en 24-48 horas ($150 pago único), puedes hacer el *50% de inicial ($75 USD)* por:\n' +
       '• Pago Móvil / Transferencia (tasa BCV)\n' +
       '• Binance USDT\n' +
       '• Zelle\n\n' +
@@ -96,7 +100,7 @@ export function SalesScriptsPanel() {
               💬 ¿Qué responder si un cliente te escribe?
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Respuestas probadas para cerrar en $100 o $150 en 1 clic (copia y pega en WhatsApp)
+              Respuestas probadas para cerrar en $150 pago único en 1 clic (copia y pega en WhatsApp)
             </p>
           </div>
         </div>

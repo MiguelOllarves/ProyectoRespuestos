@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Info,
   Layers,
   MapPin,
   Radar,
@@ -15,6 +16,13 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { DEMOS, NICHE_CATEGORIES } from '../data/demos';
+import {
+  LANDING_OFFER_DEPOSIT_USD,
+  LANDING_OFFER_INCLUDED,
+  LANDING_OFFER_PRICE_USD,
+  LANDING_OFFER_SCOPE_NOTE,
+  LANDING_OFFER_SCOPE_TITLE,
+} from '../data/landingOffer';
 import { useBcvRate } from '../hooks/useBcvRate';
 import type { DemoConfig, NicheCategory } from '../types/demo';
 import { formatBs } from '../utils/bcvRate';
@@ -51,7 +59,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = 'DEMOS PARA TI | Páginas Web para Negocios Locales desde $100';
+    document.title = 'DEMOS PARA TI | Landing Pages para Negocios Locales — $150 Pago Único';
   }, []);
 
   const filteredDemos =
@@ -84,14 +92,14 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
                 DEMOS PARA <span className="text-[#EB0A1E]">TI</span>
               </p>
               <p className="hidden truncate text-[11px] font-medium text-slate-500 sm:block dark:text-neutral-400">
-                Páginas Web para Negocios Locales · Listas en 24 horas desde $100
+                Landing Pages para Negocios Locales · Listas en 24–48h · $150 Pago Único
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 lg:inline-flex dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
-              {DEMOS.length} Modelos · Desde $100 ({formatBs(100, bcvRate)} BCV)
+              {DEMOS.length} Modelos · ${LANDING_OFFER_PRICE_USD} Pago Único ({formatBs(LANDING_OFFER_PRICE_USD, bcvRate)} BCV)
             </span>
             <ThemeToggle />
             <button
@@ -433,66 +441,105 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
           })}
         </div>
 
-        {/* Commercial Offer Section ($100 / $150) */}
+        {/* Commercial Offer Section ($150 Pago Único · Precio Único) */}
         <section className="mt-14 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#141820] dark:shadow-none">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl">
+          <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0 flex-1">
               <div className="inline-flex items-center gap-2 text-xs font-extrabold tracking-widest text-emerald-600 uppercase dark:text-emerald-400">
-                <Sparkles className="h-4 w-4" />
-                <span>Actívala hoy sin mensualidades</span>
+                <Sparkles className="h-4 w-4 shrink-0" />
+                <span>Pago único · Precio único · Sin mensualidades</span>
               </div>
               <h2 className="mt-2 font-display text-2xl font-black text-slate-900 sm:text-3xl dark:text-white">
-                ¿Quieres una página así para tu negocio hoy?
+                ¿Quieres una landing page así para tu negocio hoy?
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-neutral-300">
-                Personalizamos cualquiera de estos diseños con tus fotos reales, tu logo, tus precios y tus botones directos a WhatsApp en menos de 24 a 48 horas.
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-neutral-300">
+                Personalizamos cualquiera de estos diseños con tus fotos reales, tu logo, tus
+                precios y tus botones directos a WhatsApp en menos de 24 a 48 horas.
               </p>
 
-              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border border-emerald-300 bg-emerald-50/70 p-4 dark:border-emerald-500/35 dark:bg-emerald-950/20">
-                  <p className="text-xs font-black text-emerald-800 uppercase dark:text-emerald-300">
-                    Plan Express
-                  </p>
-                  <p className="mt-1 font-display text-2xl font-black text-slate-900 dark:text-white">
-                    $100 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">pago único</span>
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span>Tus fotos reales + WhatsApp + Google Maps</span>
-                  </p>
+              {/* Single $150 Fixed-Price Landing Card */}
+              <div className="mt-6 rounded-2xl border-2 border-emerald-500/40 bg-emerald-50/40 p-5 sm:p-6 dark:border-emerald-500/40 dark:bg-[#0E161B]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-200/80 pb-4 dark:border-emerald-500/20">
+                  <div>
+                    <span className="inline-flex items-center rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-black tracking-wide text-white uppercase">
+                      Landing Page Sencilla · Precio Único
+                    </span>
+                    <div className="mt-2.5 flex flex-wrap items-baseline gap-2.5">
+                      <span className="font-display text-4xl font-black tracking-tight text-slate-900 sm:text-5xl dark:text-white">
+                        ${LANDING_OFFER_PRICE_USD}
+                      </span>
+                      <span className="text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
+                        pago único · precio único
+                      </span>
+                    </div>
+                  </div>
+                  <span className="rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-extrabold text-emerald-800 shadow-2xs dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    ≈ {formatBs(LANDING_OFFER_PRICE_USD, bcvRate)} BCV
+                  </span>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/15 dark:bg-[#0E1219]">
-                  <p className="text-xs font-black text-sky-700 uppercase dark:text-sky-300">
-                    Plan Profesional
+                <p className="mt-4 text-xs font-black tracking-wide text-slate-800 uppercase dark:text-slate-200">
+                  Todo lo que incluye tu web por tan solo ${LANDING_OFFER_PRICE_USD}:
+                </p>
+
+                <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {LANDING_OFFER_INCLUDED.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-200"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Scope disclaimer: DB / Login / Custom features */}
+              <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-300/80 bg-amber-50/80 p-4 text-xs leading-relaxed text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <div>
+                  <p className="font-extrabold text-amber-900 dark:text-amber-300">
+                    {LANDING_OFFER_SCOPE_TITLE}
                   </p>
-                  <p className="mt-1 font-display text-2xl font-black text-slate-900 dark:text-white">
-                    $150 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">pago único</span>
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400" />
-                    <span>Todo lo anterior + dominio propio .com (1 año)</span>
+                  <p className="mt-1 text-amber-900/90 dark:text-amber-100/90">
+                    {LANDING_OFFER_SCOPE_NOTE}
                   </p>
                 </div>
               </div>
 
               <p className="mt-4 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span>Pago Móvil (BCV) · Binance USDT · Zelle · Empiezas con el 50%</span>
+                <span>
+                  Pago Móvil (BCV) · Binance USDT · Zelle · Empiezas con el 50% ($
+                  {LANDING_OFFER_DEPOSIT_USD}) y el resto al entregar
+                </span>
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-col gap-2.5 sm:w-72">
+            <div className="flex shrink-0 flex-col gap-2.5 lg:w-72">
               <a
                 href={`https://api.whatsapp.com/send?phone=584145176772&text=${encodeURIComponent(
-                  'Hola 👋 Vi DEMOS PARA TI y quiero información para crear la página web de mi negocio.'
+                  `Hola 👋 Vi DEMOS PARA TI y quiero pedir mi landing page sencilla por $${LANDING_OFFER_PRICE_USD} pago único.`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-4 font-display text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition-all hover:-translate-y-0.5 hover:bg-[#1ebe5b]"
               >
                 <WhatsAppIcon className="h-4 w-4 shrink-0" />
-                <span>Pedir mi web por WhatsApp</span>
+                <span>Pedir mi web (${LANDING_OFFER_PRICE_USD} pago único)</span>
+              </a>
+
+              <a
+                href={`https://api.whatsapp.com/send?phone=584145176772&text=${encodeURIComponent(
+                  'Hola 👋 Necesito cotizar un proyecto web más avanzado (con base de datos, login de usuarios o funciones a medida).'
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-xs font-extrabold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20"
+              >
+                <span>Cotizar proyecto con BD / Login</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0" />
               </a>
 
               <button

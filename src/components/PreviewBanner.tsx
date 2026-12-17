@@ -68,13 +68,13 @@ export function PreviewBanner({
             onClick={() => setModalOpen(true)}
             className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-[11px] font-extrabold text-amber-900 transition-colors hover:bg-amber-200 dark:border-amber-400/40 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30"
           >
-            <span>Ver planes ($100)</span>
+            <span>Ver oferta ($150)</span>
           </button>
           <a
             href={activateHref}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => trackCtaBeacon('activate_100')}
+            onClick={() => trackCtaBeacon('activate_150')}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3 py-1 text-[11px] font-extrabold text-white shadow-sm transition-colors hover:bg-[#1ebe5b]"
           >
             <WhatsAppIcon className="h-3 w-3 shrink-0" />
@@ -104,7 +104,7 @@ export function PreviewBanner({
             className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-300 bg-white/95 px-4 py-2.5 text-xs font-black text-slate-900 shadow-xl backdrop-blur-md transition-transform hover:-translate-y-0.5 hover:bg-amber-50 dark:border-amber-400/40 dark:bg-[#121620]/95 dark:text-white dark:hover:bg-[#1A2130]"
           >
             <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
-            <span>¿Te gustó tu página? Actívala hoy ($100)</span>
+            <span>¿Te gustó tu página? Actívala hoy ($150)</span>
           </button>
         )}
       </div>

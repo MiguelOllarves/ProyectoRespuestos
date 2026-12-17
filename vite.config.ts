@@ -132,13 +132,13 @@ function multiDemoStaticPagesPlugin(): Plugin {
       // Generate static HTML for /catalogo (Agency Hub alias)
       const catalogHtml = renderCustomMetaHtml(baseHtml, {
         url: `${SITE_ORIGIN}/catalogo`,
-        title: 'DEMOS PARA TI | Páginas Web para Negocios Locales desde $100',
+        title: 'DEMOS PARA TI | Landing Pages para Negocios Locales — $150 Pago Único',
         description:
           'Páginas web listas en 24h para negocios locales en Venezuela y Latinoamérica: Odontología, Repuestos Automotrices, Barberías, Salones de Belleza, Repostería, Refrigeración y Gastronomía.',
         keywords:
           'demos para ti, paginas web caracas, pagina web negocios locales venezuela, paginas web whatsapp, crear web negocio',
         siteName: 'DEMOS PARA TI · Miguel Ollarves',
-        ogTitle: 'DEMOS PARA TI | Páginas Web para Negocios Locales desde $100',
+        ogTitle: 'DEMOS PARA TI | Landing Pages para Negocios Locales — $150 Pago Único',
         ogDescription:
           'Páginas web listas en 24h para recibir clientes directo por WhatsApp. Pago único sin mensualidades.',
         ogImage: '/og/catalogo.jpg',
@@ -146,7 +146,7 @@ function multiDemoStaticPagesPlugin(): Plugin {
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
-          name: 'DEMOS PARA TI — Páginas Web para Negocios Locales desde $100',
+          name: 'DEMOS PARA TI — Landing Pages para Negocios Locales ($150 Pago Único)',
           url: `${SITE_ORIGIN}/catalogo`,
           image: `${SITE_ORIGIN}/og/catalogo.jpg`,
         },

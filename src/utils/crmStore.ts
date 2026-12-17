@@ -550,7 +550,7 @@ export function buildFollowUpPitch(params: {
   kind?: 'auto' | 'hot_viewer' | 'day2' | 'day5' | 'closing';
   priceLabel?: string;
 }): string {
-  const { lead, kind = 'auto', priceLabel = '$170 USD' } = params;
+  const { lead, kind = 'auto', priceLabel = '$150 USD' } = params;
 
   let resolvedKind: 'hot_viewer' | 'day2' | 'day5' | 'closing';
   if (kind === 'auto') {
@@ -593,14 +593,16 @@ export function buildFollowUpPitch(params: {
 
   return (
     `¡Excelente decisión, equipo de *${lead.name}*! 🙌\n\n` +
-    `Para activar la página web (${lead.previewUrl}) lista para trabajar en 24-48h, tenemos estas dos opciones de pago único:\n` +
-    `• *Plan Express ($100 USD):* tu web funcionando con tus fotos reales, logo y botón directo a WhatsApp.\n` +
-    `• *Plan Profesional ($150 USD / ${priceLabel}):* todo lo anterior + tu dominio propio (.com) por 1 año.\n\n` +
-    `Puedes iniciar con el *50%* por:\n` +
+    `Para activar su landing page (${lead.previewUrl}) lista para trabajar en 24-48h, el valor es de *${priceLabel} (pago único · precio único, sin mensualidades)* e incluye:\n` +
+    `• Diseño personalizado con su logo y fotos reales\n` +
+    `• Botones directos a WhatsApp, Google Maps, reseñas y catálogo en $ y Bs (BCV)\n` +
+    `• Adaptada a celulares (instalable como App) y lista para conectar su dominio\n` +
+    `_(Si más adelante requieren base de datos, login o panel administrativo, se cotiza aparte según alcance)._\n\n` +
+    `Pueden iniciar hoy con el *50% ($75 USD)* por:\n` +
     `• Pago Móvil / Transferencia (tasa BCV)\n` +
     `• Binance USDT\n` +
     `• Zelle\n\n` +
-    `Solo indícame qué plan prefieres y pásame tu logo y 3-4 fotos del local para arrancar hoy 🚀`
+    `Solo pasen su logo y 3-4 fotos del negocio para arrancar hoy 🚀`
   );
 }
 
