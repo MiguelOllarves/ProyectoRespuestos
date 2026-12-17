@@ -1,3 +1,5 @@
+import { DEFAULT_BCV_RATE } from '../utils/bcvRate.ts';
+
 export type AppointmentColor = 'blue' | 'amber' | 'teal' | 'slate' | 'violet';
 export type AppointmentStatus = 'confirmada' | 'en_silla' | 'completada' | 'no_asistio';
 export type AppointmentType = 'Normal' | 'VIP' | 'Bloqueo';
@@ -946,7 +948,7 @@ export function createInitialBarberHqState(overrides?: BarberHqOverrides): Barbe
     },
   ];
 
-  const bcvRate = 52.5;
+  const bcvRate = DEFAULT_BCV_RATE;
   const sales: PosSale[] = [
     {
       id: 'sale-1',
@@ -1084,6 +1086,10 @@ export function loadBarberHqState(
     return {
       ...fallback,
       ...parsed,
+      bcvRate:
+        typeof parsed.bcvRate === 'number' && parsed.bcvRate > 100
+          ? parsed.bcvRate
+          : DEFAULT_BCV_RATE,
       staff,
       clients,
       sales,

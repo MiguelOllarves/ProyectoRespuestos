@@ -35,6 +35,7 @@ import {
   PosCheckoutModal,
   SendMessageModal,
 } from '../components/barber-hq/BarberHqModals';
+import { useBcvRate } from '../hooks/useBcvRate';
 import {
   COLOR_META,
   PAYMENT_METHOD_LABELS,
@@ -103,6 +104,8 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
 
   const [todayKey] = useState<string>(() => formatDateKey());
   const [hq, setHq] = useState<BarberHqState>(() => loadBarberHqState(storageSuffix, overrides));
+  const { rate: liveBcvRate } = useBcvRate();
+  const [manualBcvEdit, setManualBcvEdit] = useState(false);
   const [roleView, setRoleView] = useState<BarberRoleView>('admin');
   const [loggedBarberId, setLoggedBarberId] = useState<string>('st-carlos');
   const [activeTab, setActiveTab] = useState<BarberHqTab>('agenda');
@@ -239,11 +242,13 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
     [allTodaySales, loggedBarberId, roleView]
   );
 
+  const effectiveBcvRate = manualBcvEdit ? hq.bcvRate : liveBcvRate;
+
   const totalDayUsd = useMemo(
     () => Math.round(todaySales.reduce((sum, s) => sum + s.totalUsd, 0) * 100) / 100,
     [todaySales]
   );
-  const totalDayBs = Math.round(totalDayUsd * hq.bcvRate * 100) / 100;
+  const totalDayBs = Math.round(totalDayUsd * effectiveBcvRate * 100) / 100;
 
   const totalCommissionDayUsd = useMemo(
     () =>
@@ -1457,10 +1462,11 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                     type="number"
                     min={1}
                     step={0.5}
-                    value={hq.bcvRate}
+                    value={effectiveBcvRate}
                     disabled={roleView !== 'admin'}
                     onChange={(e) => {
                       const val = Math.max(1, Number(e.target.value) || 1);
+                      setManualBcvEdit(true);
                       updateHq((prev) => ({ ...prev, bcvRate: val }));
                     }}
                     className="prospector-input w-28 rounded-xl px-3 py-1.5 font-mono text-sm font-black"
@@ -1790,7 +1796,7 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
       {posTargetApt !== undefined && (
         <PosCheckoutModal
           shopName={hq.shopName}
-          bcvRate={hq.bcvRate}
+          bcvRate={effectiveBcvRate}
           staff={hq.staff}
           services={hq.services}
           products={hq.products}

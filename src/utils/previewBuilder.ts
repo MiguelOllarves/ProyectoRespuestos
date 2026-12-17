@@ -5,6 +5,7 @@ import { dulceIlusionDemo } from '../data/demos/dulceIlusion.ts';
 import { frioExpressDemo } from '../data/demos/frioExpress.ts';
 import { salonBellezaDemo } from '../data/demos/salonBelleza.ts';
 import { superShaiDemo } from '../data/demos/superShai.ts';
+import { TORO_BRAVO_BRAND } from '../data/toroBravoProfile.ts';
 import type { DemoConfig, DemoTestimonial } from '../types/demo.ts';
 
 export type PreviewNiche =
@@ -15,7 +16,7 @@ export type PreviewNiche =
   | 'tecnico'
   | 'gastronomia'
   | 'reposteria';
-export type PreviewRenderer = 'corona' | 'shai' | 'salon' | 'dulce' | 'default';
+export type PreviewRenderer = 'corona' | 'shai' | 'salon' | 'dulce' | 'gastro' | 'default';
 
 export interface SellerLineConfig {
   id: string;
@@ -194,7 +195,7 @@ export const NICHE_TEMPLATES: Record<
   gastronomia: {
     label: 'Gastronomía / Grill & Delivery (Ember)',
     shortLabel: 'Gastronomía / Delivery',
-    renderer: 'default',
+    renderer: 'gastro',
     defaultBusinessName: 'Restaurante & Delivery Express',
     defaultAddress: 'Caracas, Venezuela',
     defaultHours: 'Todos los días · 11:30 a.m. – 11:00 p.m.',
@@ -558,51 +559,84 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
 
   const customReviews = buildNeutralReviews(params.nicho, params.n, params.d);
 
+  const isToroBravo = params.nicho === 'gastronomia' && /toro\s*bravo/i.test(params.n);
+
   // Use text-free stock/clinical photos in preview mode (zero competitor logos!)
-  const previewHeroImage =
-    params.nicho === 'salud'
+  const previewHeroImage = isToroBravo
+    ? TORO_BRAVO_BRAND.heroImage
+    : params.nicho === 'salud'
       ? '/images/corona-odontologia/atencion.jpg'
       : params.nicho === 'automotriz'
         ? '/images/hero-toyota.jpg'
         : base.hero.heroImage;
 
-  const previewAboutImage =
-    params.nicho === 'salud'
+  const previewAboutImage = isToroBravo
+    ? TORO_BRAVO_BRAND.grillImage
+    : params.nicho === 'salud'
       ? '/images/corona-odontologia/consultorio.jpg'
       : params.nicho === 'automotriz'
         ? '/images/workshop-toyota.jpg'
         : base.about.workshopImage;
 
+  const effectiveAddress = isToroBravo ? TORO_BRAVO_BRAND.address : params.d;
+  const effectiveHoursBadge = isToroBravo
+    ? 'Mar–Mié 12pm–7pm · Jue–Sáb hasta 3:00 a.m.'
+    : params.h;
+  const effectiveHoursDetail = isToroBravo
+    ? 'Mar–Mié 12:00 p.m.–7:00 p.m. · Jue–Sáb 12:00 p.m.–3:00 a.m.'
+    : params.h;
+
   const dynamicDemo: DemoConfig = {
     ...base,
-    slug: 'preview',
+    slug: isToroBravo ? 'toro-bravo-steak-house' : 'preview',
+    theme: isToroBravo
+      ? {
+          accent: '#D4963C',
+          accentHover: '#B87B24',
+          bg: '#110B08',
+          surface: '#1D140F',
+          surfaceDeep: '#090604',
+        }
+      : base.theme,
     seo: {
       ...base.seo,
-      title: `${params.n} | Propuesta Web de Alta Conversión`,
-      description: `${params.n} en ${params.d}. Calificación ${cleanRating}★ (${cleanReviewCount} opiniones en Google). Atención directa por WhatsApp: ${normalizedPhone.display}.`,
-      ogTitle: `${params.n} | Atención Directa por WhatsApp`,
-      ogDescription: `${cleanRating}★ en Google (${cleanReviewCount} reseñas) · ${params.d} · ${params.h}`,
+      title: `${params.n} | ${
+        isToroBravo
+          ? 'Steak House, Parrillas y Eventos en Fuerte Tiuna'
+          : 'Propuesta Web de Alta Conversión'
+      }`,
+      description: `${params.n} en ${effectiveAddress}. Calificación ${cleanRating}★ (${cleanReviewCount} opiniones en Google).`,
+      ogTitle: `${params.n} | ${isToroBravo ? 'Cortes a la Parrilla & Eventos' : 'Atención Directa por WhatsApp'}`,
+      ogDescription: `${cleanRating}★ en Google (${cleanReviewCount} reseñas) · ${effectiveAddress} · ${effectiveHoursBadge}`,
     },
     identity: {
       ...base.identity,
       brandName: params.n,
       shortName,
       shortNameAccentSuffix: suffix,
+      category: isToroBravo ? 'Steakhouse, Grill & Eventos · Est. 2020' : base.identity.category,
+      slogan: isToroBravo
+        ? 'Cortes a la Parrilla, Carne Ahumada & Vista al Ávila'
+        : base.identity.slogan,
       monogram,
-      address: params.d,
-      shortAddress,
-      postalAddress: params.d,
+      address: effectiveAddress,
+      shortAddress: isToroBravo ? TORO_BRAVO_BRAND.shortAddress : shortAddress,
+      postalAddress: effectiveAddress,
       regionNote: 'Propuesta personalizada lista para activar con dominio propio',
       phoneDisplay: normalizedPhone.display,
       phoneTel: normalizedPhone.tel,
       whatsappNumber: normalizedPhone.whatsapp,
-      hoursBadge: params.h,
-      hoursDetail: params.h,
-      hoursNote: `Atención y cotizaciones directas al WhatsApp ${normalizedPhone.display}.`,
+      hoursBadge: effectiveHoursBadge,
+      hoursDetail: effectiveHoursDetail,
+      hoursNote: isToroBravo
+        ? 'Terraza de la CAEJERB, Fuerte Tiuna · Eventos XV Años, Bodas, Graduación y Catering.'
+        : `Atención y cotizaciones directas al WhatsApp ${normalizedPhone.display}.`,
       googleRating: cleanRating,
       googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`,
       wazeUrl: `https://waze.com/ul?q=${encodedAddr}&navigate=yes`,
-      mapEmbedUrl: `https://maps.google.com/maps?q=${encodedAddr}&t=&z=15&ie=UTF8&iwloc=&output=embed`,
+      mapEmbedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(
+        effectiveAddress
+      )}&t=&z=15&ie=UTF8&iwloc=&output=embed`,
       disclaimer: `${params.n} · Vista previa interactiva personalizada.`,
     },
     nav: {

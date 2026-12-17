@@ -23,7 +23,9 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import { useBcvRate } from '../hooks/useBcvRate';
 import { buildDemoWhatsAppUrl, type DemoConfig, type DemoGalleryItem } from '../types/demo';
+import { formatBcvRate, formatBs, formatUsd } from '../utils/bcvRate';
 import { InstagramIcon, WhatsAppIcon } from './Icons';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -164,21 +166,35 @@ interface BoxSizeOption {
   id: string;
   label: string;
   slots: number;
+  priceUsd: number;
   tagline: string;
   badge?: string;
 }
 
 const BOX_SIZES: BoxSizeOption[] = [
-  { id: 'box-4', label: 'Caja Antojo', slots: 4, tagline: 'Ideal para probar hoy' },
+  { id: 'box-4', label: 'Caja Antojo', slots: 4, priceUsd: 8, tagline: 'Ideal para probar hoy' },
   {
     id: 'box-6',
     label: 'Caja Dulce Ilusión',
     slots: 6,
+    priceUsd: 12,
     tagline: 'La más pedida',
     badge: '★ Favorita',
   },
-  { id: 'box-8', label: 'Combo Mix Repostería', slots: 8, tagline: 'Cookies + Brookies + Minis' },
-  { id: 'box-12', label: 'Caja Fiesta / Regalo', slots: 12, tagline: 'Cumpleaños u oficina' },
+  {
+    id: 'box-8',
+    label: 'Combo Mix Repostería',
+    slots: 8,
+    priceUsd: 15,
+    tagline: 'Cookies + Brookies + Minis',
+  },
+  {
+    id: 'box-12',
+    label: 'Caja Fiesta / Regalo',
+    slots: 12,
+    priceUsd: 22,
+    tagline: 'Cumpleaños u oficina',
+  },
 ];
 
 const BAKERY_FAQS = [
@@ -224,6 +240,7 @@ export function DulceIlusionLanding({
   isPreview = false,
   reviewCountLabel,
 }: DulceIlusionLandingProps) {
+  const { rate: bcvRate } = useBcvRate();
   const [warmMode, setWarmMode] = useState<'oven' | 'microwave'>('microwave');
   const [selectedBox, setSelectedBox] = useState<BoxSizeOption>(BOX_SIZES[1]);
   const [boxCounts, setBoxCounts] = useState<Record<string, number>>({
@@ -365,7 +382,9 @@ export function DulceIlusionLanding({
     const message = [
       `¡Hola ${demo.identity.brandName}! 🍪✨ Acabo de armar mi caja en su página web:`,
       ``,
-      `*Presentación:* ${selectedBox.label} (${selectedBox.slots} piezas)`,
+      `*Presentación:* ${selectedBox.label} (${selectedBox.slots} piezas) — ${formatUsd(
+        selectedBox.priceUsd
+      )} (${formatBs(selectedBox.priceUsd, bcvRate)} a tasa BCV ${formatBcvRate(bcvRate)})`,
       `*Sabores elegidos (${totalPicked}/${selectedBox.slots}):*`,
       itemsBlock,
       ``,
@@ -373,13 +392,14 @@ export function DulceIlusionLanding({
       customerName.trim() ? `*A nombre de:* ${customerName.trim()}` : '',
       giftNote.trim() ? `*Dedicatoria para tarjetita:* "${giftNote.trim()}"` : '',
       ``,
-      `¿Me confirman disponibilidad y total? 🙌`,
+      `¿Me confirman disponibilidad y pago? 🙌`,
     ]
       .filter(Boolean)
       .join('\n');
 
     return buildDemoWhatsAppUrl(demo.identity.whatsappNumber, message);
   }, [
+    bcvRate,
     boxCounts,
     customerName,
     customerZone,
@@ -756,7 +776,10 @@ export function DulceIlusionLanding({
                     {box.label}
                   </p>
                   <p className="mt-0.5 text-xs font-extrabold text-[#7C3AED] dark:text-violet-300">
-                    {box.slots} piezas surtidas
+                    {box.slots} piezas · {formatUsd(box.priceUsd)}
+                  </p>
+                  <p className="font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    {formatBs(box.priceUsd, bcvRate)} BCV
                   </p>
                   <p className="mt-1 text-[11px] text-[#6E4F40] dark:text-amber-100/70">
                     {box.tagline}
@@ -1046,7 +1069,10 @@ export function DulceIlusionLanding({
                   className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-4 font-display text-sm font-black text-white shadow-xl shadow-[#25D366]/25 transition-all hover:-translate-y-0.5 hover:bg-[#1ebe5b]"
                 >
                   <WhatsAppIcon className="h-5 w-5 shrink-0" />
-                  <span>Pedir mi Caja por WhatsApp 🍪</span>
+                  <span>
+                    Pedir {formatUsd(selectedBox.priceUsd)} ({formatBs(selectedBox.priceUsd, bcvRate)}) por
+                    WhatsApp 🍪
+                  </span>
                 </a>
                 <p className="mt-2 text-center text-[11px] font-medium text-[#6E4F40] dark:text-amber-100/65">
                   Pago Móvil (BCV) · Binance USDT · Efectivo · Sin compromiso hasta confirmar.

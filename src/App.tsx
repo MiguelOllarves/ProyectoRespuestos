@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { BcvRateTicker } from './components/BcvRateTicker';
 import { DEMOS, getDemoBySlug } from './data/demos';
 import { recordPageVisitCookie } from './utils/cookieManager';
 
@@ -13,6 +14,9 @@ const CoronaDentalLanding = lazy(() =>
 );
 const DulceIlusionLanding = lazy(() =>
   import('./components/DulceIlusionLanding').then((m) => ({ default: m.DulceIlusionLanding }))
+);
+const GastroMenuLanding = lazy(() =>
+  import('./components/GastroMenuLanding').then((m) => ({ default: m.GastroMenuLanding }))
 );
 const DynamicPreviewPage = lazy(() =>
   import('./components/DynamicPreviewPage').then((m) => ({ default: m.DynamicPreviewPage }))
@@ -163,6 +167,9 @@ export function App() {
     if (activeDemo.slug === 'dulce-ilusion') {
       return <DulceIlusionLanding key={activeDemo.slug} demo={activeDemo} />;
     }
+    if (activeDemo.slug === 'brasa-urbana' || activeDemo.niche === 'Gastronomía') {
+      return <GastroMenuLanding key={activeDemo.slug} demo={activeDemo} />;
+    }
     if (activeDemo.slug === 'salon-belleza') {
       return <SalonBeautyLanding key={activeDemo.slug} demo={activeDemo} />;
     }
@@ -171,6 +178,7 @@ export function App() {
 
   return (
     <>
+      <BcvRateTicker />
       <Suspense fallback={<RouteLoader />}>{renderActiveView()}</Suspense>
       <Suspense fallback={null}>
         <AppSystemChrome routeView={route.view === 'barber-hq' ? 'demo' : route.view} />

@@ -78,6 +78,7 @@ export const brasaUrbanaDemo: DemoConfig = {
       'Entrega en 30 Minutos',
       'Abierto hasta 1:00 a.m.',
     ],
+    heroImage: '/images/gastronomia/parrilla-mixta.jpg',
     heroImageAlt: 'Parrillas y hamburguesas a la brasa de La Brasa Urbana en Caracas',
     specCard: {
       eyebrow: 'Cocina Encendida Ahora',
@@ -182,6 +183,7 @@ export const brasaUrbanaDemo: DemoConfig = {
     titleSuffix: 'en Caracas.',
     badgeTitle: '7 Años',
     badgeSubtitle: 'En Altamira',
+    workshopImage: '/images/gastronomia/combo-burger.jpg',
     workshopImageAlt: 'Cocina a la brasa y platos recién salidos en La Brasa Urbana',
     ownerQuote:
       'Si el pedido no sale caliente, abundante y con ese aroma irresistible a carbón, simplemente no sale de nuestra cocina.',

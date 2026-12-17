@@ -9,6 +9,9 @@ const CoronaDentalLanding = lazy(() =>
 const DulceIlusionLanding = lazy(() =>
   import('./DulceIlusionLanding').then((m) => ({ default: m.DulceIlusionLanding }))
 );
+const GastroMenuLanding = lazy(() =>
+  import('./GastroMenuLanding').then((m) => ({ default: m.GastroMenuLanding }))
+);
 const LandingPage = lazy(() =>
   import('./LandingPage').then((m) => ({ default: m.LandingPage }))
 );
@@ -246,6 +249,13 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
           />
         ) : renderer === 'dulce' ? (
           <DulceIlusionLanding
+            key={previewKey}
+            demo={demo}
+            isPreview
+            reviewCountLabel={reviewCount}
+          />
+        ) : renderer === 'gastro' ? (
+          <GastroMenuLanding
             key={previewKey}
             demo={demo}
             isPreview

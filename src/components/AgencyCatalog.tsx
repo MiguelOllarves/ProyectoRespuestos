@@ -15,7 +15,9 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { DEMOS, NICHE_CATEGORIES } from '../data/demos';
+import { useBcvRate } from '../hooks/useBcvRate';
 import type { DemoConfig, NicheCategory } from '../types/demo';
+import { formatBs } from '../utils/bcvRate';
 import { appendSourceParam, buildOmnichannelPitch } from '../utils/crmStore';
 import { openAppSystemModal } from '../utils/pwaManager';
 import { AgencyMobileBottomNav } from './AgencyMobileBottomNav';
@@ -44,6 +46,7 @@ function buildSalesPitch(demo: DemoConfig, fullUrl: string): string {
 }
 
 export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
+  const { rate: bcvRate } = useBcvRate();
   const [activeNiche, setActiveNiche] = useState<'Todos' | NicheCategory>('Todos');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -88,7 +91,7 @@ export function AgencyCatalog({ onNavigate }: AgencyCatalogProps) {
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 lg:inline-flex dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
-              {DEMOS.length} Modelos Listos · Desde $100 Pago Único
+              {DEMOS.length} Modelos · Desde $100 ({formatBs(100, bcvRate)} BCV)
             </span>
             <ThemeToggle />
             <button
