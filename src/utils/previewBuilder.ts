@@ -1,3 +1,4 @@
+import { agridulceSaboresDemo } from '../data/demos/agridulceSabores.ts';
 import { barberiaImperialDemo } from '../data/demos/barberiaImperial.ts';
 import { brasaUrbanaDemo } from '../data/demos/brasaUrbana.ts';
 import { coronaOdontologiaDemo } from '../data/demos/coronaOdontologia.ts';
@@ -5,6 +6,7 @@ import { dulceIlusionDemo } from '../data/demos/dulceIlusion.ts';
 import { frioExpressDemo } from '../data/demos/frioExpress.ts';
 import { salonBellezaDemo } from '../data/demos/salonBelleza.ts';
 import { superShaiDemo } from '../data/demos/superShai.ts';
+import { AGRIDULCE_BRAND } from '../data/pastryProfile.ts';
 import { TORO_BRAVO_BRAND } from '../data/toroBravoProfile.ts';
 import type { DemoConfig, DemoTestimonial } from '../types/demo.ts';
 
@@ -15,8 +17,16 @@ export type PreviewNiche =
   | 'salon'
   | 'tecnico'
   | 'gastronomia'
+  | 'pasteleria'
   | 'reposteria';
-export type PreviewRenderer = 'corona' | 'shai' | 'salon' | 'dulce' | 'gastro' | 'default';
+export type PreviewRenderer =
+  | 'corona'
+  | 'shai'
+  | 'salon'
+  | 'dulce'
+  | 'gastro'
+  | 'pastry'
+  | 'default';
 
 export interface SellerLineConfig {
   id: string;
@@ -201,6 +211,15 @@ export const NICHE_TEMPLATES: Record<
     defaultHours: 'Todos los días · 11:30 a.m. – 11:00 p.m.',
     baseDemo: brasaUrbanaDemo,
   },
+  pasteleria: {
+    label: 'Pastelería / Tortas & Postres (Rosado Boutique)',
+    shortLabel: 'Pastelería & Tortas',
+    renderer: 'pastry',
+    defaultBusinessName: 'Pastelería & Tortas Dulces',
+    defaultAddress: 'Caracas, Venezuela',
+    defaultHours: 'Lun a Sáb · 9:30 a.m. – 7:00 p.m.',
+    baseDemo: agridulceSaboresDemo,
+  },
   reposteria: {
     label: 'Repostería / Galletas NY & Postres (Dulce Ilusión)',
     shortLabel: 'Repostería & Postres',
@@ -275,14 +294,22 @@ export function normalizeNicheParam(raw: string | null): PreviewNiche {
   if (val === 'tecnico' || val === 'servicios' || val === 'refrigeracion') return 'tecnico';
   if (val === 'gastronomia' || val === 'restaurante' || val === 'comida') return 'gastronomia';
   if (
+    val === 'pasteleria' ||
+    val === 'tortas' ||
+    val === 'cakes' ||
+    val === 'cupcakes' ||
+    val === 'pastel' ||
+    val === 'dulceria'
+  ) {
+    return 'pasteleria';
+  }
+  if (
     val === 'reposteria' ||
     val === 'galletas' ||
     val === 'cookies' ||
-    val === 'pasteleria' ||
-    val === 'postres' ||
     val === 'brownies' ||
-    val === 'dulces' ||
-    val === 'tortas'
+    val === 'postres' ||
+    val === 'dulces'
   ) {
     return 'reposteria';
   }
@@ -478,7 +505,7 @@ function buildNeutralReviews(niche: PreviewNiche, businessName: string, address:
     ];
   }
 
-  if (niche === 'reposteria') {
+  if (niche === 'reposteria' || niche === 'pasteleria') {
     return [
       {
         id: 'preview-dulce-1',
@@ -545,7 +572,13 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
   renderer: PreviewRenderer;
   reviewCount: string;
 } {
-  const meta = NICHE_TEMPLATES[params.nicho];
+  const isPastryByName =
+    /agridulce|pasteler[ií]a|tortas?|cakes?|cupcakes?|dulcer[ií]a|reposter[ií]a/i.test(
+      params.n
+    );
+  const effectiveNiche: PreviewNiche =
+    params.nicho === 'gastronomia' && isPastryByName ? 'pasteleria' : params.nicho;
+  const meta = NICHE_TEMPLATES[effectiveNiche];
   const base = meta.baseDemo;
   const normalizedPhone = normalizeVenezuelanPhone(params.t);
   const { shortName, suffix } = splitBrandName(params.n);
@@ -557,38 +590,55 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
   const shortAddress =
     params.d.length > 42 ? `${params.d.slice(0, 42).trim()}…` : params.d;
 
-  const customReviews = buildNeutralReviews(params.nicho, params.n, params.d);
+  const customReviews = buildNeutralReviews(effectiveNiche, params.n, params.d);
 
-  const isToroBravo = params.nicho === 'gastronomia' && /toro\s*bravo/i.test(params.n);
+  const isToroBravo = effectiveNiche === 'gastronomia' && /toro\s*bravo/i.test(params.n);
+  const isAgridulce = /agridulce/i.test(params.n);
 
   // Use text-free stock/clinical photos in preview mode (zero competitor logos!)
-  const previewHeroImage = isToroBravo
-    ? TORO_BRAVO_BRAND.heroImage
-    : params.nicho === 'salud'
-      ? '/images/corona-odontologia/atencion.jpg'
-      : params.nicho === 'automotriz'
-        ? '/images/hero-toyota.jpg'
-        : base.hero.heroImage;
+  const previewHeroImage = isAgridulce
+    ? '/images/agridulce/torta-corazones.jpg'
+    : isToroBravo
+      ? TORO_BRAVO_BRAND.heroImage
+      : effectiveNiche === 'salud'
+        ? '/images/corona-odontologia/atencion.jpg'
+        : effectiveNiche === 'automotriz'
+          ? '/images/hero-toyota.jpg'
+          : base.hero.heroImage;
 
-  const previewAboutImage = isToroBravo
-    ? TORO_BRAVO_BRAND.grillImage
-    : params.nicho === 'salud'
-      ? '/images/corona-odontologia/consultorio.jpg'
-      : params.nicho === 'automotriz'
-        ? '/images/workshop-toyota.jpg'
-        : base.about.workshopImage;
+  const previewAboutImage = isAgridulce
+    ? AGRIDULCE_BRAND.chefImage
+    : isToroBravo
+      ? TORO_BRAVO_BRAND.grillImage
+      : effectiveNiche === 'salud'
+        ? '/images/corona-odontologia/consultorio.jpg'
+        : effectiveNiche === 'automotriz'
+          ? '/images/workshop-toyota.jpg'
+          : base.about.workshopImage;
 
-  const effectiveAddress = isToroBravo ? TORO_BRAVO_BRAND.address : params.d;
-  const effectiveHoursBadge = isToroBravo
-    ? 'Mar–Mié 12pm–7pm · Jue–Sáb hasta 3:00 a.m.'
-    : params.h;
-  const effectiveHoursDetail = isToroBravo
-    ? 'Mar–Mié 12:00 p.m.–7:00 p.m. · Jue–Sáb 12:00 p.m.–3:00 a.m.'
-    : params.h;
+  const effectiveAddress = isAgridulce
+    ? AGRIDULCE_BRAND.address
+    : isToroBravo
+      ? TORO_BRAVO_BRAND.address
+      : params.d;
+  const effectiveHoursBadge = isAgridulce
+    ? 'Lun a Sáb · 9:30 a.m. – 7:00 p.m.'
+    : isToroBravo
+      ? 'Mar–Mié 12pm–7pm · Jue–Sáb hasta 3:00 a.m.'
+      : params.h;
+  const effectiveHoursDetail = isAgridulce
+    ? 'Abierto · Lunes a Sábado de 9:30 a.m. a 7:00 p.m.'
+    : isToroBravo
+      ? 'Mar–Mié 12:00 p.m.–7:00 p.m. · Jue–Sáb 12:00 p.m.–3:00 a.m.'
+      : params.h;
 
   const dynamicDemo: DemoConfig = {
     ...base,
-    slug: isToroBravo ? 'toro-bravo-steak-house' : 'preview',
+    slug: isAgridulce
+      ? 'agridulce-sabores'
+      : isToroBravo
+        ? 'toro-bravo-steak-house'
+        : 'preview',
     theme: isToroBravo
       ? {
           accent: '#D4963C',
@@ -601,12 +651,20 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
     seo: {
       ...base.seo,
       title: `${params.n} | ${
-        isToroBravo
-          ? 'Steak House, Parrillas y Eventos en Fuerte Tiuna'
-          : 'Propuesta Web de Alta Conversión'
+        isAgridulce
+          ? 'Pastelería & Tortas Personalizadas en Caracas'
+          : isToroBravo
+            ? 'Steak House, Parrillas y Eventos en Fuerte Tiuna'
+            : 'Propuesta Web de Alta Conversión'
       }`,
       description: `${params.n} en ${effectiveAddress}. Calificación ${cleanRating}★ (${cleanReviewCount} opiniones en Google).`,
-      ogTitle: `${params.n} | ${isToroBravo ? 'Cortes a la Parrilla & Eventos' : 'Atención Directa por WhatsApp'}`,
+      ogTitle: `${params.n} | ${
+        isAgridulce
+          ? 'Tortas Personalizadas & Postres'
+          : isToroBravo
+            ? 'Cortes a la Parrilla & Eventos'
+            : 'Atención Directa por WhatsApp'
+      }`,
       ogDescription: `${cleanRating}★ en Google (${cleanReviewCount} reseñas) · ${effectiveAddress} · ${effectiveHoursBadge}`,
     },
     identity: {
@@ -614,13 +672,23 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
       brandName: params.n,
       shortName,
       shortNameAccentSuffix: suffix,
-      category: isToroBravo ? 'Steakhouse, Grill & Eventos · Est. 2020' : base.identity.category,
-      slogan: isToroBravo
-        ? 'Cortes a la Parrilla, Carne Ahumada & Vista al Ávila'
-        : base.identity.slogan,
+      category: isAgridulce
+        ? 'Pastelería & Tortas Personalizadas'
+        : isToroBravo
+          ? 'Steakhouse, Grill & Eventos · Est. 2020'
+          : base.identity.category,
+      slogan: isAgridulce
+        ? AGRIDULCE_BRAND.slogan
+        : isToroBravo
+          ? 'Cortes a la Parrilla, Carne Ahumada & Vista al Ávila'
+          : base.identity.slogan,
       monogram,
       address: effectiveAddress,
-      shortAddress: isToroBravo ? TORO_BRAVO_BRAND.shortAddress : shortAddress,
+      shortAddress: isAgridulce
+        ? AGRIDULCE_BRAND.shortAddress
+        : isToroBravo
+          ? TORO_BRAVO_BRAND.shortAddress
+          : shortAddress,
       postalAddress: effectiveAddress,
       regionNote: 'Propuesta personalizada lista para activar con dominio propio',
       phoneDisplay: normalizedPhone.display,
@@ -628,9 +696,11 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
       whatsappNumber: normalizedPhone.whatsapp,
       hoursBadge: effectiveHoursBadge,
       hoursDetail: effectiveHoursDetail,
-      hoursNote: isToroBravo
-        ? 'Terraza de la CAEJERB, Fuerte Tiuna · Eventos XV Años, Bodas, Graduación y Catering.'
-        : `Atención y cotizaciones directas al WhatsApp ${normalizedPhone.display}.`,
+      hoursNote: isAgridulce
+        ? 'Tortas rosadas, temáticas, mousse de parchita y vasos de fresas con crema por encargo.'
+        : isToroBravo
+          ? 'Terraza de la CAEJERB, Fuerte Tiuna · Eventos XV Años, Bodas, Graduación y Catering.'
+          : `Atención y cotizaciones directas al WhatsApp ${normalizedPhone.display}.`,
       googleRating: cleanRating,
       googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`,
       wazeUrl: `https://waze.com/ul?q=${encodedAddr}&navigate=yes`,
@@ -709,7 +779,7 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
 
   return {
     demo: dynamicDemo,
-    niche: params.nicho,
+    niche: effectiveNiche,
     renderer: meta.renderer,
     reviewCount: cleanReviewCount,
   };

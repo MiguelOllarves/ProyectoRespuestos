@@ -8,14 +8,16 @@ export type BrandEmblemKind =
   | 'beauty'
   | 'technical'
   | 'bakery'
+  | 'pastry'
   | 'monogram';
 
 const BEAUTY_CATEGORY_REGEX =
   /sal[oó]n|belleza|est[eé]tica|u[ñn]as|nail|spa|peluquer|manicur|cejas|pesta[ñn]as/i;
 const CHEF_CATEGORY_REGEX =
   /gastronom|restaur|comida|parrill|grill|bistr[oó]|asador|cafe|caf[eé]|pizzer|hamburgues|sushi|cocina/i;
-const BAKERY_CATEGORY_REGEX =
-  /reposter|postre|gallet|cookie|pastel|tortas|panader|dulce|helad/i;
+const PASTRY_CAKE_REGEX =
+  /agridulce|pasteler[ií]a|tortas?|cakes?|cupcakes?|dulcer[ií]a/i;
+const BAKERY_COOKIE_REGEX = /reposter|postre|gallet|cookie|pastel|tortas|panader|dulce|helad/i;
 const AUTOMOTIVE_CATEGORY_REGEX =
   /automotriz|repuesto|taller|mec[aá]nic|toyota|frenos|motor|neum[aá]tico|caucho|lubric/i;
 const DENTAL_CATEGORY_REGEX =
@@ -35,7 +37,7 @@ export function resolveBrandEmblemKind(
       case 'Gastronomía':
         return 'chef';
       case 'Repostería y Postres':
-        return 'bakery';
+        return PASTRY_CAKE_REGEX.test(cat) ? 'pastry' : 'bakery';
       case 'Automotriz':
         return 'automotive';
       case 'Salud y Clínicas':
@@ -48,8 +50,9 @@ export function resolveBrandEmblemKind(
   }
 
   if (!cat) return 'monogram';
+  if (PASTRY_CAKE_REGEX.test(cat)) return 'pastry';
   if (CHEF_CATEGORY_REGEX.test(cat)) return 'chef';
-  if (BAKERY_CATEGORY_REGEX.test(cat)) return 'bakery';
+  if (BAKERY_COOKIE_REGEX.test(cat)) return 'bakery';
   if (AUTOMOTIVE_CATEGORY_REGEX.test(cat)) return 'automotive';
   if (DENTAL_CATEGORY_REGEX.test(cat)) return 'dental';
   if (BEAUTY_CATEGORY_REGEX.test(cat)) return 'beauty';

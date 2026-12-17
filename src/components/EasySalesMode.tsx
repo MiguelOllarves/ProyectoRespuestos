@@ -104,7 +104,8 @@ const EASY_NICHES: Array<{
   { id: 'salon', emoji: '💅', label: 'Salón / Uñas', mapsQuery: 'salon de belleza' },
   { id: 'tecnico', emoji: '❄️', label: 'Aire / Técnico', mapsQuery: 'refrigeracion aire acondicionado' },
   { id: 'gastronomia', emoji: '🍔', label: 'Comida / Café', mapsQuery: 'hamburguesas restaurante' },
-  { id: 'reposteria', emoji: '🍪', label: 'Galletas / Postres', mapsQuery: 'reposteria pasteleria galletas' },
+  { id: 'pasteleria', emoji: '🎂', label: 'Pastelería / Tortas', mapsQuery: 'pasteleria tortas postres' },
+  { id: 'reposteria', emoji: '🍪', label: 'Galletas / Postres', mapsQuery: 'reposteria galletas cookies' },
 ];
 
 export function EasySalesMode({

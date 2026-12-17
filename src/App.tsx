@@ -18,6 +18,9 @@ const DulceIlusionLanding = lazy(() =>
 const GastroMenuLanding = lazy(() =>
   import('./components/GastroMenuLanding').then((m) => ({ default: m.GastroMenuLanding }))
 );
+const PastryBoutiqueLanding = lazy(() =>
+  import('./components/PastryBoutiqueLanding').then((m) => ({ default: m.PastryBoutiqueLanding }))
+);
 const DynamicPreviewPage = lazy(() =>
   import('./components/DynamicPreviewPage').then((m) => ({ default: m.DynamicPreviewPage }))
 );
@@ -163,6 +166,9 @@ export function App() {
     }
     if (activeDemo.slug === 'corona-odontologia') {
       return <CoronaDentalLanding key={activeDemo.slug} demo={activeDemo} />;
+    }
+    if (activeDemo.slug === 'agridulce-sabores') {
+      return <PastryBoutiqueLanding key={activeDemo.slug} demo={activeDemo} />;
     }
     if (activeDemo.slug === 'dulce-ilusion') {
       return <DulceIlusionLanding key={activeDemo.slug} demo={activeDemo} />;

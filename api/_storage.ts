@@ -7,6 +7,7 @@ export type PreviewNicheKey =
   | 'salon'
   | 'tecnico'
   | 'gastronomia'
+  | 'pasteleria'
   | 'reposteria';
 export type StorageProvider = 'redis' | 'none';
 
@@ -110,6 +111,7 @@ export const PREVIEW_OG_IMAGES: Record<PreviewNicheKey, string> = {
   salon: '/og/preview-salon.jpg',
   tecnico: '/og/preview-exclusiva.jpg',
   gastronomia: '/og/preview-exclusiva.jpg',
+  pasteleria: '/og/preview-reposteria.jpg',
   reposteria: '/og/preview-reposteria.jpg',
 };
 
@@ -120,6 +122,7 @@ const VALID_NICHES = new Set<PreviewNicheKey>([
   'salon',
   'tecnico',
   'gastronomia',
+  'pasteleria',
   'reposteria',
 ]);
 

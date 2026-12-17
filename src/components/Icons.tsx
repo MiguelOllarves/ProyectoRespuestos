@@ -215,6 +215,38 @@ function renderEmblemArtwork(kind: BrandEmblemKind, accent: string, monogram: st
         </>
       );
 
+    case 'pastry':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#FFF0F6" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke="#EC4899" strokeWidth="2" />
+          {/* Cupcake Wrapper Base */}
+          <path d="M16 28H32L29.5 39H18.5L16 28Z" fill="#EC4899" />
+          <path
+            d="M20.5 29.5L21.3 37.5M24 29.5V37.5M27.5 29.5L26.7 37.5"
+            stroke="#FBCFE8"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          {/* Pink & White Frosting Cloud */}
+          <path
+            d="M14.5 27.5C13 27.5 12 26 12.6 24.5C13.2 22.8 14.8 22 16 22C16.2 18.6 19.6 16.5 24 16.5C28.4 16.5 31.8 18.6 32 22C33.2 22 34.8 22.8 35.4 24.5C36 26 35 27.5 33.5 27.5H14.5Z"
+            fill="#F472B6"
+          />
+          <path
+            d="M17.5 24.5C18 21.5 20.8 19.5 24 19.5C27.2 19.5 30 21.5 30.5 24.5"
+            stroke="#FFFFFF"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          {/* Sweet Heart Topper */}
+          <path
+            d="M24 15.8C24 15.8 19.5 12.9 19.5 10C19.5 8.4 20.7 7.3 22.1 7.3C23 7.3 23.7 7.8 24 8.5C24.3 7.8 25 7.3 25.9 7.3C27.3 7.3 28.5 8.4 28.5 10C28.5 12.9 24 15.8 24 15.8Z"
+            fill="#DB2777"
+          />
+        </>
+      );
+
     case 'monogram':
     default:
       return (

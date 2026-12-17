@@ -1,4 +1,5 @@
 import type { DemoConfig, NicheCategory } from '../../types/demo.ts';
+import { agridulceSaboresDemo } from './agridulceSabores.ts';
 import { barberiaImperialDemo } from './barberiaImperial.ts';
 import { brasaUrbanaDemo } from './brasaUrbana.ts';
 import { coronaOdontologiaDemo } from './coronaOdontologia.ts';
@@ -13,6 +14,7 @@ import { toyorooselveltDemo } from './toyorooselvelt.ts';
 export const DEFAULT_DEMO_SLUG = 'toyorooselvelt';
 
 export const DEMOS: DemoConfig[] = [
+  agridulceSaboresDemo,
   dulceIlusionDemo,
   toyorooselveltDemo,
   superJunin1212Demo,

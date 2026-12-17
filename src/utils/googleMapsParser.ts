@@ -989,10 +989,13 @@ export function detectNicheFromGoogleMaps(rawText: string): PreviewNiche | null 
     return 'tecnico';
   }
   if (
-    /\b(?:reposter[ií]a|pasteler[ií]a|galletas?|cookies?|brownies?|brookies?|tortas?|postres?|dulcer[ií]a)\b/i.test(
+    /\b(?:pasteler[ií]a|tortas?|cakes?|cupcakes?|dulcer[ií]a|postres?|agridulce)\b/i.test(
       sample
     )
   ) {
+    return 'pasteleria';
+  }
+  if (/\b(?:reposter[ií]a|galletas?|cookies?|brownies?|brookies?)\b/i.test(sample)) {
     return 'reposteria';
   }
   if (
@@ -1191,7 +1194,8 @@ export const NICHE_DISCOVERY_KEYWORDS: Record<
   automotriz: { label: 'Repuestos / Talleres', queryTerm: '"repuestos" OR "taller mecanico"' },
   tecnico: { label: 'Aires / Servicio Técnico', queryTerm: '"aire acondicionado" OR "refrigeracion"' },
   gastronomia: { label: 'Restaurantes / Comida', queryTerm: 'restaurante OR hamburguesas OR pizza' },
-  reposteria: { label: 'Repostería / Galletas / Postres', queryTerm: '"reposteria" OR "galletas" OR "pasteleria" OR "postres"' },
+  pasteleria: { label: 'Pastelería / Tortas / Postres', queryTerm: '"pasteleria" OR "tortas personalizadas" OR "postres"' },
+  reposteria: { label: 'Repostería / Galletas NY', queryTerm: '"reposteria" OR "galletas" OR "cookies" OR "brownies"' },
 };
 
 export type DiscoveryPlatform =

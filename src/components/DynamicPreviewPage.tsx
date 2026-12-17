@@ -12,6 +12,9 @@ const DulceIlusionLanding = lazy(() =>
 const GastroMenuLanding = lazy(() =>
   import('./GastroMenuLanding').then((m) => ({ default: m.GastroMenuLanding }))
 );
+const PastryBoutiqueLanding = lazy(() =>
+  import('./PastryBoutiqueLanding').then((m) => ({ default: m.PastryBoutiqueLanding }))
+);
 const LandingPage = lazy(() =>
   import('./LandingPage').then((m) => ({ default: m.LandingPage }))
 );
@@ -256,6 +259,13 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
           />
         ) : renderer === 'gastro' ? (
           <GastroMenuLanding
+            key={previewKey}
+            demo={demo}
+            isPreview
+            reviewCountLabel={reviewCount}
+          />
+        ) : renderer === 'pastry' ? (
+          <PastryBoutiqueLanding
             key={previewKey}
             demo={demo}
             isPreview
