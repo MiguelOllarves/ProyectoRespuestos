@@ -86,7 +86,11 @@ function multiDemoStaticPagesPlugin(): Plugin {
       const demoOutDir = path.join(distDir, 'demo');
       fs.mkdirSync(demoOutDir, { recursive: true });
 
-      const sitemapUrls: string[] = [`${SITE_ORIGIN}/`, `${SITE_ORIGIN}/catalogo`];
+      const sitemapUrls: string[] = [
+        `${SITE_ORIGIN}/`,
+        `${SITE_ORIGIN}/catalogo`,
+        `${SITE_ORIGIN}/barber-hq`,
+      ];
 
       // Generate dedicated static HTML per demo for instant per-client WhatsApp OG previews
       for (const demo of DEMOS) {
@@ -221,6 +225,34 @@ function multiDemoStaticPagesPlugin(): Plugin {
       });
       fs.writeFileSync(path.join(distDir, 'canales.html'), canalesHtml, 'utf-8');
       fs.writeFileSync(path.join(distDir, 'radar-canales.html'), canalesHtml, 'utf-8');
+
+      // Generate static HTML for BarberHQ routes (/barber-hq, /demo/barber-hq, /app/barberia)
+      const barberHqHtml = renderCustomMetaHtml(baseHtml, {
+        url: `${SITE_ORIGIN}/barber-hq`,
+        title: 'BarberHQ — App de Agenda, Caja y Comisiones para Barberías | Demos Para Ti',
+        description:
+          'Sistema estilo Noona HQ para barberías en Venezuela: agenda drag-and-drop por barbero, base de clientes con cédula y cumpleaños, avisos por WhatsApp/SMS/Correo, caja POS con tasa BCV y cálculo automático de comisiones.',
+        keywords:
+          'barberhq, app barberia venezuela, agenda barberos, sistema citas barberia, caja pos barberia, noona hq venezuela',
+        siteName: 'BarberHQ · Demos Para Ti',
+        ogTitle: 'BarberHQ — Agenda, Clientes, Caja POS y Comisiones para tu Barbería',
+        ogDescription:
+          'Controla sillas, citas, historial de clientes y liquidación de comisiones por barbero con precios en USD y Bs (BCV).',
+        ogImage: '/og/barberia-imperial.jpg',
+        themeColor: '#F8FAFC',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'WebApplication',
+          name: 'BarberHQ — Gestión de Barberías',
+          url: `${SITE_ORIGIN}/barber-hq`,
+          image: `${SITE_ORIGIN}/og/barberia-imperial.jpg`,
+        },
+      });
+      fs.writeFileSync(path.join(distDir, 'barber-hq.html'), barberHqHtml, 'utf-8');
+      fs.writeFileSync(path.join(demoOutDir, 'barber-hq.html'), barberHqHtml, 'utf-8');
+      const appOutDir = path.join(distDir, 'app');
+      fs.mkdirSync(appOutDir, { recursive: true });
+      fs.writeFileSync(path.join(appOutDir, 'barberia.html'), barberHqHtml, 'utf-8');
 
       // Generate updated sitemap.xml with all demos
       const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls

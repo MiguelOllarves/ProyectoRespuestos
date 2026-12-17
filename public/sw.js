@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'maom-shell-v1';
-const RUNTIME_CACHE = 'maom-runtime-v1';
+const SHELL_CACHE = 'maom-shell-v2';
+const RUNTIME_CACHE = 'maom-runtime-v2';
 
 const PRECACHE_URLS = [
   '/',
