@@ -7,11 +7,15 @@ import {
   CheckCircle2,
   ChevronRight,
   Copy,
+  FileText,
+  Gift,
+  Lock,
   Mail,
   MessageSquare,
   Minus,
   Move,
   Plus,
+  Printer,
   ShoppingCart,
   Trash2,
   UserCheck,
@@ -36,8 +40,8 @@ import {
   type AppointmentStatus,
   type AppointmentType,
   type BarberAppointment,
+  type BarberBranch,
   type BarberClient,
-  type BarberProduct,
   type BarberService,
   type BarberStaff,
   type PaymentMethod,
@@ -45,47 +49,65 @@ import {
   type PosSaleItem,
 } from '../../data/barberHqStore';
 import { WhatsAppIcon } from '../Icons';
+import { printBarberDocument } from './BarberPrintDocument';
 
-const STATUS_SEQUENCE: AppointmentStatus[] = [
+const ADMIN_STATUS_SEQUENCE: AppointmentStatus[] = [
   'confirmada',
   'en_silla',
   'completada',
   'no_asistio',
 ];
 
+const BARBER_STATUS_SEQUENCE: AppointmentStatus[] = [
+  'confirmada',
+  'en_silla',
+  'no_asistio',
+];
+
 const COLOR_KEYS: AppointmentColor[] = ['blue', 'amber', 'teal', 'slate', 'violet'];
 
 interface AppointmentDetailModalProps {
+  shopName: string;
   appointment: BarberAppointment;
   isNew: boolean;
   staff: BarberStaff[];
   services: BarberService[];
   clients: BarberClient[];
+  canCloseService: boolean;
+  lockedStaffId?: string;
+  queueBadge?: string;
   onClose: () => void;
   onSave: (updated: BarberAppointment) => void;
   onDelete: (id: string) => void;
   onDuplicate: (apt: BarberAppointment) => void;
   onOpenMessage: (name: string, phone: string, email?: string) => void;
   onOpenCheckout: (apt: BarberAppointment) => void;
+  onMarkReminderSent?: (aptId: string) => void;
 }
 
 export function AppointmentDetailModal({
+  shopName,
   appointment,
   isNew,
   staff,
   services,
   clients,
+  canCloseService,
+  lockedStaffId,
+  queueBadge,
   onClose,
   onSave,
   onDelete,
   onDuplicate,
   onOpenMessage,
   onOpenCheckout,
+  onMarkReminderSent,
 }: AppointmentDetailModalProps) {
   const [draft, setDraft] = useState<BarberAppointment>(() => ({ ...appointment }));
   const [showMoveTools, setShowMoveTools] = useState(false);
 
   const selectedStaff = staff.find((s) => s.id === draft.staffId) ?? staff[0];
+  const allowedStatuses = canCloseService ? ADMIN_STATUS_SEQUENCE : BARBER_STATUS_SEQUENCE;
 
   const handleSelectService = (serviceId: string) => {
     const srv = services.find((s) => s.id === serviceId);
@@ -114,10 +136,12 @@ export function AppointmentDetailModal({
   };
 
   const handleCycleStatus = () => {
-    const idx = STATUS_SEQUENCE.indexOf(draft.status);
-    const next = STATUS_SEQUENCE[(idx + 1) % STATUS_SEQUENCE.length];
+    const idx = allowedStatuses.indexOf(draft.status);
+    const next = allowedStatuses[(idx + 1) % allowedStatuses.length];
     setDraft((prev) => ({ ...prev, status: next }));
   };
+
+  const reminderMessage = `¡Hola ${draft.clientName || 'cliente'}! 💈 Te recordamos tu cita en *${shopName}* con *${selectedStaff?.shortName ?? 'tu barbero'}* el ${formatDateHeaderEs(draft.dateKey)} a las *${minutesToTimeLabel(draft.startMinutes)}*${queueBadge ? ` (${queueBadge})` : ''}. Confírmanos tu asistencia.`;
 
   return (
     <div
@@ -134,12 +158,19 @@ export function AppointmentDetailModal({
         {/* Top Modal Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-5 py-4 backdrop-blur-md dark:border-white/10 dark:bg-[#141820]/95">
           <div>
-            <h2
-              id="apt-modal-title"
-              className="font-display text-base font-black text-slate-900 dark:text-white"
-            >
-              {isNew ? 'Nueva cita en agenda' : 'Detalles de la cita'}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id="apt-modal-title"
+                className="font-display text-base font-black text-slate-900 dark:text-white"
+              >
+                {isNew ? 'Nueva cita en agenda' : 'Detalles de la cita'}
+              </h2>
+              {queueBadge && (
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-black text-[#3B68E8] dark:bg-[#4F7CF7]/20 dark:text-blue-300">
+                  {queueBadge}
+                </span>
+              )}
+            </div>
             <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {formatDateHeaderEs(draft.dateKey)} · {minutesToTimeLabel(draft.startMinutes)}
             </p>
@@ -155,7 +186,7 @@ export function AppointmentDetailModal({
         </div>
 
         <div className="space-y-4 p-5 text-xs">
-          {/* 2x2 Quick Action Grid (Noona HQ signature layout) */}
+          {/* Quick Action Grid */}
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -165,6 +196,22 @@ export function AppointmentDetailModal({
               <Bookmark className="h-4 w-4 shrink-0 text-[#4F7CF7]" />
               <span className="truncate">{STATUS_META[draft.status].label}</span>
             </button>
+
+            <a
+              href={buildWhatsAppUrl(draft.clientPhone, reminderMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                setDraft((prev) => ({ ...prev, reminderSent: true }));
+                onMarkReminderSent?.(draft.id);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-left font-bold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+            >
+              <WhatsAppIcon className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                {draft.reminderSent ? 'Recordado ✅' : 'Recordatorio WA'}
+              </span>
+            </a>
 
             <button
               type="button"
@@ -177,28 +224,39 @@ export function AppointmentDetailModal({
               <span className="truncate">SMS / Correo / WA</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShowMoveTools((prev) => !prev)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-left font-bold transition-colors ${
-                showMoveTools
-                  ? 'border-[#4F7CF7] bg-blue-50 text-[#3B68E8] dark:bg-[#4F7CF7]/15 dark:text-blue-300'
-                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#4F7CF7] dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-200'
-              }`}
-            >
-              <Move className="h-4 w-4 shrink-0 text-[#4F7CF7]" />
-              <span className="truncate">Mover cita</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onDuplicate(draft)}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left font-bold text-slate-700 transition-colors hover:border-[#4F7CF7] hover:bg-blue-50/50 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-200"
-            >
-              <Copy className="h-4 w-4 shrink-0 text-[#4F7CF7]" />
-              <span className="truncate">Duplicar cita</span>
-            </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowMoveTools((prev) => !prev)}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border px-2 py-2.5 font-bold transition-colors ${
+                  showMoveTools
+                    ? 'border-[#4F7CF7] bg-blue-50 text-[#3B68E8] dark:bg-[#4F7CF7]/15 dark:text-blue-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#4F7CF7] dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-200'
+                }`}
+              >
+                <Move className="h-3.5 w-3.5 shrink-0 text-[#4F7CF7]" />
+                <span>Mover</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onDuplicate(draft)}
+                className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 font-bold text-slate-700 transition-colors hover:border-[#4F7CF7] dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-200"
+              >
+                <Copy className="h-3.5 w-3.5 shrink-0 text-[#4F7CF7]" />
+                <span>Duplicar</span>
+              </button>
+            </div>
           </div>
+
+          {!canCloseService && (
+            <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50/80 p-3 text-[11px] font-semibold text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                Solo <strong>Caja</strong> o <strong>Administrador</strong> puede cerrar el servicio
+                como completado/satisfactorio y procesar el cobro.
+              </span>
+            </div>
+          )}
 
           {/* Inline Move / Reschedule Drawer */}
           {(showMoveTools || isNew) && (
@@ -244,7 +302,7 @@ export function AppointmentDetailModal({
             </div>
           )}
 
-          {/* Client Picker + Name & Phone */}
+          {/* Client Picker + Identity */}
           <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-[#0E1219]">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400">
@@ -301,7 +359,7 @@ export function AppointmentDetailModal({
             </div>
           </div>
 
-          {/* Service Chip + Stepper (Screenshot 2 signature) */}
+          {/* Service Chip + Stepper */}
           <div>
             <p className="mb-1.5 text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400">
               Servicio
@@ -356,7 +414,7 @@ export function AppointmentDetailModal({
             </select>
           </div>
 
-          {/* Type, Duration & Color Dot */}
+          {/* Type, Duration & Color */}
           <div className="grid grid-cols-12 items-end gap-2">
             <div className="col-span-5">
               <label
@@ -431,13 +489,14 @@ export function AppointmentDetailModal({
               </label>
               <select
                 id="apt-staff"
-                value={selectedStaff.id}
+                disabled={Boolean(lockedStaffId)}
+                value={lockedStaffId || selectedStaff.id}
                 onChange={(e) => {
                   const st = staff.find((s) => s.id === e.target.value);
                   if (!st) return;
                   setDraft((prev) => ({ ...prev, staffId: st.id, chair: st.chair }));
                 }}
-                className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold"
+                className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold disabled:opacity-70"
               >
                 {staff.map((st) => (
                   <option key={st.id} value={st.id}>
@@ -454,17 +513,13 @@ export function AppointmentDetailModal({
               >
                 Silla / Recurso
               </label>
-              <select
+              <input
                 id="apt-chair"
+                type="text"
                 value={draft.chair}
                 onChange={(e) => setDraft((prev) => ({ ...prev, chair: e.target.value }))}
                 className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold"
-              >
-                <option value="Silla Principal">Silla Principal</option>
-                <option value="Silla 2">Silla 2</option>
-                <option value="Silla VIP">Silla VIP</option>
-                <option value="Sin recurso">Sin recurso</option>
-              </select>
+              />
             </div>
           </div>
 
@@ -479,7 +534,7 @@ export function AppointmentDetailModal({
           />
         </div>
 
-        {/* Sticky Bottom Action Bar (Trash + Checkout + Save) */}
+        {/* Sticky Bottom Action Bar */}
         <div className="sticky bottom-0 flex items-center gap-2.5 border-t border-slate-200 bg-white/95 px-5 py-3.5 backdrop-blur-md dark:border-white/10 dark:bg-[#141820]/95">
           {!isNew && (
             <button
@@ -492,15 +547,17 @@ export function AppointmentDetailModal({
             </button>
           )}
 
-          <button
-            type="button"
-            aria-label="Ir a cobrar en Caja POS"
-            onClick={() => onOpenCheckout(draft)}
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-700 transition-colors hover:border-[#4F7CF7] hover:text-[#4F7CF7] dark:border-white/15 dark:bg-white/10 dark:text-white"
-            title="Cobrar en Caja POS"
-          >
-            <ShoppingCart className="h-4 w-4" />
-          </button>
+          {canCloseService && (
+            <button
+              type="button"
+              aria-label="Ir a cobrar en Caja POS"
+              onClick={() => onOpenCheckout(draft)}
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-700 transition-colors hover:border-[#4F7CF7] hover:text-[#4F7CF7] dark:border-white/15 dark:bg-white/10 dark:text-white"
+              title="Cobrar en Caja POS"
+            >
+              <ShoppingCart className="h-4 w-4" />
+            </button>
+          )}
 
           <button
             type="button"
@@ -544,16 +601,16 @@ export function SendMessageModal({
 
   const presets = [
     {
-      label: 'Objeto olvidado',
-      text: `¡Hola ${clientName}! Dejaste tus pertenencias en ${senderName}. Pasa cuando gustes a retirarlas 👍`,
+      label: 'Recordatorio hoy',
+      text: `¡Hola ${clientName}! Recordatorio amigable de tu cita en ${senderName}. Confírmanos si vas llegando para respetar tu turno 💈`,
     },
     {
       label: 'Silla lista',
-      text: `¡Hola ${clientName}! Tu barbero ya tiene la silla lista en ${senderName}. Te esperamos 💈`,
+      text: `¡Hola ${clientName}! Tu barbero ya tiene la silla lista en ${senderName}. Puedes pasar adelante 💈`,
     },
     {
-      label: 'Recordatorio',
-      text: `¡Hola ${clientName}! Recordatorio amigable de tu cita en ${senderName}. Si necesitas mover la hora avísanos.`,
+      label: 'Objeto olvidado',
+      text: `¡Hola ${clientName}! Dejaste tus pertenencias en ${senderName}. Pasa cuando gustes a retirarlas 👍`,
     },
   ];
 
@@ -588,7 +645,6 @@ export function SendMessageModal({
         </div>
 
         <div className="mt-4 space-y-3.5 text-xs">
-          {/* Client Summary Card (matching Screenshot 4 + Email) */}
           <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/10 dark:bg-[#0E1219]">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -758,7 +814,6 @@ export function ClientDetailModal({
         </div>
 
         <div className="space-y-4 p-5 text-xs">
-          {/* Editable Identity (Nombre, Cédula, Nacimiento, Teléfono, Correo) */}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label
@@ -898,7 +953,6 @@ export function ClientDetailModal({
             className="prospector-input w-full rounded-xl p-2.5 text-xs font-medium"
           />
 
-          {/* Past Visits Stack (Screenshot 8 signature) */}
           <div>
             <div className="mb-2 flex items-center justify-between">
               <p className="font-display text-xs font-black text-slate-700 dark:text-slate-200">
@@ -925,7 +979,10 @@ export function ClientDetailModal({
                         {visit.serviceName}
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        barbero: <strong className="text-slate-700 dark:text-slate-200">{visit.staffName}</strong>
+                        barbero:{' '}
+                        <strong className="text-slate-700 dark:text-slate-200">
+                          {visit.staffName}
+                        </strong>
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
@@ -933,7 +990,7 @@ export function ClientDetailModal({
                         {visit.dateLabel}
                       </p>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                        @{visit.timeLabel} · ${visit.priceUsd}
+                        @{visit.timeLabel} · {visit.isCourtesy ? 'Cortesía ($0)' : `$${visit.priceUsd}`}
                       </p>
                     </div>
                   </div>
@@ -943,7 +1000,6 @@ export function ClientDetailModal({
           </div>
         </div>
 
-        {/* Bottom Trash + Save */}
         <div className="sticky bottom-0 flex items-center gap-2.5 border-t border-slate-200 bg-white/95 px-5 py-3.5 backdrop-blur-md dark:border-white/10 dark:bg-[#141820]/95">
           {!isNew && (
             <button
@@ -974,38 +1030,40 @@ export function ClientDetailModal({
 }
 
 interface PosCheckoutModalProps {
-  shopName: string;
+  branch: BarberBranch;
   bcvRate: number;
-  staff: BarberStaff[];
-  services: BarberService[];
-  products: BarberProduct[];
   dateKey: string;
+  cashierLabel: string;
   initialAppointment?: BarberAppointment | null;
+  initialProductId?: string;
   onClose: () => void;
   onCompleteSale: (sale: PosSale) => void;
 }
 
 export function PosCheckoutModal({
-  shopName,
+  branch,
   bcvRate,
-  staff,
-  services,
-  products,
   dateKey,
+  cashierLabel,
   initialAppointment,
+  initialProductId,
   onClose,
   onCompleteSale,
 }: PosCheckoutModalProps) {
-  const defaultStaff =
-    staff.find((s) => s.id === initialAppointment?.staffId) ?? staff[0];
+  const { staff, services, products } = branch;
+  const defaultStaff = staff.find((s) => s.id === initialAppointment?.staffId) ?? staff[0];
 
   const [clientName, setClientName] = useState(
     initialAppointment?.clientName || 'Cliente Walk-in'
   );
   const [clientPhone, setClientPhone] = useState(initialAppointment?.clientPhone || '');
+  const [clientCedula, setClientCedula] = useState(initialAppointment?.clientCedula || '');
   const [clientEmail, setClientEmail] = useState(initialAppointment?.clientEmail || '');
   const [staffId, setStaffId] = useState(defaultStaff.id);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pago_movil');
+  const [courtesyReason, setCourtesyReason] = useState(
+    initialAppointment?.courtesyReason || 'Cortesía autorizada por Dirección'
+  );
   const [items, setItems] = useState<PosSaleItem[]>(() => {
     if (initialAppointment) {
       return [
@@ -1020,6 +1078,23 @@ export function PosCheckoutModal({
         },
       ];
     }
+    if (initialProductId) {
+      const prod = products.find((p) => p.id === initialProductId);
+      if (prod) {
+        return [
+          {
+            id: `item-${prod.id}`,
+            name: prod.name,
+            qty: 1,
+            priceUsd: prod.priceUsd,
+            discountPct: 0,
+            productId: prod.id,
+            isProduct: true,
+            commissionPct: getBarberCommissionPct(defaultStaff, undefined, true),
+          },
+        ];
+      }
+    }
     return [
       {
         id: `item-${services[0].id}`,
@@ -1033,11 +1108,13 @@ export function PosCheckoutModal({
     ];
   });
   const [completedSale, setCompletedSale] = useState<PosSale | null>(null);
+  const [printBlockedHint, setPrintBlockedHint] = useState(false);
 
   const selectedStaff = staff.find((s) => s.id === staffId) ?? staff[0];
-  const commissionSplit = computeSaleCommissionSplit(items, selectedStaff);
-  const totalUsd = commissionSplit.totalUsd;
-  const totalBs = Math.round(totalUsd * bcvRate * 100) / 100;
+  const split = computeSaleCommissionSplit(items, selectedStaff, paymentMethod);
+  const isCourtesy = paymentMethod === 'cortesia';
+  const totalBs = Math.round(split.totalUsd * bcvRate * 100) / 100;
+  const nominalBs = Math.round(split.nominalUsd * bcvRate * 100) / 100;
 
   const handleStaffSelectChange = (nextStaffId: string) => {
     const nextStaff = staff.find((s) => s.id === nextStaffId) ?? staff[0];
@@ -1053,7 +1130,7 @@ export function PosCheckoutModal({
   const addLineItem = (
     name: string,
     priceUsd: number,
-    options?: { serviceId?: string; isProduct?: boolean }
+    options?: { serviceId?: string; productId?: string; isProduct?: boolean }
   ) => {
     const commPct = getBarberCommissionPct(
       selectedStaff,
@@ -1074,6 +1151,7 @@ export function PosCheckoutModal({
           priceUsd,
           discountPct: 0,
           serviceId: options?.serviceId,
+          productId: options?.productId,
           isProduct: options?.isProduct,
           commissionPct: commPct,
         },
@@ -1081,10 +1159,39 @@ export function PosCheckoutModal({
     });
   };
 
+  const handlePrintQuote = () => {
+    if (items.length === 0) return;
+    const ok = printBarberDocument({
+      kind: 'presupuesto',
+      docNumber: `PRE-${String(Date.now()).slice(-4)}`,
+      branchName: branch.name,
+      branchZone: branch.zone,
+      branchPhone: branch.phone,
+      dateLabel: formatDateHeaderEs(dateKey),
+      cashierLabel,
+      barberName: selectedStaff.shortName,
+      clientName: clientName.trim() || 'Cliente Walk-in',
+      clientPhone,
+      clientCedula,
+      items,
+      nominalUsd: split.nominalUsd,
+      totalUsd: split.nominalUsd,
+      bcvRate,
+      totalBs: nominalBs,
+    });
+    if (!ok) setPrintBlockedHint(true);
+  };
+
   const handleFinishSale = () => {
     if (items.length === 0) return;
+    const suffixNum = String(1000 + branch.sales.length + 1);
+    const docType = isCourtesy ? 'cortesia' : 'nota_servicio';
+    const docNumber = `${isCourtesy ? 'COR' : 'NS'}-${suffixNum}`;
+
     const newSale: PosSale = {
       id: `sale-${Date.now()}`,
+      docNumber,
+      docType,
       createdAt: new Date().toISOString(),
       dateKey,
       clientName: clientName.trim() || 'Cliente Walk-in',
@@ -1092,37 +1199,70 @@ export function PosCheckoutModal({
       staffId: selectedStaff.id,
       staffName: selectedStaff.shortName,
       items,
-      totalUsd,
-      barberCommissionUsd: commissionSplit.barberCommissionUsd,
-      shopNetUsd: commissionSplit.shopNetUsd,
+      nominalUsd: split.nominalUsd,
+      totalUsd: split.totalUsd,
+      barberCommissionUsd: split.barberCommissionUsd,
+      shopNetUsd: split.shopNetUsd,
       bcvRate,
       totalBs,
       paymentMethod,
       appointmentId: initialAppointment?.id,
+      courtesyReason: isCourtesy ? courtesyReason.trim() || 'Cortesía autorizada' : undefined,
+      cashierRole: cashierLabel,
     };
     onCompleteSale(newSale);
     setCompletedSale(newSale);
   };
 
+  const handlePrintCompletedSale = () => {
+    if (!completedSale) return;
+    const ok = printBarberDocument({
+      kind: completedSale.docType,
+      docNumber: completedSale.docNumber,
+      branchName: branch.name,
+      branchZone: branch.zone,
+      branchPhone: branch.phone,
+      dateLabel: formatDateHeaderEs(completedSale.dateKey),
+      cashierLabel: completedSale.cashierRole ?? cashierLabel,
+      barberName: completedSale.staffName,
+      clientName: completedSale.clientName,
+      clientPhone: completedSale.clientPhone,
+      clientCedula,
+      paymentMethod: completedSale.paymentMethod,
+      items: completedSale.items,
+      nominalUsd: completedSale.nominalUsd,
+      totalUsd: completedSale.totalUsd,
+      bcvRate: completedSale.bcvRate,
+      totalBs: completedSale.totalBs,
+      barberCommissionUsd: completedSale.barberCommissionUsd,
+      courtesyReason: completedSale.courtesyReason,
+    });
+    if (!ok) setPrintBlockedHint(true);
+  };
+
+  const quoteWaText = [
+    `*PRESUPUESTO · ${branch.name}*`,
+    `Cliente: ${clientName.trim() || 'Cliente'}`,
+    `Barbero: ${selectedStaff.shortName}`,
+    ...items.map((it) => `• ${it.qty}x ${it.name} — $${computeSaleItemTotalUsd(it)}`),
+    `*Total estimado:* $${split.nominalUsd.toFixed(2)} USD (${nominalBs.toLocaleString('es-VE')} Bs BCV)`,
+    `_Válido por 48 horas · BARBER OFFICE PRO_`,
+  ].join('\n');
+
   const receiptBodyText = completedSale
     ? [
-        `Recibo de ${shopName}`,
+        `${completedSale.docType === 'cortesia' ? 'Ticket de Cortesía' : 'Nota de Servicio'} ${completedSale.docNumber} · ${branch.name}`,
         `Cliente: ${completedSale.clientName}`,
         `Barbero: ${completedSale.staffName}`,
         ...completedSale.items.map(
           (it) => `• ${it.qty}x ${it.name} — $${computeSaleItemTotalUsd(it)}`
         ),
-        `Total pagado: $${completedSale.totalUsd} (${completedSale.totalBs.toLocaleString('es-VE')} Bs · ${PAYMENT_METHOD_LABELS[completedSale.paymentMethod]})`,
-        `¡Gracias por tu visita!`,
+        completedSale.paymentMethod === 'cortesia'
+          ? `Total cliente: $0.00 USD (CORTESÍA AUTORIZADA · Ref $${completedSale.nominalUsd.toFixed(2)})`
+          : `Total pagado: $${completedSale.totalUsd.toFixed(2)} USD (${completedSale.totalBs.toLocaleString('es-VE')} Bs · ${PAYMENT_METHOD_LABELS[completedSale.paymentMethod]})`,
+        `¡Gracias por preferir ${branch.name}!`,
       ].join('\n')
     : '';
-
-  const receiptWhatsAppUrl = completedSale
-    ? buildWhatsAppUrl(completedSale.clientPhone, receiptBodyText)
-    : '#';
-  const receiptEmailUrl = completedSale
-    ? buildEmailUrl(clientEmail, `Tu recibo en ${shopName} 💈`, receiptBodyText)
-    : '#';
 
   return (
     <div
@@ -1134,12 +1274,20 @@ export function PosCheckoutModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:border dark:border-white/15 dark:bg-[#141820]"
+        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl dark:border dark:border-white/15 dark:bg-[#141820]"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-5 py-4 backdrop-blur-md dark:border-white/10 dark:bg-[#141820]/95">
-          <h2 id="pos-modal-title" className="font-display text-lg font-black text-slate-900 dark:text-white">
-            Caja POS · Cobro
-          </h2>
+          <div>
+            <h2
+              id="pos-modal-title"
+              className="font-display text-lg font-black text-slate-900 dark:text-white"
+            >
+              Caja POS · {cashierLabel}
+            </h2>
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              {branch.name} · Nota de Servicio, Presupuesto y Cortesías
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -1151,21 +1299,32 @@ export function PosCheckoutModal({
         </div>
 
         {completedSale ? (
-          /* Screenshot 7: Exact "Pago completo registrado" Confirmation View */
           <div className="p-6 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-emerald-500 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
-              <CheckCircle2 className="h-8 w-8" />
+            <div
+              className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 ${
+                completedSale.docType === 'cortesia'
+                  ? 'border-violet-500 bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300'
+                  : 'border-emerald-500 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'
+              }`}
+            >
+              {completedSale.docType === 'cortesia' ? (
+                <Gift className="h-7 w-7" />
+              ) : (
+                <CheckCircle2 className="h-8 w-8" />
+              )}
             </div>
             <h3 className="mt-3 font-display text-xl font-black text-slate-900 dark:text-white">
-              Pago completo registrado
+              {completedSale.docType === 'cortesia'
+                ? 'Ticket de Cortesía emitido'
+                : 'Servicio cerrado y cobrado'}
             </h3>
             <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {shopName} · {PAYMENT_METHOD_LABELS[completedSale.paymentMethod]}
+              Folio {completedSale.docNumber} · {PAYMENT_METHOD_LABELS[completedSale.paymentMethod]}
             </p>
 
             <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left text-xs dark:border-white/10 dark:bg-[#0E1219]">
               <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-white/10">
-                <span className="font-bold text-slate-600 dark:text-slate-300">
+                <span className="font-bold text-slate-700 dark:text-slate-200">
                   {completedSale.clientName}
                 </span>
                 <span className="font-mono text-[11px] text-slate-500">
@@ -1185,22 +1344,44 @@ export function PosCheckoutModal({
                 ))}
               </div>
               <div className="mt-3 flex items-baseline justify-between border-t border-slate-200 pt-2.5 dark:border-white/10">
-                <span className="font-extrabold text-slate-900 dark:text-white">TOTAL</span>
+                <span className="font-extrabold text-slate-900 dark:text-white">
+                  {completedSale.docType === 'cortesia' ? 'INGRESO LOCAL' : 'TOTAL PAGADO'}
+                </span>
                 <div className="text-right">
                   <p className="font-display text-lg font-black text-[#4F7CF7]">
                     ${completedSale.totalUsd.toFixed(2)} USD
                   </p>
                   <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    {completedSale.totalBs.toLocaleString('es-VE')} Bs (BCV)
+                    {completedSale.totalBs.toLocaleString('es-VE')} Bs · Comisión {completedSale.staffName}: +$
+                    {completedSale.barberCommissionUsd.toFixed(2)}
                   </p>
                 </div>
               </div>
             </div>
 
+            {printBlockedHint && (
+              <p className="mt-2 text-[11px] font-bold text-amber-600">
+                Habilita las ventanas emergentes en tu navegador para abrir la vista de impresión.
+              </p>
+            )}
+
             <div className="mt-5 space-y-2">
+              <button
+                type="button"
+                onClick={handlePrintCompletedSale}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-slate-300 bg-slate-900 px-4 py-3 font-display text-xs font-black text-white hover:bg-slate-800 dark:border-white/20 dark:bg-white dark:text-slate-900"
+              >
+                <Printer className="h-4 w-4 shrink-0" />
+                <span>
+                  {completedSale.docType === 'cortesia'
+                    ? 'Imprimir Ticket de Cortesía'
+                    : 'Imprimir Nota de Servicio'}
+                </span>
+              </button>
+
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <a
-                  href={receiptWhatsAppUrl}
+                  href={buildWhatsAppUrl(completedSale.clientPhone, receiptBodyText)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-3 font-display text-xs font-black text-white shadow-lg hover:bg-[#1ebe5b]"
@@ -1209,7 +1390,11 @@ export function PosCheckoutModal({
                   <span>Recibo WhatsApp</span>
                 </a>
                 <a
-                  href={receiptEmailUrl}
+                  href={buildEmailUrl(
+                    clientEmail,
+                    `${completedSale.docNumber} · ${branch.name}`,
+                    receiptBodyText
+                  )}
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-4 py-3 font-display text-xs font-black text-white shadow-lg hover:bg-amber-600"
                 >
                   <Mail className="h-4 w-4 shrink-0" />
@@ -1222,7 +1407,7 @@ export function PosCheckoutModal({
                 className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#4F7CF7] px-5 py-3 font-display text-xs font-black text-white hover:bg-[#3B68E8]"
               >
                 <Check className="h-4 w-4" />
-                <span>Listo · Volver a la app</span>
+                <span>Listo · Volver a Caja</span>
               </button>
             </div>
           </div>
@@ -1233,12 +1418,13 @@ export function PosCheckoutModal({
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-800 text-white dark:bg-white/15">
                 <UserCheck className="h-4 w-4" />
               </div>
-              <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   type="text"
                   aria-label="Cliente"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
+                  placeholder="Nombre cliente"
                   className="prospector-input rounded-lg px-2.5 py-1.5 text-xs font-bold"
                 />
                 <input
@@ -1250,6 +1436,14 @@ export function PosCheckoutModal({
                   className="prospector-input rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold"
                 />
                 <input
+                  type="text"
+                  aria-label="Cédula"
+                  value={clientCedula}
+                  onChange={(e) => setClientCedula(e.target.value)}
+                  placeholder="Cédula (opcional)"
+                  className="prospector-input rounded-lg px-2.5 py-1.5 font-mono text-xs font-bold"
+                />
+                <input
                   type="email"
                   aria-label="Correo del cliente"
                   value={clientEmail}
@@ -1258,17 +1452,6 @@ export function PosCheckoutModal({
                   className="prospector-input rounded-lg px-2.5 py-1.5 text-xs font-bold"
                 />
               </div>
-            </div>
-
-            {/* Active Invoice Tab Strip */}
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2 dark:border-white/10">
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 font-bold text-slate-800 dark:bg-white/10 dark:text-white">
-                <span className="h-2 w-2 rounded-full bg-[#4F7CF7]" />
-                <span>{shopName}</span>
-              </span>
-              <span className="text-[11px] font-bold text-slate-400">
-                Tasa BCV: {bcvRate} Bs/$
-              </span>
             </div>
 
             {/* Line Items */}
@@ -1360,20 +1543,30 @@ export function PosCheckoutModal({
               ))}
             </div>
 
-            {/* Quick Add Service or Product Chips */}
+            {/* Quick Add Service or Retail Product */}
             <div>
               <p className="mb-1.5 text-[10px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400">
-                + Agregar servicio o producto (pomada / aceite)
+                + Agregar servicio o inventario (pomadas / refrescos / chucherías)
               </p>
               <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
                 {products.map((prod) => (
                   <button
                     key={prod.id}
                     type="button"
-                    onClick={() => addLineItem(prod.name, prod.priceUsd, { isProduct: true })}
-                    className="shrink-0 cursor-pointer rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200"
+                    disabled={prod.stock <= 0}
+                    onClick={() =>
+                      addLineItem(prod.name, prod.priceUsd, {
+                        productId: prod.id,
+                        isProduct: true,
+                      })
+                    }
+                    className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                      prod.stock <= 0
+                        ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400'
+                        : 'cursor-pointer border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200'
+                    }`}
                   >
-                    + {prod.name} (${prod.priceUsd})
+                    + {prod.name} (${prod.priceUsd} · {prod.stock})
                   </button>
                 ))}
                 {services.map((srv) => (
@@ -1416,7 +1609,7 @@ export function PosCheckoutModal({
                   htmlFor="pos-pay-method"
                   className="mb-1 block text-[10px] font-extrabold text-slate-500 uppercase dark:text-slate-400"
                 >
-                  Método de pago
+                  Tipo de pago / Ticket
                 </label>
                 <select
                   id="pos-pay-method"
@@ -1433,15 +1626,37 @@ export function PosCheckoutModal({
               </div>
             </div>
 
-            {/* Total Summary + Complete Sale Button */}
+            {isCourtesy && (
+              <div className="space-y-2 rounded-2xl border border-violet-300 bg-violet-50 p-3.5 dark:border-violet-500/35 dark:bg-violet-500/10">
+                <p className="flex items-center gap-1.5 font-extrabold text-violet-800 dark:text-violet-200">
+                  <Gift className="h-4 w-4 shrink-0" />
+                  <span>Ticket de Cortesía (Regla 50% al barbero · $0 ingreso local)</span>
+                </p>
+                <p className="text-[11px] text-violet-800/90 dark:text-violet-200/90">
+                  Valor lista del servicio: <strong>${split.nominalUsd.toFixed(2)}</strong> · El
+                  cliente paga <strong>$0.00</strong> · {selectedStaff.shortName} recibe su{' '}
+                  <strong>50% (+${split.barberCommissionUsd.toFixed(2)})</strong>.
+                </p>
+                <input
+                  type="text"
+                  aria-label="Motivo de cortesía"
+                  value={courtesyReason}
+                  onChange={(e) => setCourtesyReason(e.target.value)}
+                  placeholder="Motivo o quién autoriza la cortesía..."
+                  className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold"
+                />
+              </div>
+            )}
+
+            {/* Total Summary + Presupuesto + Complete Sale */}
             <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3.5 dark:border-blue-500/30 dark:bg-blue-500/10">
               <div className="flex items-baseline justify-between">
                 <span className="font-bold text-slate-700 dark:text-slate-200">
-                  Total a cobrar:
+                  {isCourtesy ? 'Total cliente (Cortesía):' : 'Total a cobrar:'}
                 </span>
                 <div className="text-right">
                   <span className="font-display text-lg font-black text-[#3B68E8] dark:text-blue-300">
-                    ${totalUsd.toFixed(2)} USD
+                    ${split.totalUsd.toFixed(2)} USD
                   </span>
                   <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
                     {totalBs.toLocaleString('es-VE')} Bs (Tasa BCV {bcvRate})
@@ -1455,28 +1670,67 @@ export function PosCheckoutModal({
                     Comisión {selectedStaff.shortName}:
                   </span>
                   <p className="font-mono font-black text-emerald-700 dark:text-emerald-300">
-                    +${commissionSplit.barberCommissionUsd.toFixed(2)} USD
+                    +${split.barberCommissionUsd.toFixed(2)} USD
                   </p>
                 </div>
                 <div className="text-right">
                   <span className="text-slate-500 dark:text-slate-400">Neto Barbería:</span>
-                  <p className="font-mono font-black text-slate-900 dark:text-white">
-                    +${commissionSplit.shopNetUsd.toFixed(2)} USD
+                  <p
+                    className={`font-mono font-black ${
+                      split.shopNetUsd < 0
+                        ? 'text-violet-700 dark:text-violet-300'
+                        : 'text-slate-900 dark:text-white'
+                    }`}
+                  >
+                    {split.shopNetUsd >= 0 ? `+$${split.shopNetUsd.toFixed(2)}` : `$${split.shopNetUsd.toFixed(2)}`} USD
                   </p>
                 </div>
+              </div>
+
+              {printBlockedHint && (
+                <p className="mt-2 text-[11px] font-bold text-amber-700">
+                  Permite ventanas emergentes para abrir el documento imprimible.
+                </p>
+              )}
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={items.length === 0}
+                  onClick={handlePrintQuote}
+                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-2.5 text-[11px] font-black text-slate-800 hover:border-[#4F7CF7] disabled:opacity-50 dark:border-white/15 dark:bg-[#141820] dark:text-white"
+                >
+                  <FileText className="h-3.5 w-3.5 text-[#4F7CF7]" />
+                  <span>Imprimir Presupuesto</span>
+                </button>
+                <a
+                  href={buildWhatsAppUrl(clientPhone, quoteWaText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-[11px] font-black text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200"
+                >
+                  <WhatsAppIcon className="h-3.5 w-3.5" />
+                  <span>Enviar Presupuesto WA</span>
+                </a>
               </div>
 
               <button
                 type="button"
                 disabled={items.length === 0}
                 onClick={handleFinishSale}
-                className={`mt-3 flex w-full items-center justify-between rounded-full px-5 py-3 font-display text-sm font-black text-white shadow-lg transition-all ${
+                className={`mt-2.5 flex w-full items-center justify-between rounded-full px-5 py-3 font-display text-sm font-black text-white shadow-lg transition-all ${
                   items.length === 0
                     ? 'cursor-not-allowed bg-slate-300 text-slate-500 shadow-none'
-                    : 'cursor-pointer bg-[#4F7CF7] shadow-[#4F7CF7]/25 hover:bg-[#3B68E8]'
+                    : isCourtesy
+                      ? 'cursor-pointer bg-violet-600 shadow-violet-600/25 hover:bg-violet-700'
+                      : 'cursor-pointer bg-[#4F7CF7] shadow-[#4F7CF7]/25 hover:bg-[#3B68E8]'
                 }`}
               >
-                <span>Completar venta</span>
+                <span>
+                  {isCourtesy
+                    ? 'Emitir Ticket de Cortesía ($0)'
+                    : 'Procesar servicio satisfactorio y cobrar'}
+                </span>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>

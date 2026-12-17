@@ -1,8 +1,11 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import {
+  Building2,
   CalendarCheck,
   Check,
+  Clock,
+  Copy,
   Mail,
   MessageCircle,
   MessageSquare,
@@ -16,8 +19,10 @@ import {
   formatDateHeaderEs,
   getBarberCommissionPct,
   getBarberLiveMetrics,
+  getBarberQueueSummary,
   minutesToTimeLabel,
   type BarberAppointment,
+  type BarberBranch,
   type BarberService,
   type BarberStaff,
   type PosSale,
@@ -88,8 +93,8 @@ export function TeamLiveMetricsStrip({
                   }`}
                 >
                   {isBusy
-                    ? `En silla · ${metrics.activeClientName ?? 'Cliente'}`
-                    : 'Disponible ahora'}
+                    ? `En silla · ${metrics.activeClientName ?? 'Cliente'} (${metrics.waitingQueueCount} en cola)`
+                    : `Disponible · ${metrics.waitingQueueCount} en cola`}
                 </p>
               </div>
             </div>
@@ -139,7 +144,7 @@ export function CommissionMatrixPanel({
             Configura cuánto gana cada barbero y cuánto queda a la barbería
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Cada porcentaje se aplica en tiempo real en Caja POS y en el cierre de comisiones del día.
+            En Tickets de Cortesía el sistema asigna automáticamente 50% de comisión al barbero.
           </p>
         </div>
 
@@ -214,10 +219,10 @@ export function CommissionMatrixPanel({
         <div className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-500/25 dark:bg-amber-500/10">
           <div className="min-w-0">
             <p className="truncate text-xs font-black text-amber-900 dark:text-amber-200">
-              Productos / Pomadas
+              Productos / Retail
             </p>
             <p className="text-[11px] font-semibold text-amber-800/80 dark:text-amber-300/80">
-              Venta en barra o mostrador
+              Pomadas, refrescos y barra
             </p>
           </div>
 
@@ -247,13 +252,11 @@ export function CommissionMatrixPanel({
 }
 
 interface ClientBookingPortalProps {
-  shopName: string;
-  shopLocation: string;
+  branches: BarberBranch[];
+  activeBranch: BarberBranch;
+  onSelectBranchId: (branchId: string) => void;
   dateKey: string;
-  staff: BarberStaff[];
-  services: BarberService[];
-  dayAppointments: BarberAppointment[];
-  daySales: PosSale[];
+  onDateKeyChange: (dateKey: string) => void;
   selectedServiceId: string;
   onSelectServiceId: (id: string) => void;
   selectedStaffId: string;
@@ -270,11 +273,15 @@ interface ClientBookingPortalProps {
   onClientPhoneChange: (v: string) => void;
   clientEmail: string;
   onClientEmailChange: (v: string) => void;
+  showShareLinkBanner?: boolean;
   successSummary: {
     clientName: string;
     serviceName: string;
     staffName: string;
+    dateKey: string;
     timeLabel: string;
+    assignedTurn: number;
+    estimatedWaitMin: number;
     waUrl: string;
     smsUrl: string;
     emailUrl: string;
@@ -286,13 +293,11 @@ interface ClientBookingPortalProps {
 const BOOKING_SLOTS = [540, 630, 720, 840, 930, 1020, 1110];
 
 export function ClientBookingPortal({
-  shopName,
-  shopLocation,
+  branches,
+  activeBranch,
+  onSelectBranchId,
   dateKey,
-  staff,
-  services,
-  dayAppointments,
-  daySales,
+  onDateKeyChange,
   selectedServiceId,
   onSelectServiceId,
   selectedStaffId,
@@ -309,60 +314,102 @@ export function ClientBookingPortal({
   onClientPhoneChange,
   clientEmail,
   onClientEmailChange,
+  showShareLinkBanner,
   successSummary,
   onClearSuccess,
   onSubmit,
 }: ClientBookingPortalProps) {
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://demos-para-ti.vercel.app';
+  const publicBookingUrl = `${origin}/barber-office-pro?vista=cliente&sucursal=${activeBranch.id}`;
+
+  const copyBookingUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(publicBookingUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
   return (
-    <section className="mx-auto max-w-2xl space-y-4">
+    <section className="mx-auto w-full min-w-0 max-w-2xl space-y-4">
+      {showShareLinkBanner && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-blue-200 bg-blue-50/75 px-4 py-3 text-xs dark:border-[#4F7CF7]/30 dark:bg-[#4F7CF7]/10">
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold text-[#3B68E8] dark:text-blue-300">
+              🔗 Link directo de reservas para Instagram, bio y WhatsApp:
+            </p>
+            <p className="truncate font-mono text-[11px] text-slate-600 dark:text-slate-300">
+              {publicBookingUrl}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void copyBookingUrl()}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#4F7CF7] px-3.5 py-1.5 text-[11px] font-black text-white hover:bg-[#3B68E8]"
+          >
+            {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>{copiedLink ? '¡Copiado!' : 'Copiar Link'}</span>
+          </button>
+        </div>
+      )}
+
       <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-white/10 dark:bg-[#141820]">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-[11px] font-black text-[#3B68E8] dark:bg-[#4F7CF7]/15 dark:text-blue-300">
           <Sparkles className="h-3.5 w-3.5" />
-          <span>Portal Cliente · Reserva Online 24/7</span>
+          <span>BARBER OFFICE PRO · Reserva y Turno en Vivo 24/7</span>
         </div>
 
         <h1 className="mt-3 font-display text-xl font-black text-slate-900 sm:text-2xl dark:text-white">
-          Agenda tu cita en {shopName}
+          Agenda tu cita en {activeBranch.name}
         </h1>
         <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-          📍 {shopLocation} · Mira en vivo qué barbero está libre, elige servicio y recibe tu
-          confirmación por WhatsApp, SMS o Correo electrónico.
+          📍 {activeBranch.zone} · Mira en vivo en qué turno estás con tu barbero favorito,
+          regístrate y recibe tu confirmación por WhatsApp.
         </p>
 
-        {/* Live Barber Availability for Client */}
+        {/* Live Barber Availability & Queue Indicator for Client */}
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {staff.map((st) => {
-            const metrics = getBarberLiveMetrics(st, dayAppointments, daySales);
-            const isBusy = metrics.status === 'en_silla';
+          {activeBranch.staff.map((st) => {
+            const q = getBarberQueueSummary(st.id, dateKey, activeBranch.appointments);
+            const isBusy = Boolean(q.inChairClientName);
             return (
               <div
                 key={st.id}
-                className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-white/10 dark:bg-[#0E1219]"
+                className="flex flex-col justify-between gap-1.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-[#0E1219]"
               >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-white ${st.avatarBg}`}
-                  >
-                    {st.initials}
-                  </span>
-                  <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-black text-white ${st.avatarBg}`}
+                    >
+                      {st.initials}
+                    </span>
                     <p className="truncate text-xs font-black text-slate-900 dark:text-white">
                       {st.shortName}
                     </p>
-                    <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
-                      {metrics.cutsCount} turnos hoy
-                    </p>
                   </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      isBusy
+                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+                        : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                    }`}
+                  >
+                    {isBusy ? 'En silla' : 'Libre'}
+                  </span>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    isBusy
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
-                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                  }`}
-                >
-                  {isBusy ? 'En silla' : 'Libre'}
-                </span>
+                <p className="flex items-center gap-1 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                  <Clock className="h-3 w-3 text-[#4F7CF7]" />
+                  <span>
+                    Cola: {q.waitingCount} en espera · Tu turno sería #{q.nextTurnNumber} (~
+                    {q.estimatedWaitMin}m)
+                  </span>
+                </p>
               </div>
             );
           })}
@@ -370,18 +417,24 @@ export function ClientBookingPortal({
 
         {successSummary ? (
           <div className="mt-5 rounded-3xl border border-emerald-200 bg-emerald-50/80 p-5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-            <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
-              <Check className="h-5 w-5" />
-              <h2 className="font-display text-base font-black">
-                ¡Solicitud enviada al barbero!
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
+                <Check className="h-5 w-5" />
+                <h2 className="font-display text-base font-black">
+                  ¡Reserva y registro confirmados!
+                </h2>
+              </div>
+              <span className="rounded-full bg-[#4F7CF7] px-3 py-1 font-mono text-xs font-black text-white">
+                Turno #{successSummary.assignedTurn} · ~{successSummary.estimatedWaitMin} min espera
+              </span>
             </div>
-            <p className="mt-1.5 text-xs text-emerald-900/90 dark:text-emerald-200/90">
+            <p className="mt-2 text-xs text-emerald-900/90 dark:text-emerald-200/90">
               <strong>{successSummary.clientName}</strong> solicitó{' '}
               <strong>{successSummary.serviceName}</strong> con{' '}
-              <strong>{successSummary.staffName}</strong> a las{' '}
-              <strong>{successSummary.timeLabel}</strong> ({formatDateHeaderEs(dateKey)}). Ya
-              aparece en la bandeja de <strong>Avisos</strong> del administrador y del barbero.
+              <strong>{successSummary.staffName}</strong> el{' '}
+              <strong>{formatDateHeaderEs(successSummary.dateKey)}</strong> a las{' '}
+              <strong>{successSummary.timeLabel}</strong>. Ya apareces en tu turno asignado con el
+              barbero.
             </p>
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -392,7 +445,7 @@ export function ClientBookingPortal({
                 className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-700"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
-                <span>WhatsApp</span>
+                <span>Confirmar por WhatsApp</span>
               </a>
               <a
                 href={successSummary.smsUrl}
@@ -419,13 +472,42 @@ export function ClientBookingPortal({
           </div>
         ) : (
           <form onSubmit={onSubmit} className="mt-5 space-y-4">
+            {/* Branch Picker if multiple branches */}
+            {branches.length > 1 && (
+              <div>
+                <span className="flex items-center gap-1 text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">
+                  <Building2 className="h-3.5 w-3.5 text-[#4F7CF7]" />
+                  Sucursal
+                </span>
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {branches.map((br) => (
+                    <button
+                      key={br.id}
+                      type="button"
+                      onClick={() => onSelectBranchId(br.id)}
+                      className={`cursor-pointer rounded-2xl border p-3 text-left transition-all ${
+                        activeBranch.id === br.id
+                          ? 'border-[#4F7CF7] bg-blue-50/70 dark:border-[#4F7CF7] dark:bg-[#4F7CF7]/15'
+                          : 'border-slate-200 bg-slate-50/60 dark:border-white/10 dark:bg-[#0E1219]'
+                      }`}
+                    >
+                      <p className="text-xs font-black text-slate-900 dark:text-white">
+                        {br.name}
+                      </p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">{br.zone}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* 1. Service Picker */}
             <div>
               <span className="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">
                 1. Elige tu servicio
               </span>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {services.map((srv) => (
+                {activeBranch.services.map((srv) => (
                   <button
                     key={srv.id}
                     type="button"
@@ -456,43 +538,55 @@ export function ClientBookingPortal({
             {/* 2. Barber Picker */}
             <div>
               <span className="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">
-                2. Elige tu barbero
+                2. Elige tu barbero favorito
               </span>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {staff.map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => onSelectStaffId(st.id)}
-                    className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border p-3 text-left transition-all ${
-                      selectedStaffId === st.id
-                        ? 'border-[#4F7CF7] bg-blue-50/70 shadow-sm dark:border-[#4F7CF7] dark:bg-[#4F7CF7]/15'
-                        : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 dark:border-white/10 dark:bg-[#0E1219]'
-                    }`}
-                  >
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-black text-white ${st.avatarBg}`}
+                {activeBranch.staff.map((st) => {
+                  const q = getBarberQueueSummary(st.id, dateKey, activeBranch.appointments);
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => onSelectStaffId(st.id)}
+                      className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border p-3 text-left transition-all ${
+                        selectedStaffId === st.id
+                          ? 'border-[#4F7CF7] bg-blue-50/70 shadow-sm dark:border-[#4F7CF7] dark:bg-[#4F7CF7]/15'
+                          : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 dark:border-white/10 dark:bg-[#0E1219]'
+                      }`}
                     >
-                      {st.initials}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-black text-slate-900 dark:text-white">
-                        {st.shortName}
-                      </p>
-                      <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
-                        {st.chair}
-                      </p>
-                    </div>
-                  </button>
-                ))}
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-black text-white ${st.avatarBg}`}
+                      >
+                        {st.initials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-black text-slate-900 dark:text-white">
+                          {st.shortName}
+                        </p>
+                        <p className="truncate text-[10px] font-semibold text-[#3B68E8] dark:text-blue-300">
+                          Turno #{q.nextTurnNumber} · ~{q.estimatedWaitMin}m
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* 3. Hour Picker */}
+            {/* 3. Date & Hour Picker */}
             <div>
-              <span className="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">
-                3. Horario preferido ({formatDateHeaderEs(dateKey)})
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">
+                  3. Fecha y horario preferido
+                </span>
+                <input
+                  type="date"
+                  aria-label="Fecha de la cita"
+                  value={dateKey}
+                  onChange={(e) => onDateKeyChange(e.target.value || dateKey)}
+                  className="prospector-input rounded-xl px-2.5 py-1 text-xs font-bold"
+                />
+              </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {BOOKING_SLOTS.map((min) => (
                   <button
@@ -511,11 +605,11 @@ export function ClientBookingPortal({
               </div>
             </div>
 
-            {/* 4. Complete Client Registration (KYC) */}
+            {/* 4. Client Registration */}
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-[#0E1219]">
               <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-slate-500 uppercase dark:text-slate-400">
                 <UserCheck className="h-3.5 w-3.5 text-[#4F7CF7]" />
-                <span>4. Tus datos de registro (ficha de cliente)</span>
+                <span>4. Registro de cliente (para avisarte tu turno)</span>
               </p>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -574,7 +668,7 @@ export function ClientBookingPortal({
 
                 <label className="block text-xs sm:col-span-2">
                   <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
-                    Correo electrónico (para recibo y avisos)
+                    Correo electrónico
                   </span>
                   <input
                     type="email"
@@ -592,7 +686,7 @@ export function ClientBookingPortal({
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#4F7CF7] px-5 py-3 text-sm font-black text-white shadow-md shadow-[#4F7CF7]/25 transition-colors hover:bg-[#3B68E8]"
             >
               <CalendarCheck className="h-4 w-4" />
-              <span>Reservar mi cita en {shopName}</span>
+              <span>Reservar y apartar mi turno en {activeBranch.name}</span>
             </button>
           </form>
         )}

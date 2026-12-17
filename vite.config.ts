@@ -90,6 +90,7 @@ function multiDemoStaticPagesPlugin(): Plugin {
         `${SITE_ORIGIN}/`,
         `${SITE_ORIGIN}/catalogo`,
         `${SITE_ORIGIN}/barber-hq`,
+        `${SITE_ORIGIN}/barber-office-pro`,
       ];
 
       // Generate dedicated static HTML per demo for instant per-client WhatsApp OG previews
@@ -226,29 +227,30 @@ function multiDemoStaticPagesPlugin(): Plugin {
       fs.writeFileSync(path.join(distDir, 'canales.html'), canalesHtml, 'utf-8');
       fs.writeFileSync(path.join(distDir, 'radar-canales.html'), canalesHtml, 'utf-8');
 
-      // Generate static HTML for BarberHQ routes (/barber-hq, /demo/barber-hq, /app/barberia)
+      // Generate static HTML for BARBER OFFICE PRO routes (/barber-hq, /barber-office-pro, /demo/barber-hq, /app/barberia)
       const barberHqHtml = renderCustomMetaHtml(baseHtml, {
         url: `${SITE_ORIGIN}/barber-hq`,
-        title: 'BarberHQ — App de Agenda, Caja y Comisiones para Barberías | Demos Para Ti',
+        title: 'BARBER OFFICE PRO — El software administrativo profesional para barberías',
         description:
-          'Sistema estilo Noona HQ para barberías en Venezuela: agenda drag-and-drop por barbero, base de clientes con cédula y cumpleaños, avisos por WhatsApp/SMS/Correo, caja POS con tasa BCV y cálculo automático de comisiones.',
+          'Sistema profesional para barberías con 4 roles (Administrador, Caja, Barbero y Cliente): agenda diaria/semanal/mensual, turnos en cola en vivo, inventario retail, caja con Pago Móvil/Efectivo/Cortesías, notas de servicio imprimibles, recordatorios WhatsApp y multi-sucursal.',
         keywords:
-          'barberhq, app barberia venezuela, agenda barberos, sistema citas barberia, caja pos barberia, noona hq venezuela',
-        siteName: 'BarberHQ · Demos Para Ti',
-        ogTitle: 'BarberHQ — Agenda, Clientes, Caja POS y Comisiones para tu Barbería',
+          'barber office pro, software administrativo barberias, app barberia venezuela, agenda barberos, caja pos barberia, tickets cortesia barberia, multi sucursal barberia',
+        siteName: 'BARBER OFFICE PRO',
+        ogTitle: 'BARBER OFFICE PRO — El software administrativo profesional para barberías',
         ogDescription:
-          'Controla sillas, citas, historial de clientes y liquidación de comisiones por barbero con precios en USD y Bs (BCV).',
+          'Control multi-sucursal, inventario retail, turnos en cola, Caja POS con notas imprimibles, tickets de cortesía (50% barbero) y recordatorios WhatsApp.',
         ogImage: '/og/barberia-imperial.jpg',
         themeColor: '#F8FAFC',
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'WebApplication',
-          name: 'BarberHQ — Gestión de Barberías',
+          name: 'BARBER OFFICE PRO — El software administrativo profesional para barberías',
           url: `${SITE_ORIGIN}/barber-hq`,
           image: `${SITE_ORIGIN}/og/barberia-imperial.jpg`,
         },
       });
       fs.writeFileSync(path.join(distDir, 'barber-hq.html'), barberHqHtml, 'utf-8');
+      fs.writeFileSync(path.join(distDir, 'barber-office-pro.html'), barberHqHtml, 'utf-8');
       fs.writeFileSync(path.join(demoOutDir, 'barber-hq.html'), barberHqHtml, 'utf-8');
       const appOutDir = path.join(distDir, 'app');
       fs.mkdirSync(appOutDir, { recursive: true });

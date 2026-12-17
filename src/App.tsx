@@ -72,6 +72,7 @@ function resolveRoute(pathname: string, search: string): RouteState {
 
   if (
     cleanPath === '/barber-hq' ||
+    cleanPath === '/barber-office-pro' ||
     cleanPath === '/demo/barber-hq' ||
     cleanPath === '/app/barberia'
   ) {
