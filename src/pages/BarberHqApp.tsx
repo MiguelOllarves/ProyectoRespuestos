@@ -1422,7 +1422,7 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                 ) : (
                   <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#141820]">
                     <div
-                      className={visibleStaff.length > 1 ? 'min-w-[490px] sm:min-w-0' : 'w-full'}
+                      className={visibleStaff.length > 1 ? 'min-w-122.5 sm:min-w-0' : 'w-full'}
                     >
                       <div
                         className="grid border-b border-slate-200 bg-slate-50/90 dark:border-white/10 dark:bg-[#0E1219]"
