@@ -215,6 +215,28 @@ function renderEmblemArtwork(kind: BrandEmblemKind, accent: string, monogram: st
         </>
       );
 
+    case 'football':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#061711" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke={accent} strokeWidth="2" />
+          <path
+            d="M24 10.5V6.5M37.5 24H41.5M24 37.5V41.5M10.5 24H6.5"
+            stroke={accent}
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <circle cx="24" cy="24" r="13.2" fill="#FFFFFF" stroke="#0B2A20" strokeWidth="1.5" />
+          <path d="M24 15.2L32 20.8L29 30.2H19L16 20.8L24 15.2Z" fill="#061711" />
+          <path
+            d="M24 15.2V19.4M32 20.8L28.1 23.6M29 30.2L25.8 26.5M19 30.2L22.2 26.5M16 20.8L19.9 23.6"
+            stroke={accent}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </>
+      );
+
     case 'foundation':
       return (
         <>

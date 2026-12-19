@@ -999,6 +999,13 @@ export function detectNicheFromGoogleMaps(rawText: string): PreviewNiche | null 
     return 'reposteria';
   }
   if (
+    /\b(?:academia\s+de\s+f[uú]tbol|escuela\s+de\s+f[uú]tbol|club\s+de\s+f[uú]tbol|f[uú]tbol\s+(?:juvenil|formativo|femenino|infantil|base)|torneos?\s+(?:de\s+)?f[uú]tbol|semilleros?(?:\s+de\s+f[uú]tbol)?|asociaci[oó]n\s+de\s+f[uú]tbol|liga\s+de\s+f[uú]tbol)\b/i.test(
+      sample
+    )
+  ) {
+    return 'futbol';
+  }
+  if (
     /\b(?:fundaci[oó]n|organizaci[oó]n\s+no\s+gubernamental|\bong\b|asociaci[oó]n\s+civil|beneficencia|refugio\s+de\s+animales|ayuda\s+humanitaria)\b/i.test(
       sample
     )
@@ -1204,6 +1211,7 @@ export const NICHE_DISCOVERY_KEYWORDS: Record<
   pasteleria: { label: 'Pastelería / Tortas / Postres', queryTerm: '"pasteleria" OR "tortas personalizadas" OR "postres"' },
   reposteria: { label: 'Repostería / Galletas NY', queryTerm: '"reposteria" OR "galletas" OR "cookies" OR "brownies"' },
   fundacion: { label: 'Fundaciones / ONG / Rescate', queryTerm: '"fundacion" OR "ong" OR "asociacion civil" OR "rescate animal"' },
+  futbol: { label: 'Fútbol / Academias / Clubes', queryTerm: '"academia de futbol" OR "escuela de futbol" OR "club de futbol" OR "futbol juvenil"' },
 };
 
 export type DiscoveryPlatform =

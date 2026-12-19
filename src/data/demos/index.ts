@@ -1,4 +1,5 @@
 import type { DemoConfig, NicheCategory } from '../../types/demo.ts';
+import { afemMeridaDemo } from './afemMerida.ts';
 import { agridulceSaboresDemo } from './agridulceSabores.ts';
 import { barberiaImperialDemo } from './barberiaImperial.ts';
 import { brasaUrbanaDemo } from './brasaUrbana.ts';
@@ -16,6 +17,7 @@ export const DEFAULT_DEMO_SLUG = 'toyorooselvelt';
 
 export const DEMOS: DemoConfig[] = [
   gotasDeEsperanzaDemo,
+  afemMeridaDemo,
   agridulceSaboresDemo,
   dulceIlusionDemo,
   toyorooselveltDemo,
@@ -31,6 +33,7 @@ export const DEMOS: DemoConfig[] = [
 
 export const NICHE_CATEGORIES: NicheCategory[] = [
   'Fundaciones y ONG',
+  'Fútbol y Academias',
   'Repostería y Postres',
   'Automotriz',
   'Salud y Clínicas',

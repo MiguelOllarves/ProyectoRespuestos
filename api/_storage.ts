@@ -9,7 +9,8 @@ export type PreviewNicheKey =
   | 'gastronomia'
   | 'pasteleria'
   | 'reposteria'
-  | 'fundacion';
+  | 'fundacion'
+  | 'futbol';
 export type StorageProvider = 'redis' | 'none';
 
 export interface StoredPreviewRecord {
@@ -115,6 +116,7 @@ export const PREVIEW_OG_IMAGES: Record<PreviewNicheKey, string> = {
   pasteleria: '/og/preview-reposteria.jpg',
   reposteria: '/og/preview-reposteria.jpg',
   fundacion: '/og/fundacion.jpg',
+  futbol: '/og/futbol-afem.jpg',
 };
 
 const VALID_NICHES = new Set<PreviewNicheKey>([
@@ -127,6 +129,7 @@ const VALID_NICHES = new Set<PreviewNicheKey>([
   'pasteleria',
   'reposteria',
   'fundacion',
+  'futbol',
 ]);
 
 const SLUG_LEGAL_STOPWORDS = new Set(['ca', 'c', 'a', 'sa', 's', 'srl', 'ltda', 'inc', 'llc']);
@@ -251,6 +254,20 @@ export function normalizeNicheKey(raw: unknown): PreviewNicheKey {
   if (val === 'barberia' || val === 'barber') return 'barberia';
   if (val === 'servicios' || val === 'refrigeracion') return 'tecnico';
   if (val === 'restaurante' || val === 'comida') return 'gastronomia';
+  if (
+    val === 'futbol' ||
+    val === 'fútbol' ||
+    val === 'academia' ||
+    val === 'academia de futbol' ||
+    val === 'academia de fútbol' ||
+    val === 'escuela de futbol' ||
+    val === 'escuela de fútbol' ||
+    val === 'club de futbol' ||
+    val === 'club de fútbol' ||
+    val === 'cantera'
+  ) {
+    return 'futbol';
+  }
   if (
     val === 'fundaciones' ||
     val === 'ong' ||

@@ -18,6 +18,9 @@ const PastryBoutiqueLanding = lazy(() =>
 const FoundationLanding = lazy(() =>
   import('./FoundationLanding').then((m) => ({ default: m.FoundationLanding }))
 );
+const FootballAcademyLanding = lazy(() =>
+  import('./FootballAcademyLanding').then((m) => ({ default: m.FootballAcademyLanding }))
+);
 const LandingPage = lazy(() =>
   import('./LandingPage').then((m) => ({ default: m.LandingPage }))
 );
@@ -276,6 +279,13 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
           />
         ) : renderer === 'foundation' ? (
           <FoundationLanding
+            key={previewKey}
+            demo={demo}
+            isPreview
+            reviewCountLabel={reviewCount}
+          />
+        ) : renderer === 'football' ? (
+          <FootballAcademyLanding
             key={previewKey}
             demo={demo}
             isPreview

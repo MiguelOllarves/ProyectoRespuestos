@@ -107,6 +107,7 @@ const EASY_NICHES: Array<{
   { id: 'pasteleria', emoji: '🎂', label: 'Pastelería / Tortas', mapsQuery: 'pasteleria tortas postres' },
   { id: 'reposteria', emoji: '🍪', label: 'Galletas / Postres', mapsQuery: 'reposteria galletas cookies' },
   { id: 'fundacion', emoji: '💚', label: 'Fundaciones / ONG', mapsQuery: 'fundacion ong ayuda social' },
+  { id: 'futbol', emoji: '⚽', label: 'Fútbol / Academia', mapsQuery: 'academia de futbol escuela club' },
 ];
 
 export function EasySalesMode({

@@ -1,4 +1,5 @@
 import { agridulceSaboresDemo } from '../data/demos/agridulceSabores.ts';
+import { afemMeridaDemo } from '../data/demos/afemMerida.ts';
 import { barberiaImperialDemo } from '../data/demos/barberiaImperial.ts';
 import { brasaUrbanaDemo } from '../data/demos/brasaUrbana.ts';
 import { coronaOdontologiaDemo } from '../data/demos/coronaOdontologia.ts';
@@ -20,7 +21,8 @@ export type PreviewNiche =
   | 'gastronomia'
   | 'pasteleria'
   | 'reposteria'
-  | 'fundacion';
+  | 'fundacion'
+  | 'futbol';
 export type PreviewRenderer =
   | 'corona'
   | 'shai'
@@ -29,6 +31,7 @@ export type PreviewRenderer =
   | 'gastro'
   | 'pastry'
   | 'foundation'
+  | 'football'
   | 'default';
 
 export interface SellerLineConfig {
@@ -241,6 +244,15 @@ export const NICHE_TEMPLATES: Record<
     defaultHours: 'Atención solidaria · Todos los días',
     baseDemo: gotasDeEsperanzaDemo,
   },
+  futbol: {
+    label: 'Fútbol / Academias (Cantera Verde)',
+    shortLabel: 'Fútbol / Academias',
+    renderer: 'football',
+    defaultBusinessName: 'Academia de Fútbol Formación Juvenil',
+    defaultAddress: 'Caracas, Venezuela',
+    defaultHours: 'Entrenamientos y atención · Todos los días',
+    baseDemo: afemMeridaDemo,
+  },
 };
 
 const MOBILE_PREFIXES = new Set(['412', '414', '416', '422', '424', '426']);
@@ -324,6 +336,21 @@ export function normalizeNicheParam(raw: string | null): PreviewNiche {
     val === 'dulces'
   ) {
     return 'reposteria';
+  }
+  if (
+    val === 'futbol' ||
+    val === 'fútbol' ||
+    val === 'academia' ||
+    val === 'academia-de-futbol' ||
+    val === 'academia de futbol' ||
+    val === 'escuela-de-futbol' ||
+    val === 'escuela de futbol' ||
+    val === 'club-de-futbol' ||
+    val === 'club de futbol' ||
+    val === 'cantera' ||
+    val === 'torneos-juveniles'
+  ) {
+    return 'futbol';
   }
   if (
     val === 'fundacion' ||
@@ -561,6 +588,36 @@ function buildNeutralReviews(niche: PreviewNiche, businessName: string, address:
     ];
   }
 
+  if (niche === 'futbol') {
+    return [
+      {
+        id: 'preview-futbol-1',
+        author: 'María Fernanda Rivas',
+        role: 'Representante · Categoría Sub-12',
+        rating: 5,
+        featured: true,
+        text: `Mi hijo encontró en ${businessName} un espacio para crecer: disciplina, amigos y entrenadores que explican con paciencia. La comunicación por WhatsApp para las inscripciones fue muy clara.`,
+        tags: ['Formación integral', 'Comunicación clara'],
+      },
+      {
+        id: 'preview-futbol-2',
+        author: 'Andreína Molina',
+        role: 'Jugadora · Programa Féminas',
+        rating: 5,
+        text: `Entrenar, competir y compartir con otras jugadoras en ${businessName} me ayudó a ganar confianza dentro y fuera de la cancha.`,
+        tags: ['Fútbol femenino', 'Confianza'],
+      },
+      {
+        id: 'preview-futbol-3',
+        author: 'Jesús Peña',
+        role: 'Entrenador de academia aliada',
+        rating: 5,
+        text: `Los torneos juveniles están bien organizados y la atención a los delegados es cercana. Es un espacio real para que los muchachos sumen minutos y experiencia.`,
+        tags: ['Torneos', 'Trabajo en equipo'],
+      },
+    ];
+  }
+
   if (niche === 'fundacion') {
     return [
       {
@@ -650,6 +707,7 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
   const isToroBravo = effectiveNiche === 'gastronomia' && /toro\s*bravo/i.test(params.n);
   const isAgridulce = /agridulce/i.test(params.n);
   const isFundacion = effectiveNiche === 'fundacion';
+  const isFutbol = effectiveNiche === 'futbol';
 
   // Use text-free stock/clinical photos in preview mode (zero competitor logos!)
   const previewHeroImage = isAgridulce
@@ -694,7 +752,7 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
       ? 'agridulce-sabores'
       : isToroBravo
         ? 'toro-bravo-steak-house'
-        : isFundacion
+        : isFundacion || isFutbol
           ? slugifyBusinessName(params.n)
           : 'preview',
     theme: isToroBravo
@@ -715,11 +773,15 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
             ? 'Steak House, Parrillas y Eventos en Fuerte Tiuna'
             : isFundacion
               ? 'Fundación, Donaciones y Ayuda Solidaria'
-              : 'Propuesta Web de Alta Conversión'
+              : isFutbol
+                ? 'Fútbol Formativo, Torneos y Academia Juvenil'
+                : 'Propuesta Web de Alta Conversión'
       }`,
       description: isFundacion
         ? `${params.n} en ${effectiveAddress}. Campañas verificadas, donaciones seguras y apoyo directo a causas sociales por WhatsApp.`
-        : `${params.n} en ${effectiveAddress}. Calificación ${cleanRating}★ (${cleanReviewCount} opiniones en Google).`,
+        : isFutbol
+          ? `${params.n} en ${effectiveAddress}. Semilleros, torneos juveniles, fútbol femenino y formación integral. Inscripciones por WhatsApp.`
+          : `${params.n} en ${effectiveAddress}. Calificación ${cleanRating}★ (${cleanReviewCount} opiniones en Google).`,
       ogTitle: `${params.n} | ${
         isAgridulce
           ? 'Tortas Personalizadas & Postres'
@@ -727,11 +789,15 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
             ? 'Cortes a la Parrilla & Eventos'
             : isFundacion
               ? 'Dona y Apadrina con Transparencia'
-              : 'Atención Directa por WhatsApp'
+              : isFutbol
+                ? 'Formamos talento. Jugamos en equipo.'
+                : 'Atención Directa por WhatsApp'
       }`,
       ogDescription: isFundacion
         ? `Causas activas, donaciones en USD o Bs BCV y reportes transparentes · ${effectiveAddress}`
-        : `${cleanRating}★ en Google (${cleanReviewCount} reseñas) · ${effectiveAddress} · ${effectiveHoursBadge}`,
+        : isFutbol
+          ? `Fútbol formativo, torneos por categoría y fútbol femenino · ${effectiveAddress}`
+          : `${cleanRating}★ en Google (${cleanReviewCount} reseñas) · ${effectiveAddress} · ${effectiveHoursBadge}`,
     },
     identity: {
       ...base.identity,
@@ -742,7 +808,9 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
         ? 'Pastelería & Tortas Personalizadas'
         : isToroBravo
           ? 'Steakhouse, Grill & Eventos · Est. 2020'
-          : base.identity.category,
+          : isFutbol
+            ? 'Academia de Fútbol · Formación Juvenil'
+            : base.identity.category,
       slogan: isAgridulce
         ? AGRIDULCE_BRAND.slogan
         : isToroBravo
@@ -766,7 +834,9 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
         ? 'Tortas rosadas, temáticas, mousse de parchita y vasos de fresas con crema por encargo.'
         : isToroBravo
           ? 'Terraza de la CAEJERB, Fuerte Tiuna · Eventos XV Años, Bodas, Graduación y Catering.'
-          : `Atención y cotizaciones directas al WhatsApp ${normalizedPhone.display}.`,
+          : isFutbol
+            ? `Inscripciones y consultas directas al WhatsApp ${normalizedPhone.display}.`
+            : `Atención y cotizaciones directas al WhatsApp ${normalizedPhone.display}.`,
       googleRating: cleanRating,
       googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`,
       wazeUrl: `https://waze.com/ul?q=${encodedAddr}&navigate=yes`,
@@ -777,7 +847,9 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
     },
     nav: {
       ...base.nav,
-      quickWhatsAppMessage: `Hola ${params.n} 👋 Vi su página web y quisiera solicitar información / agendar atención.`,
+      quickWhatsAppMessage: isFutbol
+        ? `Hola ${params.n} ⚽ Quisiera información sobre los programas, torneos juveniles e inscripciones.`
+        : `Hola ${params.n} 👋 Vi su página web y quisiera solicitar información / agendar atención.`,
     },
     hero: {
       ...base.hero,
@@ -807,7 +879,9 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
       badgeTitle: `${cleanRating} ★`,
       badgeSubtitle: `${cleanReviewCount} Reseñas`,
       workshopImage: previewAboutImage,
-      workshopImageAlt: `Instalaciones y servicio de ${params.n}`,
+      workshopImageAlt: isFutbol
+        ? 'Equipo juvenil de fútbol celebrando un campeonato'
+        : `Instalaciones y servicio de ${params.n}`,
       paragraphs: [
         `En ${params.n} nos dedicamos a ofrecer atención cercana, asesoría transparente y soluciones rápidas para quienes nos visitan en ${params.d}.`,
         `Con una valoración de ${cleanRating}★ respaldada por ${cleanReviewCount} opiniones en Google Maps, facilitamos el contacto directo por WhatsApp para que reserves o cotices sin filas ni esperas.`,
@@ -815,16 +889,32 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
     },
     quote: {
       ...base.quote,
+      ...(isFutbol
+        ? {
+            itemFieldPlaceholder: `Ej: ${shortAddress}`,
+            detailsFieldPlaceholder: `Ej: Tiene 11 años, vive en ${shortAddress} y quiere probar en Sub-12...`,
+          }
+        : {}),
       emergencyBox: {
         ...base.quote.emergencyBox,
-        descriptionPrefix: 'Horario de atención:',
-        descriptionHighlight: params.h,
-        descriptionSuffix: `· Contacto directo: ${normalizedPhone.display}.`,
+        ...(isFutbol
+          ? {
+              descriptionPrefix: 'Atención por WhatsApp:',
+              descriptionHighlight: normalizedPhone.display,
+              descriptionSuffix: ' · Respuesta directa del equipo.',
+            }
+          : {
+              descriptionPrefix: 'Horario de atención:',
+              descriptionHighlight: params.h,
+              descriptionSuffix: `· Contacto directo: ${normalizedPhone.display}.`,
+            }),
       },
     },
     testimonials: {
       ...base.testimonials,
-      eyebrow: `Prueba Social · ${cleanRating}★ (${cleanReviewCount} Reseñas)`,
+      eyebrow: isFutbol
+        ? `Voces de la cantera · ${cleanRating}★ (${cleanReviewCount} reseñas)`
+        : `Prueba Social · ${cleanRating}★ (${cleanReviewCount} Reseñas)`,
       reviews: customReviews,
     },
     location: {
@@ -833,13 +923,21 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
       titleAccent: shortAddress,
       titleSuffix: '',
       subtitle: `${params.d} · Horario: ${params.h}. Escríbenos directo por WhatsApp para atención inmediata.`,
-      finalCtaEyebrow: `${params.n} · ${cleanRating}★ en Google`,
-      finalCtaWhatsAppMessage: `Hola ${params.n} 👋 Quiero comunicarme con ustedes desde su página web.`,
+      finalCtaEyebrow: isFutbol
+        ? `Fútbol formativo · ${shortAddress}`
+        : `${params.n} · ${cleanRating}★ en Google`,
+      finalCtaWhatsAppMessage: isFutbol
+        ? `Hola ${params.n} ⚽ Quiero información sobre semilleros, torneos y próximos pasos.`
+        : `Hola ${params.n} 👋 Quiero comunicarme con ustedes desde su página web.`,
     },
     floating: {
       ...base.floating,
-      desktopSublabel: `${cleanRating}★ · WhatsApp Directo`,
-      whatsappMessage: `Hola ${params.n} 👋 Quisiera hacer una consulta desde su página web.`,
+      desktopSublabel: isFutbol
+        ? `Fútbol formativo · ${shortAddress}`
+        : `${cleanRating}★ · WhatsApp Directo`,
+      whatsappMessage: isFutbol
+        ? `Hola ${params.n} ⚽ Quisiera información sobre la academia y las inscripciones.`
+        : `Hola ${params.n} 👋 Quisiera hacer una consulta desde su página web.`,
     },
   };
 

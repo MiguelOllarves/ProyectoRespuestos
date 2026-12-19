@@ -103,6 +103,7 @@ El proyecto funciona como un **motor Multi-Demo White-Label** desplegado en **ht
 | **Servicios Técnicos** | Frío Express Venezuela (A/A a domicilio) | `https://demos-para-ti.vercel.app/demo/frio-express` | `#0EA5E9` + `#0A1420` |
 | **Gastronomía** | La Brasa Urbana Grill & Delivery (Altamira) | `https://demos-para-ti.vercel.app/demo/brasa-urbana` | `#EA580C` + `#140E0B` |
 | **Fundaciones y ONG** | Fundación Gotas de Esperanza Vzla *(Campañas y Donaciones)* | `https://demos-para-ti.vercel.app/demo/gotas-de-esperanza` | `#02A95C` + `#0A3622` |
+| **Fútbol y Academias** | A.F.E.M — Asociación de Fútbol del Estado Mérida *(Cantera, Torneos y Formación)* | `https://demos-para-ti.vercel.app/demo/afem-merida` | `#C9F53F` + `#061711` |
 
 ### Cómo crear una nueva demo para un cliente en 3 minutos
 

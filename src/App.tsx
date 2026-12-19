@@ -18,6 +18,9 @@ const DulceIlusionLanding = lazy(() =>
 const FoundationLanding = lazy(() =>
   import('./components/FoundationLanding').then((m) => ({ default: m.FoundationLanding }))
 );
+const FootballAcademyLanding = lazy(() =>
+  import('./components/FootballAcademyLanding').then((m) => ({ default: m.FootballAcademyLanding }))
+);
 const GastroMenuLanding = lazy(() =>
   import('./components/GastroMenuLanding').then((m) => ({ default: m.GastroMenuLanding }))
 );
@@ -165,6 +168,9 @@ export function App() {
     }
 
     const activeDemo = getDemoBySlug(route.slug) ?? DEMOS[0];
+    if (activeDemo.slug === 'afem-merida' || activeDemo.niche === 'Fútbol y Academias') {
+      return <FootballAcademyLanding key={activeDemo.slug} demo={activeDemo} />;
+    }
     if (activeDemo.slug === 'gotas-de-esperanza' || activeDemo.niche === 'Fundaciones y ONG') {
       return <FoundationLanding key={activeDemo.slug} demo={activeDemo} />;
     }
