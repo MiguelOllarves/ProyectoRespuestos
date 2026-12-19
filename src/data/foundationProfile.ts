@@ -114,17 +114,17 @@ export const GOTAS_ESPERANZA_PROFILE: FoundationProfileData = {
     },
     {
       src: DEFAULT_FOUNDATION_IMAGES.salud,
-      alt: 'Atención pediátrica y acompañamiento solidario en clínica',
+      alt: 'Médico pediatra conversando con un niño y su madre en consulta solidaria',
       caption: 'Apoyo a emergencias médicas, tratamientos y cirugías infantiles',
     },
     {
       src: DEFAULT_FOUNDATION_IMAGES.alimentacion,
-      alt: 'Comedor comunitario sirviendo platos calientes a familias',
+      alt: 'Voluntarios empacando alimentos y latas para donación comunitaria',
       caption: 'Comedores comunitarios y entrega de alimentos nutritivos',
     },
     {
       src: DEFAULT_FOUNDATION_IMAGES.rescate,
-      alt: 'Atención veterinaria a perro y gato rescatados',
+      alt: 'Voluntaria acariciando y cuidando a un gatito rescatado',
       caption: 'Rescate, vacunación y cuidado veterinario de animalitos en situación de calle',
     },
   ],
@@ -150,7 +150,7 @@ export const GOTAS_ESPERANZA_PROFILE: FoundationProfileData = {
       title: 'Comedores comunitarios y platos de esperanza',
       organizerLabel: 'por Equipo Voluntario para Alimentación',
       image: DEFAULT_FOUNDATION_IMAGES.alimentacion,
-      imageAlt: 'Voluntarios sirviendo comida caliente a familias en la comunidad',
+      imageAlt: 'Voluntarios empacando alimentos para familias de la comunidad',
       raisedUsd: 3480,
       goalUsd: 6000,
       donationsCount: 142,
@@ -180,7 +180,7 @@ export const GOTAS_ESPERANZA_PROFILE: FoundationProfileData = {
       title: 'Rescate, curaciones y jornadas veterinarias',
       organizerLabel: 'por Red Animalista Voluntaria',
       image: DEFAULT_FOUNDATION_IMAGES.rescate,
-      imageAlt: 'Voluntaria veterinaria cuidando perrito y gatito rescatados',
+      imageAlt: 'Voluntaria cuidando a un gatito rescatado en jornada veterinaria',
       raisedUsd: 920,
       goalUsd: 2500,
       donationsCount: 47,
@@ -381,11 +381,15 @@ export function getFoundationProfile(demo: DemoConfig, isPreview = false): Found
       accountValue:
         ch.id === 'pago-movil'
           ? `Solicitar datos oficiales · ${demo.identity.phoneDisplay}`
-          : ch.id === 'gofundme'
-            ? 'Enlace GoFundMe oficial de la fundación'
-            : ch.id === 'paypal'
-              ? 'Enlace PayPal oficial de la fundación'
-              : ch.accountValue.replace('gotasdeesperanza', 'fundacion'),
+          : ch.id === 'zelle'
+            ? 'Solicitar correo oficial de Zelle'
+            : ch.id === 'binance'
+              ? 'Solicitar Binance Pay ID oficial'
+              : ch.id === 'gofundme'
+                ? 'Enlace GoFundMe oficial de la fundación'
+                : ch.id === 'paypal'
+                  ? 'Enlace PayPal oficial de la fundación'
+                  : ch.accountValue,
       externalUrl: undefined,
     })),
   };

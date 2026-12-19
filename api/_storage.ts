@@ -251,6 +251,18 @@ export function normalizeNicheKey(raw: unknown): PreviewNicheKey {
   if (val === 'barberia' || val === 'barber') return 'barberia';
   if (val === 'servicios' || val === 'refrigeracion') return 'tecnico';
   if (val === 'restaurante' || val === 'comida') return 'gastronomia';
+  if (
+    val === 'fundaciones' ||
+    val === 'ong' ||
+    val === 'ayuda social' ||
+    val === 'ayuda-social' ||
+    val === 'social' ||
+    val === 'caridad' ||
+    val === 'asociacion' ||
+    val === 'asociacion civil'
+  ) {
+    return 'fundacion';
+  }
   return 'salud';
 }
 

@@ -102,6 +102,7 @@ El proyecto funciona como un **motor Multi-Demo White-Label** desplegado en **ht
 | **Belleza y Barbería** | Barbería Imperial VIP (Las Mercedes) | `https://demos-para-ti.vercel.app/demo/barberia-imperial` | `#D97706` + `#0E0C0A` |
 | **Servicios Técnicos** | Frío Express Venezuela (A/A a domicilio) | `https://demos-para-ti.vercel.app/demo/frio-express` | `#0EA5E9` + `#0A1420` |
 | **Gastronomía** | La Brasa Urbana Grill & Delivery (Altamira) | `https://demos-para-ti.vercel.app/demo/brasa-urbana` | `#EA580C` + `#140E0B` |
+| **Fundaciones y ONG** | Fundación Gotas de Esperanza Vzla *(Campañas y Donaciones)* | `https://demos-para-ti.vercel.app/demo/gotas-de-esperanza` | `#02A95C` + `#0A3622` |
 
 ### Cómo crear una nueva demo para un cliente en 3 minutos
 

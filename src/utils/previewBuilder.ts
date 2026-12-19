@@ -4,6 +4,7 @@ import { brasaUrbanaDemo } from '../data/demos/brasaUrbana.ts';
 import { coronaOdontologiaDemo } from '../data/demos/coronaOdontologia.ts';
 import { dulceIlusionDemo } from '../data/demos/dulceIlusion.ts';
 import { frioExpressDemo } from '../data/demos/frioExpress.ts';
+import { gotasDeEsperanzaDemo } from '../data/demos/gotasDeEsperanza.ts';
 import { salonBellezaDemo } from '../data/demos/salonBelleza.ts';
 import { superShaiDemo } from '../data/demos/superShai.ts';
 import { AGRIDULCE_BRAND } from '../data/pastryProfile.ts';
@@ -18,7 +19,8 @@ export type PreviewNiche =
   | 'tecnico'
   | 'gastronomia'
   | 'pasteleria'
-  | 'reposteria';
+  | 'reposteria'
+  | 'fundacion';
 export type PreviewRenderer =
   | 'corona'
   | 'shai'
@@ -26,6 +28,7 @@ export type PreviewRenderer =
   | 'dulce'
   | 'gastro'
   | 'pastry'
+  | 'foundation'
   | 'default';
 
 export interface SellerLineConfig {
@@ -229,6 +232,15 @@ export const NICHE_TEMPLATES: Record<
     defaultHours: 'Lun a Dom · 9:00 a.m. – 8:00 p.m.',
     baseDemo: dulceIlusionDemo,
   },
+  fundacion: {
+    label: 'Fundaciones / ONG (Solidaridad Verde)',
+    shortLabel: 'Fundaciones / ONG',
+    renderer: 'foundation',
+    defaultBusinessName: 'Fundación Ayuda y Esperanza',
+    defaultAddress: 'Caracas, Venezuela',
+    defaultHours: 'Atención solidaria · Todos los días',
+    baseDemo: gotasDeEsperanzaDemo,
+  },
 };
 
 const MOBILE_PREFIXES = new Set(['412', '414', '416', '422', '424', '426']);
@@ -312,6 +324,19 @@ export function normalizeNicheParam(raw: string | null): PreviewNiche {
     val === 'dulces'
   ) {
     return 'reposteria';
+  }
+  if (
+    val === 'fundacion' ||
+    val === 'fundaciones' ||
+    val === 'ong' ||
+    val === 'ayuda-social' ||
+    val === 'ayuda social' ||
+    val === 'social' ||
+    val === 'caridad' ||
+    val === 'asociacion' ||
+    val === 'asociacion-civil'
+  ) {
+    return 'fundacion';
   }
   return 'salud';
 }
@@ -536,6 +561,36 @@ function buildNeutralReviews(niche: PreviewNiche, businessName: string, address:
     ];
   }
 
+  if (niche === 'fundacion') {
+    return [
+      {
+        id: 'preview-fundacion-1',
+        author: 'Mariana Suárez',
+        role: 'Donante verificada · Comunidad solidaria',
+        rating: 5,
+        featured: true,
+        text: `Dono con total tranquilidad a ${businessName} porque publican cada entrega y muestran con transparencia qué se hace con cada aporte.`,
+        tags: ['Transparencia', 'Confianza', 'Impacto Real'],
+      },
+      {
+        id: 'preview-fundacion-2',
+        author: 'Carlos Villarroel',
+        role: 'Padrino mensual · Caracas',
+        rating: 5,
+        text: `Apoyar desde ${zone} es muy fácil: te atienden directo por WhatsApp y te explican con claridad cómo ayuda tu aporte.`,
+        tags: ['Atención Cercana', 'WhatsApp Rápido'],
+      },
+      {
+        id: 'preview-fundacion-3',
+        author: 'Daniela Pérez',
+        role: 'Voluntaria · Jornadas solidarias',
+        rating: 5,
+        text: `Ver el impacto real de ${businessName} en las comunidades motiva a seguir sumando voluntarios y donaciones cada semana.`,
+        tags: ['Voluntariado', 'Solidaridad'],
+      },
+    ];
+  }
+
   return [
     {
       id: 'preview-gen-1',
@@ -594,6 +649,7 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
 
   const isToroBravo = effectiveNiche === 'gastronomia' && /toro\s*bravo/i.test(params.n);
   const isAgridulce = /agridulce/i.test(params.n);
+  const isFundacion = effectiveNiche === 'fundacion';
 
   // Use text-free stock/clinical photos in preview mode (zero competitor logos!)
   const previewHeroImage = isAgridulce
@@ -638,7 +694,9 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
       ? 'agridulce-sabores'
       : isToroBravo
         ? 'toro-bravo-steak-house'
-        : 'preview',
+        : isFundacion
+          ? slugifyBusinessName(params.n)
+          : 'preview',
     theme: isToroBravo
       ? {
           accent: '#D4963C',
@@ -655,17 +713,25 @@ export function buildDynamicDemoConfig(params: PreviewQueryParams): {
           ? 'Pastelería & Tortas Personalizadas en Caracas'
           : isToroBravo
             ? 'Steak House, Parrillas y Eventos en Fuerte Tiuna'
-            : 'Propuesta Web de Alta Conversión'
+            : isFundacion
+              ? 'Fundación, Donaciones y Ayuda Solidaria'
+              : 'Propuesta Web de Alta Conversión'
       }`,
-      description: `${params.n} en ${effectiveAddress}. Calificación ${cleanRating}★ (${cleanReviewCount} opiniones en Google).`,
+      description: isFundacion
+        ? `${params.n} en ${effectiveAddress}. Campañas verificadas, donaciones seguras y apoyo directo a causas sociales por WhatsApp.`
+        : `${params.n} en ${effectiveAddress}. Calificación ${cleanRating}★ (${cleanReviewCount} opiniones en Google).`,
       ogTitle: `${params.n} | ${
         isAgridulce
           ? 'Tortas Personalizadas & Postres'
           : isToroBravo
             ? 'Cortes a la Parrilla & Eventos'
-            : 'Atención Directa por WhatsApp'
+            : isFundacion
+              ? 'Dona y Apadrina con Transparencia'
+              : 'Atención Directa por WhatsApp'
       }`,
-      ogDescription: `${cleanRating}★ en Google (${cleanReviewCount} reseñas) · ${effectiveAddress} · ${effectiveHoursBadge}`,
+      ogDescription: isFundacion
+        ? `Causas activas, donaciones en USD o Bs BCV y reportes transparentes · ${effectiveAddress}`
+        : `${cleanRating}★ en Google (${cleanReviewCount} reseñas) · ${effectiveAddress} · ${effectiveHoursBadge}`,
     },
     identity: {
       ...base.identity,
