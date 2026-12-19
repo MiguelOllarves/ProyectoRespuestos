@@ -999,6 +999,13 @@ export function detectNicheFromGoogleMaps(rawText: string): PreviewNiche | null 
     return 'reposteria';
   }
   if (
+    /\b(?:fundaci[oó]n|organizaci[oó]n\s+no\s+gubernamental|\bong\b|asociaci[oó]n\s+civil|beneficencia|refugio\s+de\s+animales|ayuda\s+humanitaria)\b/i.test(
+      sample
+    )
+  ) {
+    return 'fundacion';
+  }
+  if (
     /\b(?:restaurante|restaurant|pizzer[ií]a|hamburgueser[ií]a|parrilla|cafeter[ií]a|comida\s+r[aá]pida)\b/i.test(
       sample
     )
@@ -1196,6 +1203,7 @@ export const NICHE_DISCOVERY_KEYWORDS: Record<
   gastronomia: { label: 'Restaurantes / Comida', queryTerm: 'restaurante OR hamburguesas OR pizza' },
   pasteleria: { label: 'Pastelería / Tortas / Postres', queryTerm: '"pasteleria" OR "tortas personalizadas" OR "postres"' },
   reposteria: { label: 'Repostería / Galletas NY', queryTerm: '"reposteria" OR "galletas" OR "cookies" OR "brownies"' },
+  fundacion: { label: 'Fundaciones / ONG / Rescate', queryTerm: '"fundacion" OR "ong" OR "asociacion civil" OR "rescate animal"' },
 };
 
 export type DiscoveryPlatform =

@@ -15,6 +15,9 @@ const CoronaDentalLanding = lazy(() =>
 const DulceIlusionLanding = lazy(() =>
   import('./components/DulceIlusionLanding').then((m) => ({ default: m.DulceIlusionLanding }))
 );
+const FoundationLanding = lazy(() =>
+  import('./components/FoundationLanding').then((m) => ({ default: m.FoundationLanding }))
+);
 const GastroMenuLanding = lazy(() =>
   import('./components/GastroMenuLanding').then((m) => ({ default: m.GastroMenuLanding }))
 );
@@ -162,6 +165,9 @@ export function App() {
     }
 
     const activeDemo = getDemoBySlug(route.slug) ?? DEMOS[0];
+    if (activeDemo.slug === 'gotas-de-esperanza' || activeDemo.niche === 'Fundaciones y ONG') {
+      return <FoundationLanding key={activeDemo.slug} demo={activeDemo} />;
+    }
     if (activeDemo.slug === 'super-shai') {
       return <SuperShaiLanding key={activeDemo.slug} demo={activeDemo} />;
     }

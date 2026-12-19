@@ -8,7 +8,8 @@ export type PreviewNicheKey =
   | 'tecnico'
   | 'gastronomia'
   | 'pasteleria'
-  | 'reposteria';
+  | 'reposteria'
+  | 'fundacion';
 export type StorageProvider = 'redis' | 'none';
 
 export interface StoredPreviewRecord {
@@ -113,6 +114,7 @@ export const PREVIEW_OG_IMAGES: Record<PreviewNicheKey, string> = {
   gastronomia: '/og/preview-exclusiva.jpg',
   pasteleria: '/og/preview-reposteria.jpg',
   reposteria: '/og/preview-reposteria.jpg',
+  fundacion: '/og/fundacion.jpg',
 };
 
 const VALID_NICHES = new Set<PreviewNicheKey>([
@@ -124,10 +126,14 @@ const VALID_NICHES = new Set<PreviewNicheKey>([
   'gastronomia',
   'pasteleria',
   'reposteria',
+  'fundacion',
 ]);
 
 const SLUG_LEGAL_STOPWORDS = new Set(['ca', 'c', 'a', 'sa', 's', 'srl', 'ltda', 'inc', 'llc']);
 const SLUG_GENERIC_STOPWORDS = new Set([
+  'fundacion',
+  'ong',
+  'asociacion',
   'clinica',
   'consultorio',
   'centro',

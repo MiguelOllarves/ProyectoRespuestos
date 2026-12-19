@@ -215,6 +215,30 @@ function renderEmblemArtwork(kind: BrandEmblemKind, accent: string, monogram: st
         </>
       );
 
+    case 'foundation':
+      return (
+        <>
+          <rect width="48" height="48" rx="12" fill="#0A3622" />
+          <rect x="1.5" y="1.5" width="45" height="45" rx="10.5" stroke="#C9F27B" strokeWidth="2" />
+          {/* Sheltering hands / leaves */}
+          <path
+            d="M11 29C11 35 16.5 39 24 39C21 35 18.5 31 18.5 26C15.5 26.5 13 27.5 11 29Z"
+            fill="#02A95C"
+          />
+          <path
+            d="M37 29C37 35 31.5 39 24 39C27 35 29.5 31 29.5 26C32.5 26.5 35 27.5 37 29Z"
+            fill="#02A95C"
+          />
+          {/* Radiant Heart of Hope */}
+          <path
+            d="M24 29.5C24 29.5 15.5 24 15.5 17.8C15.5 14.5 18.1 12 21.1 12C22.7 12 23.6 12.9 24 13.9C24.4 12.9 25.3 12 26.9 12C29.9 12 32.5 14.5 32.5 17.8C32.5 24 24 29.5 24 29.5Z"
+            fill="#C9F27B"
+          />
+          {/* Hope Droplet / Spark */}
+          <circle cx="24" cy="18.2" r="2.2" fill="#0A3622" />
+        </>
+      );
+
     case 'pastry':
       return (
         <>

@@ -106,6 +106,7 @@ const EASY_NICHES: Array<{
   { id: 'gastronomia', emoji: '🍔', label: 'Comida / Café', mapsQuery: 'hamburguesas restaurante' },
   { id: 'pasteleria', emoji: '🎂', label: 'Pastelería / Tortas', mapsQuery: 'pasteleria tortas postres' },
   { id: 'reposteria', emoji: '🍪', label: 'Galletas / Postres', mapsQuery: 'reposteria galletas cookies' },
+  { id: 'fundacion', emoji: '💚', label: 'Fundaciones / ONG', mapsQuery: 'fundacion ong ayuda social' },
 ];
 
 export function EasySalesMode({

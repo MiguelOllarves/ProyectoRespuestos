@@ -15,6 +15,9 @@ const GastroMenuLanding = lazy(() =>
 const PastryBoutiqueLanding = lazy(() =>
   import('./PastryBoutiqueLanding').then((m) => ({ default: m.PastryBoutiqueLanding }))
 );
+const FoundationLanding = lazy(() =>
+  import('./FoundationLanding').then((m) => ({ default: m.FoundationLanding }))
+);
 const LandingPage = lazy(() =>
   import('./LandingPage').then((m) => ({ default: m.LandingPage }))
 );
@@ -266,6 +269,13 @@ export function DynamicPreviewPage({ slug, search, onNavigate }: DynamicPreviewP
           />
         ) : renderer === 'pastry' ? (
           <PastryBoutiqueLanding
+            key={previewKey}
+            demo={demo}
+            isPreview
+            reviewCountLabel={reviewCount}
+          />
+        ) : renderer === 'foundation' ? (
+          <FoundationLanding
             key={previewKey}
             demo={demo}
             isPreview

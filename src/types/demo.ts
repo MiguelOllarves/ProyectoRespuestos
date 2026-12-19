@@ -1,4 +1,5 @@
 export type NicheCategory =
+  | 'Fundaciones y ONG'
   | 'Automotriz'
   | 'Salud y Clínicas'
   | 'Belleza y Barbería'

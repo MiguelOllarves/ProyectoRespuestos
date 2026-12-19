@@ -1,6 +1,7 @@
 import type { NicheCategory } from '../types/demo.ts';
 
 export type BrandEmblemKind =
+  | 'foundation'
   | 'chef'
   | 'automotive'
   | 'dental'
@@ -10,6 +11,9 @@ export type BrandEmblemKind =
   | 'bakery'
   | 'pastry'
   | 'monogram';
+
+const FOUNDATION_CATEGORY_REGEX =
+  /fundaci[oó]n|\bong\b|esperanza|solidari|caridad|beneficencia|asociaci[oó]n\s+civil|rescate\s+animal|humanitar/i;
 
 const BEAUTY_CATEGORY_REGEX =
   /sal[oó]n|belleza|est[eé]tica|u[ñn]as|nail|spa|peluquer|manicur|cejas|pesta[ñn]as/i;
@@ -34,6 +38,8 @@ export function resolveBrandEmblemKind(
 
   if (niche) {
     switch (niche) {
+      case 'Fundaciones y ONG':
+        return 'foundation';
       case 'Gastronomía':
         return 'chef';
       case 'Repostería y Postres':
@@ -50,6 +56,7 @@ export function resolveBrandEmblemKind(
   }
 
   if (!cat) return 'monogram';
+  if (FOUNDATION_CATEGORY_REGEX.test(cat)) return 'foundation';
   if (PASTRY_CAKE_REGEX.test(cat)) return 'pastry';
   if (CHEF_CATEGORY_REGEX.test(cat)) return 'chef';
   if (BAKERY_COOKIE_REGEX.test(cat)) return 'bakery';
