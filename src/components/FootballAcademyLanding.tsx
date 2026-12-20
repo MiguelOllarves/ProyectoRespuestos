@@ -2025,7 +2025,7 @@ export function FootballAcademyLanding({
         </div>
       </section>
 
-      <footer className="bg-[#040F0B] pt-14 pb-28 text-emerald-50/70 lg:pb-14">
+      <footer className="bg-[#040F0B] pt-14 pb-28 text-emerald-50/70">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.25fr_0.65fr_0.8fr_0.8fr]">
             <div className="max-w-sm">
