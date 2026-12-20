@@ -1,27 +1,17 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
-  CheckCircle2,
-  ClipboardPaste,
   Cloud,
   Copy,
   ExternalLink,
   Flame,
-  MapPin,
-  Phone,
-  SkipForward,
   Smartphone,
   Sparkles,
-  Star,
-  Trash2,
 } from 'lucide-react';
 import {
   SOCIAL_SOURCE_META,
   appendOwnerParam,
   buildFollowUpPitch,
-  buildQuickWhatsAppPitch,
   buildWhatsAppDirectHref,
   formatDueLabelEs,
   formatRelativeTimeEs,
@@ -32,11 +22,7 @@ import {
   type WhatsAppLaunchMode,
 } from '../utils/crmStore';
 import { buildMobileSyncUrl } from '../utils/crmCloudSync';
-import {
-  SAMPLE_GOOGLE_MAPS_DUMP,
-  buildSocialDiscoveryUrl,
-  type ParsedProspect,
-} from '../utils/googleMapsParser';
+import type { ParsedProspect } from '../utils/googleMapsParser';
 import {
   NICHE_TEMPLATES,
   buildPreviewUrl,
@@ -46,6 +32,7 @@ import {
   slugifyBusinessName,
   type PreviewNiche,
 } from '../utils/previewBuilder';
+import { GlobalMassiveFinder } from './GlobalMassiveFinder';
 import { WhatsAppIcon } from './Icons';
 import { ProspectorCrmBoard } from './ProspectorCrmBoard';
 import { SalesScriptsPanel } from './SalesScriptsPanel';
@@ -60,16 +47,16 @@ interface EasySalesModeProps {
   onChangeZone: (zone: string) => void;
   rawText: string;
   onChangeRawText: (text: string) => void;
-  whatsappLeads: ParsedProspect[];
-  otherLeads: ParsedProspect[];
-  otherLeadsCount: number;
+  pastedLeads: ParsedProspect[];
+  scannedLeads: ParsedProspect[];
+  onChangeScannedLeads: (next: ParsedProspect[]) => void;
   contactedMap: Record<string, boolean>;
   onMarkContacted: (id: string, value: boolean) => void;
   resolveEffectiveLead: (lead: ParsedProspect) => ParsedProspect;
   getPreviewLink: (lead: ParsedProspect, extraPublished?: Record<string, string>) => string;
   publishLeadsBatch: (leads: ParsedProspect[]) => Promise<Record<string, string>>;
-  publishedSlugs: Record<string, string>;
-  getPublishKey: (lead: ParsedProspect, slugOverride?: string) => string;
+  customPhones?: Record<string, string>;
+  onUpdateCustomPhone?: (id: string, rawPhone: string) => void;
   storageStatus: 'checking' | 'ready' | 'unconfigured';
   waMode: WhatsAppLaunchMode;
   priceUsd: number;
@@ -118,16 +105,16 @@ export function EasySalesMode({
   onChangeZone,
   rawText,
   onChangeRawText,
-  whatsappLeads,
-  otherLeads,
-  otherLeadsCount,
+  pastedLeads,
+  scannedLeads,
+  onChangeScannedLeads,
   contactedMap,
   onMarkContacted,
   resolveEffectiveLead,
   getPreviewLink,
   publishLeadsBatch,
-  publishedSlugs,
-  getPublishKey,
+  customPhones,
+  onUpdateCustomPhone,
   storageStatus,
   waMode,
   priceUsd,
@@ -149,7 +136,7 @@ export function EasySalesMode({
   onClearCrm,
   onImportCrmLeads,
 }: EasySalesModeProps) {
-  const [easyTab, setEasyTab] = useState<'express' | 'maps' | 'collect'>('express');
+  const [easyTab, setEasyTab] = useState<'express' | 'maps' | 'collect'>('maps');
   const [crmSubMode, setCrmSubMode] = useState<'followup' | 'crm'>('followup');
 
   // Express 10s Page Creator State
@@ -171,11 +158,6 @@ export function EasySalesMode({
   } | null>(null);
   const [isCreatingExpress, setIsCreatingExpress] = useState(false);
 
-  // Maps & Social 1-by-1 Queue State
-  const [queueSourceTab, setQueueSourceTab] = useState<'whatsapp' | 'social'>('whatsapp');
-  const [queueOnlyPending, setQueueOnlyPending] = useState(true);
-  const [queueIndex, setQueueIndex] = useState(0);
-  const [pasteNotice, setPasteNotice] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [nowSnapshot] = useState(() => Date.now());
@@ -196,16 +178,6 @@ export function EasySalesMode({
     return sortCrmLeadsByUrgency(active, effectiveNow)[0] ?? null;
   }, [crmLeads, effectiveNow]);
 
-  const activeRawQueue = queueSourceTab === 'social' ? otherLeads : whatsappLeads;
-
-  const queueLeads = useMemo(() => {
-    if (!queueOnlyPending) return activeRawQueue;
-    return activeRawQueue.filter((l) => !contactedMap[l.id]);
-  }, [activeRawQueue, contactedMap, queueOnlyPending]);
-
-  const safeQueueIndex = queueLeads.length > 0 ? Math.min(queueIndex, queueLeads.length - 1) : 0;
-  const currentQueueLead = queueLeads[safeQueueIndex] ?? null;
-
   const mobileSyncUrl = buildMobileSyncUrl(origin, workspaceKey);
   const mobileSyncViaWa = buildWhatsAppDirectHref(
     activeSeller.whatsapp,
@@ -213,11 +185,9 @@ export function EasySalesMode({
     waMode
   );
 
-  const goalPct = Math.min(100, Math.round((progress.closedTodayUsd / 100) * 100));
+  const dailyGoalTarget = Math.max(150, priceUsd);
+  const goalPct = Math.min(100, Math.round((progress.closedTodayUsd / dailyGoalTarget) * 100));
   const selectedNicheMeta = EASY_NICHES.find((item) => item.id === niche) ?? EASY_NICHES[0];
-  const googleMapsSearchHref = `https://www.google.com/maps/search/${encodeURIComponent(
-    `${selectedNicheMeta.mapsQuery} en ${radarZone || 'Caracas'} Venezuela`
-  )}`;
 
   const handleCopyValue = async (key: string, value: string) => {
     try {
@@ -342,61 +312,18 @@ export function EasySalesMode({
     }
   };
 
-  const handlePasteFromClipboard = async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text.trim()) {
-        setPasteNotice('Tu portapapeles está vacío. Primero copia resultados en Google Maps.');
-        return;
-      }
-      onChangeRawText(text);
-      setQueueIndex(0);
-      setPasteNotice('¡Listo! Ya limpié los resultados abajo.');
-      window.setTimeout(() => setPasteNotice(null), 3000);
-    } catch {
-      setPasteNotice('No pude leer automático: haz clic en la caja de abajo y presiona Ctrl+V.');
-    }
-  };
-
-  const handleQueueSendAndNext = async (lead: ParsedProspect) => {
-    const eff = resolveEffectiveLead(lead);
-    const pubKey = getPublishKey(lead);
-    let extraPublished: Record<string, string> | undefined;
-    if (storageStatus === 'ready' && !publishedSlugs[pubKey]) {
-      extraPublished = await publishLeadsBatch([lead]);
-    }
-    const url = getPreviewLink(lead, extraPublished);
-    const pitch = buildQuickWhatsAppPitch({
-      businessName: eff.name,
-      previewUrl: url,
-    });
-    const waHref = buildWhatsAppDirectHref(eff.whatsappNumber, pitch, waMode);
-
-    onMarkContacted(lead.id, true);
-    onSaveProspectToCrm(lead, 'whatsapp', url);
-    onRecordSend();
-
-    if (typeof window !== 'undefined') {
-      window.open(waHref, waMode === 'desktop' ? '_self' : '_blank', 'noopener,noreferrer');
-    }
-
-    if (!queueOnlyPending) {
-      setQueueIndex((prev) => Math.min(queueLeads.length - 1, prev + 1));
-    }
-  };
-
   const canSubmitExpress = expressName.trim().length >= 2;
 
   return (
     <div className="space-y-6">
-      {/* Daily $100 Goal + Cloud Sync Bar */}
+      {/* Daily Goal + Cloud Sync Bar */}
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 dark:border-white/10 dark:bg-[#141820] dark:shadow-none">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-black text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>TU META DE HOY: $100 USD</span>
+                <span>TU META DE HOY: ${dailyGoalTarget} USD</span>
               </span>
 
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:border-white/15 dark:bg-white/5 dark:text-slate-300">
@@ -415,7 +342,7 @@ export function EasySalesMode({
               <p className="font-display text-3xl font-black text-slate-900 dark:text-white">
                 ${progress.closedTodayUsd}{' '}
                 <span className="text-base font-bold text-slate-500 dark:text-slate-400">
-                  / $100 hoy
+                  / ${dailyGoalTarget} hoy
                 </span>
               </p>
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -560,14 +487,14 @@ export function EasySalesMode({
           }`}
         >
           <span className="font-display text-base font-black">
-            🗺️ Buscar Clientes (1 · 2 · 3)
+            🌎 Buscar Clientes Mundial + IA
           </span>
           <span
             className={`mt-1 text-xs ${
               easyTab === 'maps' ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
-            Copia de Google Maps y envía WhatsApp uno por uno
+            Escanea todo internet · Sin Web, Con Web y Recomendados IA
           </span>
         </button>
 
@@ -588,7 +515,7 @@ export function EasySalesMode({
               easyTab === 'collect' ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
-            Mira quién abrió su demo y responde para cobrar $100
+            Mira quién abrió su demo y responde para cobrar ${dailyGoalTarget}
           </span>
         </button>
       </div>
@@ -787,406 +714,31 @@ export function EasySalesMode({
         </section>
       )}
 
-      {/* TAB 2: MAPS 1-2-3 + 1-BY-1 QUEUE */}
+      {/* TAB 2: WORLDWIDE MASSIVE FINDER + AI QUALIFIER */}
       {easyTab === 'maps' && (
-        <div className="space-y-6">
-          {/* Steps 1 & 2 Side by Side */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Step 1 */}
-            <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5 dark:border-white/10 dark:bg-[#141820] dark:shadow-none">
-              <span className="inline-flex rounded-full bg-sky-100 px-3 py-1 text-[11px] font-black text-sky-800 dark:bg-sky-500/20 dark:text-sky-300">
-                PASO 1 · BUSCAR
-              </span>
-              <h2 className="mt-2 font-display text-lg font-black text-slate-900 dark:text-white">
-                Elige negocio y abre Google Maps
-              </h2>
-
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {EASY_NICHES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onSelectNiche(item.id)}
-                    className={`cursor-pointer rounded-xl border px-2 py-2 text-center text-[11px] font-bold transition-colors ${
-                      niche === item.id
-                        ? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300'
-                    }`}
-                  >
-                    <span className="block text-base">{item.emoji}</span>
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-3">
-                <VenezuelaLocationPicker
-                  idPrefix="maps-loc"
-                  title="Estado, Ciudad y Mapa de Búsqueda"
-                  value={radarZone}
-                  onChange={onChangeZone}
-                  nicheSearchTerm={selectedNicheMeta.mapsQuery}
-                  nicheLabel={selectedNicheMeta.label}
-                  defaultMapOpen={true}
-                />
-              </div>
-
-              <div className="mt-4 flex flex-col gap-2">
-                <a
-                  href={googleMapsSearchHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-sky-600 px-4 py-3 font-display text-xs font-black text-white shadow-md transition-colors hover:bg-sky-500 sm:text-sm"
-                >
-                  <MapPin className="h-4 w-4 shrink-0" />
-                  <span>1. Abrir Google Maps</span>
-                </a>
-
-                <div className="grid grid-cols-2 gap-1.5">
-                  <a
-                    href={buildSocialDiscoveryUrl('ig-wa', niche, radarZone)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-pink-200 bg-pink-50 px-2.5 py-2 text-[11px] font-extrabold text-pink-800 hover:bg-pink-100 dark:border-pink-500/35 dark:bg-pink-500/12 dark:text-pink-200"
-                  >
-                    <span>📸 Instagram</span>
-                  </a>
-                  <a
-                    href={buildSocialDiscoveryUrl('tiktok', niche, radarZone)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-cyan-200 bg-cyan-50 px-2.5 py-2 text-[11px] font-extrabold text-cyan-900 hover:bg-cyan-100 dark:border-cyan-500/35 dark:bg-cyan-500/12 dark:text-cyan-200"
-                  >
-                    <span>🎵 TikTok</span>
-                  </a>
-                  <a
-                    href={buildSocialDiscoveryUrl('facebook', niche, radarZone)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-2 text-[11px] font-extrabold text-blue-800 hover:bg-blue-100 dark:border-blue-500/35 dark:bg-blue-500/12 dark:text-blue-200"
-                  >
-                    <span>📘 Facebook</span>
-                  </a>
-                  <a
-                    href={buildSocialDiscoveryUrl('telegram', niche, radarZone)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-2 text-[11px] font-extrabold text-sky-800 hover:bg-sky-100 dark:border-sky-500/35 dark:bg-sky-500/12 dark:text-sky-200"
-                  >
-                    <span>✈️ Telegram</span>
-                  </a>
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                En Google Maps presiona <strong>Ctrl+A</strong> y luego <strong>Ctrl+C</strong> para copiar la lista completa.
-              </p>
-            </section>
-
-            {/* Step 2 */}
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7 dark:border-white/10 dark:bg-[#141820] dark:shadow-none">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-[11px] font-black text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                    PASO 2 · PEGAR Y LIMPIAR
-                  </span>
-                  <h2 className="mt-2 font-display text-lg font-black text-slate-900 dark:text-white">
-                    Pega aquí y sacamos solo los clientes con WhatsApp
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handlePasteFromClipboard()}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-black text-white hover:bg-slate-700 dark:bg-white dark:text-[#0B0D11]"
-                  >
-                    <ClipboardPaste className="h-3.5 w-3.5" />
-                    <span>2. Pegar lo copiado</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onChangeRawText(SAMPLE_GOOGLE_MAPS_DUMP);
-                      setQueueIndex(0);
-                    }}
-                    className="cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-[#1C222D] dark:text-slate-200"
-                  >
-                    Ejemplo
-                  </button>
-                  {rawText && (
-                    <button
-                      type="button"
-                      onClick={() => onChangeRawText('')}
-                      aria-label="Limpiar caja de texto"
-                      className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-red-200 bg-red-50 p-2 text-red-600 hover:bg-red-100 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {pasteNotice && (
-                <p className="mt-2 text-xs font-bold text-sky-700 dark:text-sky-300">
-                  {pasteNotice}
-                </p>
-              )}
-
-              <textarea
-                aria-label="Pegar resultados de Google Maps en Modo Fácil"
-                rows={5}
-                value={rawText}
-                onChange={(e) => {
-                  onChangeRawText(e.target.value);
-                  setQueueIndex(0);
-                }}
-                placeholder="Haz clic aquí y presiona Ctrl+V para pegar los resultados de Google Maps..."
-                className="prospector-input mt-3 w-full resize-y rounded-2xl p-3.5 font-mono text-xs"
-              />
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-extrabold text-emerald-700 dark:text-emerald-400">
-                  ✅ Con WhatsApp: {whatsappLeads.length}
-                </span>
-                {otherLeadsCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQueueSourceTab('social');
-                      setQueueIndex(0);
-                    }}
-                    className="cursor-pointer font-bold text-pink-700 underline hover:text-pink-600 dark:text-pink-300"
-                  >
-                    📱 Ver {otherLeadsCount} en Redes Sociales (IG / FB / TikTok / TG)
-                  </button>
-                )}
-              </div>
-            </section>
-          </div>
-
-          {/* Step 3: 1-by-1 Focused Card */}
-          <section className="rounded-3xl border-2 border-emerald-300 bg-white p-5 shadow-sm sm:p-7 dark:border-emerald-500/40 dark:bg-[#141820] dark:shadow-none">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-black text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
-                  PASO 3 · ENVIAR UNO POR UNO
-                </span>
-                <h2 className="mt-1.5 font-display text-xl font-black text-slate-900 dark:text-white">
-                  Tu fila de clientes para hoy
-                </h2>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-[#0E1219]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQueueSourceTab('whatsapp');
-                      setQueueIndex(0);
-                    }}
-                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
-                      queueSourceTab === 'whatsapp'
-                        ? 'bg-[#25D366] text-white'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                    }`}
-                  >
-                    💬 WhatsApp ({whatsappLeads.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQueueSourceTab('social');
-                      setQueueIndex(0);
-                    }}
-                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
-                      queueSourceTab === 'social'
-                        ? 'bg-pink-600 text-white'
-                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                    }`}
-                  >
-                    📱 Redes Sociales ({otherLeads.length})
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQueueOnlyPending((prev) => !prev);
-                    setQueueIndex(0);
-                  }}
-                  className={`cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
-                    queueOnlyPending
-                      ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
-                      : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-white/15 dark:bg-[#0E1219] dark:text-slate-300'
-                  }`}
-                >
-                  {queueOnlyPending ? '✓ Solo pendientes por escribir' : 'Mostrando todos'}
-                </button>
-
-                {queueLeads.length > 0 && (
-                  <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold dark:border-white/10 dark:bg-[#0E1219]">
-                    <button
-                      type="button"
-                      disabled={safeQueueIndex === 0}
-                      onClick={() => setQueueIndex((prev) => Math.max(0, prev - 1))}
-                      aria-label="Cliente anterior"
-                      className={`rounded-lg p-1 ${
-                        safeQueueIndex === 0
-                          ? 'cursor-not-allowed opacity-35'
-                          : 'cursor-pointer hover:bg-slate-200 dark:hover:bg-white/10'
-                      }`}
-                    >
-                      <ArrowLeft className="h-4 w-4" />
-                    </button>
-                    <span className="px-2">
-                      Cliente {safeQueueIndex + 1} de {queueLeads.length}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={safeQueueIndex >= queueLeads.length - 1}
-                      onClick={() =>
-                        setQueueIndex((prev) => Math.min(queueLeads.length - 1, prev + 1))
-                      }
-                      aria-label="Siguiente cliente"
-                      className={`rounded-lg p-1 ${
-                        safeQueueIndex >= queueLeads.length - 1
-                          ? 'cursor-not-allowed opacity-35'
-                          : 'cursor-pointer hover:bg-slate-200 dark:hover:bg-white/10'
-                      }`}
-                    >
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {!currentQueueLead ? (
-              <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center dark:border-white/15 dark:bg-[#0E1219]">
-                <p className="font-display text-base font-black text-slate-900 dark:text-white">
-                  {whatsappLeads.length === 0
-                    ? 'Pega resultados arriba (o presiona "Ejemplo") para ver tu primer cliente aquí'
-                    : '¡Genial! Ya le escribiste a todos los clientes de esta lista 🎉'}
-                </p>
-                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  {whatsappLeads.length === 0
-                    ? 'En cuanto pegues, aparecerá aquí un cliente gigante a la vez listo para enviar.'
-                    : 'Ve a la pestaña "Quién Vio + Cobrar" para atender al primero que abra tu página.'}
-                </p>
-              </div>
-            ) : (
-              (() => {
-                const eff = resolveEffectiveLead(currentQueueLead);
-                const previewUrl = getPreviewLink(currentQueueLead);
-                const isSent = Boolean(contactedMap[currentQueueLead.id]);
-
-                return (
-                  <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6 dark:border-white/10 dark:bg-[#0E1219]">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
-                            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-                            <span>
-                              {eff.rating} ({eff.reviewsCount})
-                            </span>
-                          </span>
-                          <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-bold text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">
-                            {selectedNicheMeta.label}
-                          </span>
-                          {isSent && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>Ya enviado</span>
-                            </span>
-                          )}
-                        </div>
-
-                        <h3 className="mt-2.5 font-display text-2xl font-black text-slate-900 dark:text-white">
-                          {eff.name}
-                        </h3>
-                        <div className="mt-2 space-y-1 text-sm text-slate-600 dark:text-slate-300">
-                          <p className="flex items-center gap-2">
-                            <Phone className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                            <span className="font-mono font-bold text-slate-900 dark:text-white">
-                              {eff.phoneDisplay}
-                            </span>
-                          </p>
-                          <p className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4 text-[#EB0A1E]" />
-                            <span>{eff.address}</span>
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <a
-                          href={appendOwnerParam(previewUrl)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-4 py-3.5 text-xs font-extrabold text-slate-800 transition-colors hover:border-sky-400 hover:bg-sky-50 dark:border-white/15 dark:bg-[#141820] dark:text-white"
-                        >
-                          <ExternalLink className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-                          <span>👀 Ver su página</span>
-                        </a>
-
-                        {eff.whatsappNumber ? (
-                          <button
-                            type="button"
-                            onClick={() => void handleQueueSendAndNext(currentQueueLead)}
-                            className="inline-flex cursor-pointer items-center gap-2 rounded-2xl bg-[#25D366] px-6 py-3.5 font-display text-sm font-black text-white shadow-lg shadow-[#25D366]/25 transition-all hover:-translate-y-0.5 hover:bg-[#1ebe5b]"
-                          >
-                            <WhatsAppIcon className="h-4 w-4 shrink-0" />
-                            <span>💬 Enviar WhatsApp y pasar al siguiente</span>
-                          </button>
-                        ) : null}
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (queueLeads.length > 1) {
-                              setQueueIndex((prev) => (prev + 1) % queueLeads.length);
-                            }
-                          }}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-3.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-white/15 dark:bg-[#141820] dark:text-slate-300"
-                        >
-                          <SkipForward className="h-4 w-4" />
-                          <span>Saltar</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="mt-4">
-                      <SocialShareKit
-                        variant="full"
-                        title="O envíale su página por cualquiera de sus redes sociales:"
-                        businessName={eff.name}
-                        previewUrl={previewUrl}
-                        nicheLabel={selectedNicheMeta.label}
-                        whatsappNumber={eff.whatsappNumber}
-                        waMode={waMode}
-                        instagramHandle={eff.instagramHandle}
-                        tiktokHandle={eff.tiktokHandle}
-                        facebookHandle={eff.facebookHandle}
-                        facebookUrl={eff.facebookUrl}
-                        telegramHandle={eff.telegramHandle}
-                        zone={radarZone || 'Caracas'}
-                        onShared={(channel, trackedUrl) => {
-                          onSaveProspectToCrm(currentQueueLead, channel, trackedUrl);
-                          onMarkContacted(currentQueueLead.id, true);
-                          if (channel === 'whatsapp') onRecordSend();
-                          if (!queueOnlyPending && queueLeads.length > 1) {
-                            setQueueIndex((prev) => (prev + 1) % queueLeads.length);
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })()
-            )}
-          </section>
-        </div>
+        <GlobalMassiveFinder
+          origin={origin}
+          niche={niche}
+          onSelectNiche={onSelectNiche}
+          radarZone={radarZone}
+          onChangeZone={onChangeZone}
+          rawText={rawText}
+          onChangeRawText={onChangeRawText}
+          pastedLeads={pastedLeads}
+          scannedLeads={scannedLeads}
+          onChangeScannedLeads={onChangeScannedLeads}
+          contactedMap={contactedMap}
+          onMarkContacted={onMarkContacted}
+          resolveEffectiveLead={resolveEffectiveLead}
+          getPreviewLink={(lead) => getPreviewLink(lead)}
+          waMode={waMode}
+          priceUsd={priceUsd}
+          activeSellerWhatsapp={activeSeller.whatsapp}
+          onSaveProspectToCrm={onSaveProspectToCrm}
+          onRecordSend={onRecordSend}
+          customPhones={customPhones}
+          onUpdateCustomPhone={onUpdateCustomPhone}
+        />
       )}
 
       {/* TAB 3: WHO VIEWED + COLLECT + SCRIPTS */}

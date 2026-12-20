@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { AgencyMobileBottomNav } from '../components/AgencyMobileBottomNav';
 import { EasySalesMode } from '../components/EasySalesMode';
+import { GlobalMassiveFinder } from '../components/GlobalMassiveFinder';
 import { InstagramIcon, WhatsAppIcon } from '../components/Icons';
 import { ProspectorCrmBoard } from '../components/ProspectorCrmBoard';
 import { ThemeToggle } from '../components/ThemeToggle';
@@ -93,6 +94,19 @@ const STORAGE_ACTIVE_SELLER_KEY = 'maom_prospector_active_seller_v1';
 const STORAGE_CUSTOM_SELLER_KEY = 'maom_prospector_custom_seller_v1';
 const STORAGE_DAILY_SENDS_KEY = 'maom_prospector_daily_sends_v1';
 const STORAGE_UI_MODE_KEY = 'maom_prospector_ui_mode_v1';
+const STORAGE_GLOBAL_SCANNED_KEY = 'maom_global_scanned_leads_v1';
+
+function loadSavedScannedLeads(): ParsedProspect[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_GLOBAL_SCANNED_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ParsedProspect[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 type ProspectorUiMode = 'easy' | 'expert';
 
@@ -231,7 +245,12 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     'idle'
   );
   const pushTimerRef = useRef<number | null>(null);
-  const [activeTab, setActiveTab] = useState<'whatsapp' | 'other' | 'website' | 'followup' | 'crm'>('whatsapp');
+  const [scannedLeads, setScannedLeads] = useState<ParsedProspect[]>(() =>
+    loadSavedScannedLeads()
+  );
+  const [activeTab, setActiveTab] = useState<
+    'global' | 'whatsapp' | 'other' | 'website' | 'followup' | 'crm'
+  >('global');
   const [crmLeads, setCrmLeads] = useState<CrmLeadRecord[]>(() => loadCrmLeads());
   const [previewStatsBySlug, setPreviewStatsBySlug] = useState<Record<string, PreviewStatsDto>>({});
   const [isSyncingStats, setIsSyncingStats] = useState(false);
@@ -410,6 +429,15 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       }
     }
   };
+
+  const updateScannedLeads = useCallback((next: ParsedProspect[]) => {
+    setScannedLeads(next);
+    try {
+      window.localStorage.setItem(STORAGE_GLOBAL_SCANNED_KEY, JSON.stringify(next.slice(0, 300)));
+    } catch {
+      // ignore quota errors
+    }
+  }, []);
 
   const markContacted = (id: string, value: boolean) => {
     persistContacted({ ...contactedMap, [id]: value });
@@ -1067,10 +1095,10 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               </div>
               <div className="min-w-0">
                 <p className="truncate font-display text-xs font-black tracking-tight text-slate-900 sm:text-base dark:text-white">
-                  PROSPECTOR <span className="hidden text-[#EB0A1E] sm:inline">GOOGLE MAPS</span>
+                  PROSPECTOR <span className="hidden text-[#EB0A1E] sm:inline">MUNDIAL IA</span>
                 </p>
                 <p className="hidden truncate text-[11px] font-medium text-slate-500 sm:block dark:text-slate-400">
-                  Motor de prospección masiva · Demos dinámicas en /preview
+                  Buscador masivo global · Sin Web, Con Web y Demos en /preview
                 </p>
               </div>
             </div>
@@ -1163,16 +1191,16 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             onChangeZone={updateRadarZone}
             rawText={rawText}
             onChangeRawText={handleRawTextChange}
-            whatsappLeads={parsed.whatsappLeads}
-            otherLeads={parsed.otherLeads}
-            otherLeadsCount={parsed.otherLeads.length}
+            pastedLeads={[...parsed.whatsappLeads, ...parsed.otherLeads, ...parsed.websiteLeads]}
+            scannedLeads={scannedLeads}
+            onChangeScannedLeads={updateScannedLeads}
             contactedMap={contactedMap}
             onMarkContacted={markContacted}
             resolveEffectiveLead={resolveEffectiveLead}
             getPreviewLink={getPreviewLink}
             publishLeadsBatch={publishLeadsBatch}
-            publishedSlugs={publishedSlugs}
-            getPublishKey={getPublishKey}
+            customPhones={customPhones}
+            onUpdateCustomPhone={updateCustomPhone}
             storageStatus={storageStatus}
             waMode={waMode}
             priceUsd={priceUsd}
@@ -1769,6 +1797,19 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => setActiveTab('global')}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm ${
+                activeTab === 'global'
+                  ? 'bg-[#EB0A1E] text-white shadow-lg shadow-[#EB0A1E]/25'
+                  : 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/12 dark:text-rose-200'
+              }`}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>Buscador Mundial + IA ({scannedLeads.length + parsed.whatsappLeads.length + parsed.otherLeads.length + parsed.websiteLeads.length})</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab('whatsapp')}
               className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all sm:text-sm ${
                 activeTab === 'whatsapp'
@@ -1834,7 +1875,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           </div>
 
           {/* Search, Status Filter & Export */}
-          {activeTab !== 'followup' && activeTab !== 'crm' && (
+          {activeTab !== 'followup' && activeTab !== 'crm' && activeTab !== 'global' && (
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
@@ -1908,7 +1949,36 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
         </section>
 
         {/* Prospects Board or CRM Follow-Up View */}
-        {activeTab === 'followup' || activeTab === 'crm' ? (
+        {activeTab === 'global' ? (
+          <div className="mt-6">
+            <GlobalMassiveFinder
+              origin={origin}
+              niche={niche}
+              onSelectNiche={(nextNiche) => selectNiche(nextNiche, false)}
+              radarZone={radarZone}
+              onChangeZone={updateRadarZone}
+              rawText={rawText}
+              onChangeRawText={handleRawTextChange}
+              pastedLeads={[...parsed.whatsappLeads, ...parsed.otherLeads, ...parsed.websiteLeads]}
+              scannedLeads={scannedLeads}
+              onChangeScannedLeads={updateScannedLeads}
+              contactedMap={contactedMap}
+              onMarkContacted={markContacted}
+              resolveEffectiveLead={resolveEffectiveLead}
+              getPreviewLink={(lead) => getPreviewLink(lead)}
+              waMode={waMode}
+              priceUsd={priceUsd}
+              includePrice={includePrice}
+              includeClosingHook={includeClosingHook}
+              closingHookText={closingHookText}
+              activeSellerWhatsapp={activeSeller.whatsapp}
+              onSaveProspectToCrm={saveProspectToCrm}
+              onRecordSend={recordSendForActiveLine}
+              customPhones={customPhones}
+              onUpdateCustomPhone={updateCustomPhone}
+            />
+          </div>
+        ) : activeTab === 'followup' || activeTab === 'crm' ? (
           <ProspectorCrmBoard
             mode={activeTab}
             leads={crmLeads}

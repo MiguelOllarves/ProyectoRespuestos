@@ -6,7 +6,31 @@ import {
   type PreviewNiche,
 } from './previewBuilder.ts';
 
-export type ProspectSource = 'maps' | 'instagram' | 'tiktok' | 'facebook' | 'telegram';
+export type ProspectSource =
+  | 'maps'
+  | 'instagram'
+  | 'tiktok'
+  | 'facebook'
+  | 'telegram'
+  | 'osm'
+  | 'nominatim'
+  | 'web';
+
+export interface LeadWebAudit {
+  url: string;
+  reachable: boolean;
+  status: number;
+  isHttps: boolean;
+  loadMs: number;
+  hasMobileViewport: boolean;
+  hasWhatsAppLink: boolean;
+  hasContactForm: boolean;
+  hasSocialLinks: boolean;
+  hasSeoDescription: boolean;
+  title?: string;
+  issues: string[];
+  upsellAngle: string;
+}
 
 export interface ParsedProspect {
   id: string;
@@ -24,11 +48,24 @@ export interface ParsedProspect {
   hasWebsite: boolean;
   source?: ProspectSource;
   mapsUrl?: string;
+  email?: string;
+  websiteUrl?: string;
+  bioLinkUrl?: string;
   instagramHandle?: string;
   tiktokHandle?: string;
   facebookUrl?: string;
   facebookHandle?: string;
   telegramHandle?: string;
+  linkedinUrl?: string;
+  youtubeUrl?: string;
+  xHandle?: string;
+  country?: string;
+  countryCode?: string;
+  city?: string;
+  categoryLabel?: string;
+  detectedNiche?: PreviewNiche;
+  isChain?: boolean;
+  audit?: LeadWebAudit;
   rawBlock: string;
 }
 
@@ -57,8 +94,15 @@ const GOOGLE_MAPS_URL_RE =
 const MAPS_OR_SOCIAL_URL_RE =
   /https?:\/\/(?:www\.|m\.)?(?:google\.com\/maps[^\s)]*|maps\.app\.goo\.gl[^\s)]*|goo\.gl\/maps[^\s)]*|maps\.google\.[^\s)]*|maps\b[^\s)]*|instagram\.com[^\s)]*|facebook\.com[^\s)]*|fb\.com[^\s)]*|fb\.me[^\s)]*|m\.me[^\s)]*|tiktok\.com[^\s)]*|t\.me[^\s)]*|telegram\.me[^\s)]*|wa\.me[^\s)]*|wa\.link[^\s)]*|api\.whatsapp\.com[^\s)]*|linktr\.ee[^\s)]*|bio\.site[^\s)]*|beacons\.ai[^\s)]*|bit\.ly[^\s)]*|taplink\.cc[^\s)]*)|\bapp\.goo\.gl\/[^\s)]+/gi;
 
+const INTL_PHONE_RE =
+  /(?:\+|00)(1|3[0-9]|4[0-9]|5[1-8]|6[0-6]|8[1246]|9[0-8]|50[2-7]|59[1-8]|971)[\s.-]?\(?(\d{1,4})\)?[\s.-]?(\d{3,4})[\s.-]?(\d{3,4})(?:[\s.-]?(\d{1,3}))?\b/;
+const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,10}/i;
+const URL_ANY_RE = /https?:\/\/[^\s)>"']+/gi;
+const SOCIAL_ONLY_HOST_RE =
+  /(?:^|\.)(?:instagram\.com|facebook\.com|fb\.com|fb\.me|m\.me|tiktok\.com|linktr\.ee|bio\.site|beacons\.ai|taplink\.cc|wa\.me|api\.whatsapp\.com|wa\.link|t\.me|telegram\.me|youtube\.com|youtu\.be|twitter\.com|x\.com|linkedin\.com|bit\.ly|tinyurl\.com|google\.com|maps\.google\.|maps\.app\.goo\.gl|goo\.gl)$/i;
+
 const WA_LINK_PHONE_RE =
-  /(?:wa\.me\/|api\.whatsapp\.com\/send\?[^)\s]*phone=)\+?58(4(?:12|14|16|22|24|26)\d{7})\b/i;
+  /(?:wa\.me\/|api\.whatsapp\.com\/send\?[^)\s]*phone=)\+?(\d{10,15})\b/i;
 
 const IG_RESERVED_PATHS = new Set([
   'p',
@@ -134,17 +178,63 @@ function cleanLine(line: string): string {
 
 function extractSocialContacts(block: string): {
   source?: ProspectSource;
+  email?: string;
+  websiteUrl?: string;
+  bioLinkUrl?: string;
   instagramHandle?: string;
   tiktokHandle?: string;
   facebookUrl?: string;
   facebookHandle?: string;
   telegramHandle?: string;
+  linkedinUrl?: string;
+  youtubeUrl?: string;
+  xHandle?: string;
 } {
+  let email: string | undefined;
+  let websiteUrl: string | undefined;
+  let bioLinkUrl: string | undefined;
   let instagramHandle: string | undefined;
   let tiktokHandle: string | undefined;
   let facebookUrl: string | undefined;
   let facebookHandle: string | undefined;
   let telegramHandle: string | undefined;
+  let linkedinUrl: string | undefined;
+  let youtubeUrl: string | undefined;
+  let xHandle: string | undefined;
+
+  const emailMatch = block.match(EMAIL_RE);
+  if (emailMatch && !/\.(png|jpg|jpeg|webp|svg)$/i.test(emailMatch[0])) {
+    email = emailMatch[0].toLowerCase();
+  }
+
+  const allUrls = block.match(URL_ANY_RE) ?? [];
+  for (const rawUrl of allUrls) {
+    const cleaned = rawUrl.replace(/[.,;)]+$/, '');
+    try {
+      const host = new URL(cleaned).hostname.toLowerCase().replace(/^www\.|^m\./, '');
+      if (SOCIAL_ONLY_HOST_RE.test(host)) {
+        if (/linktr\.ee|bio\.site|beacons\.ai|taplink\.cc/i.test(host)) {
+          bioLinkUrl = bioLinkUrl ?? cleaned;
+        }
+        if (/linkedin\.com/i.test(host) && !linkedinUrl) {
+          linkedinUrl = cleaned;
+        }
+        if (/(?:youtube\.com|youtu\.be)/i.test(host) && !youtubeUrl) {
+          youtubeUrl = cleaned;
+        }
+        if (/(?:twitter\.com|x\.com)/i.test(host) && !xHandle) {
+          const xMatch = cleaned.match(/(?:twitter\.com|x\.com)\/([a-zA-Z0-9_]{1,20})/i);
+          if (xMatch && !['home', 'explore', 'search', 'share'].includes(xMatch[1].toLowerCase())) {
+            xHandle = xMatch[1];
+          }
+        }
+      } else if (!websiteUrl) {
+        websiteUrl = cleaned;
+      }
+    } catch {
+      // ignore malformed URL
+    }
+  }
 
   const igUrlMatch = block.match(/instagram\.com\/([a-zA-Z0-9._]{2,30})(?:\/|\?|$|\s|\))/i);
   if (igUrlMatch && !IG_RESERVED_PATHS.has(igUrlMatch[1].toLowerCase())) {
@@ -204,11 +294,17 @@ function extractSocialContacts(block: string): {
 
   return {
     ...(source ? { source } : {}),
+    ...(email ? { email } : {}),
+    ...(websiteUrl ? { websiteUrl } : {}),
+    ...(bioLinkUrl ? { bioLinkUrl } : {}),
     ...(instagramHandle ? { instagramHandle } : {}),
     ...(tiktokHandle ? { tiktokHandle } : {}),
     ...(facebookUrl ? { facebookUrl } : {}),
     ...(facebookHandle ? { facebookHandle } : {}),
     ...(telegramHandle ? { telegramHandle } : {}),
+    ...(linkedinUrl ? { linkedinUrl } : {}),
+    ...(youtubeUrl ? { youtubeUrl } : {}),
+    ...(xHandle ? { xHandle } : {}),
   };
 }
 
@@ -244,13 +340,53 @@ function extractPhoneFromBlock(block: string): {
 
   const waLinkMatch = block.match(WA_LINK_PHONE_RE);
   if (waLinkMatch) {
-    const normalized = normalizeVenezuelanPhone(waLinkMatch[1]);
+    const waDigits = waLinkMatch[1];
+    if (waDigits.startsWith('58')) {
+      const normalized = normalizeVenezuelanPhone(waDigits.slice(2));
+      return {
+        phoneDisplay: normalized.display,
+        phoneTel: normalized.tel,
+        whatsappNumber: normalized.whatsapp,
+        hasMobileWhatsApp: normalized.isMobile,
+      };
+    }
     return {
-      phoneDisplay: normalized.display,
-      phoneTel: normalized.tel,
-      whatsappNumber: normalized.whatsapp,
-      hasMobileWhatsApp: normalized.isMobile,
+      phoneDisplay: `+${waDigits}`,
+      phoneTel: `+${waDigits}`,
+      whatsappNumber: waDigits,
+      hasMobileWhatsApp: waDigits.length >= 10,
     };
+  }
+
+  const intlMatch = block.match(INTL_PHONE_RE);
+  if (intlMatch) {
+    const rawMatched = intlMatch[0].trim();
+    const digits = rawMatched.replace(/^00/, '').replace(/\D/g, '');
+    if (digits.length >= 10 && digits.length <= 15) {
+      if (digits.startsWith('58')) {
+        const local = digits.slice(2).replace(/^0/, '');
+        if (/^4(12|14|16|22|24|26)\d{7}$/.test(local)) {
+          const normalized = normalizeVenezuelanPhone(local);
+          return {
+            phoneDisplay: normalized.display,
+            phoneTel: normalized.tel,
+            whatsappNumber: normalized.whatsapp,
+            hasMobileWhatsApp: true,
+          };
+        }
+      }
+      const isSpainLandline =
+        digits.startsWith('34') && digits.length === 11 && /^[89]/.test(digits.slice(2));
+      const isColombiaLandline =
+        digits.startsWith('57') && digits.length === 12 && digits.slice(2).startsWith('60');
+      const likelyMobile = !isSpainLandline && !isColombiaLandline;
+      return {
+        phoneDisplay: rawMatched.replace(/\s{2,}/g, ' '),
+        phoneTel: `+${digits}`,
+        whatsappNumber: likelyMobile ? digits : '',
+        hasMobileWhatsApp: likelyMobile,
+      };
+    }
   }
 
   const landlineMatch = block.match(LANDLINE_PHONE_RE);
@@ -511,6 +647,7 @@ function blockHasRealWebsite(block: string, businessName: string): boolean {
     if (normalizedTitle && normalizeBusinessName(line) === normalizedTitle) continue;
     const withoutMapsOrSocial = line
       .replace(MAPS_OR_SOCIAL_URL_RE, ' ')
+      .replace(new RegExp(EMAIL_RE.source, 'gi'), ' ')
       .replace(/@[a-zA-Z0-9._]{2,40}/g, ' ');
     if (WEBSITE_BLOCK_RE.test(withoutMapsOrSocial)) {
       return true;
@@ -812,12 +949,12 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
 
     for (const line of lines) {
       if (isLikelyCategoryOrNoise(line)) continue;
-      if (MOBILE_PHONE_RE.test(line) || LANDLINE_PHONE_RE.test(line)) {
+      if (MOBILE_PHONE_RE.test(line) || LANDLINE_PHONE_RE.test(line) || INTL_PHONE_RE.test(line)) {
         // Check if address or hours share the same line separated by ·
         const parts = line.split(/[·|•]/).map((p) => p.trim());
         const hourParts: string[] = [];
         for (const p of parts) {
-          if (MOBILE_PHONE_RE.test(p) || LANDLINE_PHONE_RE.test(p)) continue;
+          if (MOBILE_PHONE_RE.test(p) || LANDLINE_PHONE_RE.test(p) || INTL_PHONE_RE.test(p)) continue;
           if (!address && ADDRESS_HINT_RE.test(p) && !PLUS_CODE_RE.test(p)) {
             address = p;
           } else if (HOURS_RE.test(p)) {
@@ -928,6 +1065,7 @@ export function parseGoogleMapsText(rawText: string): ParseResult {
       whatsappNumber,
       hasMobileWhatsApp,
       hasWebsite,
+      detectedNiche: detectNicheFromGoogleMaps(block) ?? undefined,
       source: socialContacts.source ?? 'maps',
       ...socialContacts,
       ...(mapsUrl ? { mapsUrl } : {}),
@@ -1220,19 +1358,33 @@ export type DiscoveryPlatform =
   | 'tiktok'
   | 'facebook'
   | 'telegram'
+  | 'linkedin'
+  | 'email'
   | 'google-local';
 
 export function buildSocialDiscoveryUrl(
   platform: DiscoveryPlatform,
-  niche: PreviewNiche,
-  zone: string
+  niche: PreviewNiche | 'all',
+  zone: string,
+  options?: { countryCode?: string; customKeyword?: string }
 ): string {
   const cleanZone = zone.trim() || 'Caracas';
-  const term = NICHE_DISCOVERY_KEYWORDS[niche]?.queryTerm || 'negocio';
+  const cc = (options?.countryCode ?? '').toUpperCase();
+  const isVenezuela = !cc || cc === 'VE' || /venezuela|caracas|valencia|maracay|maracaibo|barquisimeto|barinas|lecher[ií]a|guacara/i.test(cleanZone);
+  const custom = (options?.customKeyword ?? '').trim();
+  const term = custom
+    ? `"${custom}"`
+    : niche === 'all'
+      ? '("clinica" OR "taller" OR "barberia" OR "restaurante" OR "inmobiliaria" OR "abogados")'
+      : `(${NICHE_DISCOVERY_KEYWORDS[niche]?.queryTerm || 'negocio'})`;
+
+  const phoneFilter = isVenezuela
+    ? '("0412" OR "0414" OR "0424" OR "0416" OR "0426" OR "wa.me")'
+    : '("whatsapp" OR "wa.me" OR "citas" OR "contacto" OR "tel")';
 
   switch (platform) {
     case 'ig-wa': {
-      const q = `site:instagram.com ${term} "${cleanZone}" ("0412" OR "0414" OR "0424" OR "wa.me") -inurl:/p/ -inurl:/reel/`;
+      const q = `site:instagram.com ${term} "${cleanZone}" ${phoneFilter} -inurl:/p/ -inurl:/reel/`;
       return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
     }
     case 'ig': {
@@ -1244,17 +1396,25 @@ export function buildSocialDiscoveryUrl(
       return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
     }
     case 'facebook': {
-      const q = `site:facebook.com ${term} "${cleanZone}" ("0412" OR "0414" OR "0424" OR "whatsapp") -inurl:/posts/ -inurl:/videos/`;
+      const q = `site:facebook.com ${term} "${cleanZone}" ${phoneFilter} -inurl:/posts/ -inurl:/videos/`;
       return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
     }
     case 'telegram': {
       const q = `site:t.me ${term} "${cleanZone}"`;
       return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
     }
+    case 'linkedin': {
+      const q = `site:linkedin.com/company ${term} "${cleanZone}"`;
+      return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
+    case 'email': {
+      const q = `${term} "${cleanZone}" ("@gmail.com" OR "contacto@" OR "info@")`;
+      return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
     case 'google-local': {
-      const cleanPlainTerm = term.replace(/"/g, '').replace(/\s+OR\s+/g, ' ');
+      const cleanPlainTerm = term.replace(/[()"]/g, '').replace(/\s+OR\s+/g, ' ');
       return `https://www.google.com/search?tbm=lcl&q=${encodeURIComponent(
-        `${cleanPlainTerm} en ${cleanZone}`
+        `${cleanPlainTerm} ${cleanZone}`
       )}`;
     }
   }
@@ -1263,6 +1423,13 @@ export function buildSocialDiscoveryUrl(
 function escapeCsvCell(value: string): string {
   const safe = value.replace(/"/g, '""');
   return `"${safe}"`;
+}
+
+export interface CsvLeadExtraMeta {
+  aiScore?: number;
+  segmentLabel?: string;
+  recommendedOffer?: string;
+  aiReasons?: string;
 }
 
 export function exportLeadsToCsv(
@@ -1274,12 +1441,20 @@ export function exportLeadsToCsv(
   includeClosingHook: boolean,
   closingHookText: string,
   shortSlugsMap?: Record<string, string>,
-  includePrice = false
+  includePrice = false,
+  extraMetaMap?: Record<string, CsvLeadExtraMeta>
 ): string {
   const headers = [
     'Nombre',
+    'Score IA',
+    'Segmento',
+    'Oferta Recomendada',
+    'Por qué contactar',
     'Estado',
     'Origen',
+    'Tiene Web',
+    'Sitio Web',
+    'Email',
     'Rating',
     'Reseñas',
     'Teléfono',
@@ -1288,7 +1463,9 @@ export function exportLeadsToCsv(
     'TikTok',
     'Facebook',
     'Telegram',
+    'LinkedIn',
     'Dirección',
+    'País',
     'Horario',
     'Nicho',
     'Link Demo',
@@ -1296,6 +1473,7 @@ export function exportLeadsToCsv(
   ];
 
   const rows = leads.map((lead) => {
+    const effectiveNiche = lead.detectedNiche ?? niche;
     const publishedSlug = shortSlugsMap?.[lead.id];
     const previewUrl = publishedSlug
       ? buildShortPreviewUrl(origin, publishedSlug)
@@ -1306,7 +1484,7 @@ export function exportLeadsToCsv(
           r: lead.rating,
           c: lead.reviewsCount,
           h: lead.hours,
-          nicho: niche,
+          nicho: effectiveNiche,
         });
     const pitch = buildProspectWhatsAppPitch({
       prospect: lead,
@@ -1320,11 +1498,19 @@ export function exportLeadsToCsv(
       ? `https://api.whatsapp.com/send?phone=${lead.whatsappNumber}&text=${encodeURIComponent(pitch)}`
       : '';
     const status = contactedMap[lead.id] ? 'Contactado' : 'Pendiente';
+    const meta = extraMetaMap?.[lead.id];
 
     return [
       lead.name,
+      meta?.aiScore !== undefined ? String(meta.aiScore) : '',
+      meta?.segmentLabel ?? (lead.hasWebsite ? 'Con Web / Upsell' : lead.hasMobileWhatsApp ? 'Sin Web + WhatsApp' : 'Sin Web / Otros'),
+      meta?.recommendedOffer ?? '',
+      meta?.aiReasons ?? '',
       status,
       lead.source ?? 'maps',
+      lead.hasWebsite ? 'Sí' : 'No',
+      lead.websiteUrl ?? lead.bioLinkUrl ?? '',
+      lead.email ?? '',
       lead.rating,
       lead.reviewsCount,
       lead.phoneDisplay,
@@ -1333,9 +1519,11 @@ export function exportLeadsToCsv(
       lead.tiktokHandle ? `@${lead.tiktokHandle}` : '',
       lead.facebookUrl ?? '',
       lead.telegramHandle ? `@${lead.telegramHandle}` : '',
+      lead.linkedinUrl ?? '',
       lead.address,
+      lead.country ?? '',
       lead.hours,
-      niche,
+      effectiveNiche,
       previewUrl,
       waUrl,
     ]
