@@ -37,6 +37,12 @@ import {
   type ParsedProspect,
 } from '../utils/googleMapsParser';
 import {
+  BUSINESS_SIZE_META,
+  matchesBusinessSizeFilter,
+  type BusinessSize,
+  type BusinessSizeFilter,
+} from '../utils/businessSize';
+import {
   AI_TIER_META,
   SEGMENT_META,
   buildQualifiedSalesPitch,
@@ -119,6 +125,7 @@ interface GlobalApiLead {
   hours: string;
   source: 'osm' | 'nominatim';
   isChain?: boolean;
+  businessSize?: BusinessSize;
 }
 
 interface ScanStatsSummary {
@@ -127,6 +134,9 @@ interface ScanStatsSummary {
   withContact: number;
   withoutWeb: number;
   withWeb: number;
+  smallCount?: number;
+  mediumCount?: number;
+  excludedBigChains?: number;
   mirrorUsed: string;
   locationLabel: string;
 }
@@ -205,6 +215,7 @@ function mapApiLeadToProspect(item: GlobalApiLead): ParsedProspect {
     categoryLabel: item.categoryLabel,
     detectedNiche: item.niche,
     isChain: Boolean(item.isChain),
+    businessSize: item.businessSize,
     rawBlock: `${item.name} · ${item.address}`,
   };
 }
@@ -261,6 +272,7 @@ export function GlobalMassiveFinder({
   const [worldCountry, setWorldCountry] = useState<string>('Estados Unidos');
   const [worldCountryCode, setWorldCountryCode] = useState<string>('US');
   const [scanNiche, setScanNiche] = useState<PreviewNiche | 'all'>('all');
+  const [sizeFilter, setSizeFilter] = useState<BusinessSizeFilter>('pyme');
   const [customKeyword, setCustomKeyword] = useState<string>('');
   const [appendMode, setAppendMode] = useState<boolean>(true);
   const [isScanning, setIsScanning] = useState<boolean>(false);
@@ -319,10 +331,28 @@ export function GlobalMassiveFinder({
     });
   }, [auditMap, localPhones, onUpdateCustomPhone, pastedLeads, resolveEffectiveLead, scannedLeads]);
 
-  const summary = useMemo(
+  const rawSummary = useMemo(
     () => qualifyAndSegmentLeads(unifiedLeads, niche),
     [niche, unifiedLeads]
   );
+
+  const summary = useMemo(() => {
+    const filteredAll = rawSummary.all.filter((q) =>
+      matchesBusinessSizeFilter(q.businessSize, sizeFilter)
+    );
+    return {
+      all: filteredAll,
+      recommended: filteredAll.filter((q) => q.aiRecommended),
+      sinWebHot: filteredAll.filter((q) => q.segment === 'sin_web_hot'),
+      sinWebSocial: filteredAll.filter((q) => q.segment === 'sin_web_social'),
+      conWebUpsell: filteredAll.filter((q) => q.segment === 'con_web_upsell'),
+      soloLlamada: filteredAll.filter((q) => q.segment === 'solo_llamada'),
+      withAnyContactCount: filteredAll.filter((q) => q.hasAnyContact).length,
+      smallCount: rawSummary.smallCount,
+      mediumCount: rawSummary.mediumCount,
+      bigCount: rawSummary.bigCount,
+    };
+  }, [rawSummary, sizeFilter]);
 
   const activeTabList = useMemo((): QualifiedLead[] => {
     switch (segmentTab) {
@@ -369,6 +399,7 @@ export function GlobalMassiveFinder({
         city: activeCity,
         country: activeCountry,
         niche: scanNiche,
+        size: sizeFilter,
         limit: '100',
       });
       if (customKeyword.trim()) params.set('query', customKeyword.trim());
@@ -529,6 +560,7 @@ export function GlobalMassiveFinder({
       extraMetaMap[q.lead.id] = {
         aiScore: q.aiScore,
         segmentLabel: q.segmentLabel,
+        businessSize: q.businessSizeLabel,
         recommendedOffer: q.recommendedOffer,
         aiReasons: q.aiReasons.join(' | '),
       };
@@ -774,6 +806,63 @@ export function GlobalMassiveFinder({
                 />
               </div>
             </div>
+
+            {/* Business Size Filter (Small & Medium PyME focus) */}
+            <div>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[10px] font-extrabold tracking-wide text-slate-600 uppercase dark:text-slate-400">
+                  Tamaño de negocio (evita cadenas gigantes como Multimax / KFC)
+                </p>
+                {summary.bigCount > 0 && sizeFilter !== 'all' && (
+                  <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                    {summary.bigCount} grandes ocultos
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                {(
+                  [
+                    {
+                      id: 'pyme' as BusinessSizeFilter,
+                      label: `🏪 Pequeños y Medianos (${rawSummary.smallCount + rawSummary.mediumCount})`,
+                      activeCls:
+                        'border-emerald-500 bg-emerald-600 text-white shadow-xs',
+                    },
+                    {
+                      id: 'pequeno' as BusinessSizeFilter,
+                      label: `🧑 Pequeños (${rawSummary.smallCount})`,
+                      activeCls:
+                        'border-teal-500 bg-teal-600 text-white shadow-xs',
+                    },
+                    {
+                      id: 'mediano' as BusinessSizeFilter,
+                      label: `🏢 Medianos (${rawSummary.mediumCount})`,
+                      activeCls:
+                        'border-violet-500 bg-violet-600 text-white shadow-xs',
+                    },
+                    {
+                      id: 'all' as BusinessSizeFilter,
+                      label: `🌎 Todos (${rawSummary.all.length})`,
+                      activeCls:
+                        'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-[#0B0D11]',
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSizeFilter(opt.id)}
+                    className={`cursor-pointer rounded-xl border px-2 py-2 text-[11px] font-extrabold transition-colors ${
+                      sizeFilter === opt.id
+                        ? opt.activeCls
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-[#0E1219] dark:text-slate-300'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="mt-4 space-y-3 border-t border-slate-200 pt-4 dark:border-white/10">
@@ -819,7 +908,8 @@ export function GlobalMassiveFinder({
 
             {lastScanStats && (
               <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/12 dark:text-emerald-300">
-                ✅ {lastScanStats.locationLabel}: {lastScanStats.totalReturned} negocios únicos ({lastScanStats.withContact} con contacto · {lastScanStats.withoutWeb} sin web · {lastScanStats.withWeb} con web).
+                ✅ {lastScanStats.locationLabel}: {lastScanStats.totalReturned} negocios únicos ({lastScanStats.withContact} con contacto · {lastScanStats.withoutWeb} sin web · {lastScanStats.withWeb} con web
+                {lastScanStats.excludedBigChains ? ` · ${lastScanStats.excludedBigChains} cadenas grandes excluidas` : ''}).
               </p>
             )}
 
@@ -1170,6 +1260,11 @@ export function GlobalMassiveFinder({
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${SEGMENT_META[item.segment].badgeClass}`}
                       >
                         {SEGMENT_META[item.segment].shortLabel}
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${BUSINESS_SIZE_META[item.businessSize].badgeClass}`}
+                      >
+                        {BUSINESS_SIZE_META[item.businessSize].shortLabel}
                       </span>
                       {lead.country && (
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-300">

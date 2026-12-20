@@ -1,3 +1,8 @@
+import {
+  BUSINESS_SIZE_META,
+  classifyBusinessSize,
+  type BusinessSize,
+} from './businessSize.ts';
 import type { ParsedProspect } from './googleMapsParser.ts';
 import type { PreviewNiche } from './previewBuilder.ts';
 
@@ -23,6 +28,8 @@ export interface QualifiedLead {
   lead: ParsedProspect;
   segment: LeadSegment;
   segmentLabel: string;
+  businessSize: BusinessSize;
+  businessSizeLabel: string;
   aiScore: number;
   aiTier: AiPriorityTier;
   aiRecommended: boolean;
@@ -42,6 +49,9 @@ export interface QualifiedSummary {
   conWebUpsell: QualifiedLead[];
   soloLlamada: QualifiedLead[];
   withAnyContactCount: number;
+  smallCount: number;
+  mediumCount: number;
+  bigCount: number;
 }
 
 export const SEGMENT_META: Record<
@@ -191,8 +201,14 @@ function pickBestChannel(lead: ParsedProspect): RecommendedContactChannel {
   return 'call';
 }
 
-export function qualifyLead(lead: ParsedProspect, fallbackNiche: PreviewNiche): QualifiedLead {
+export function qualifyLead(
+  lead: ParsedProspect,
+  fallbackNiche: PreviewNiche,
+  brandFrequency = 1
+): QualifiedLead {
   const effectiveNiche = lead.detectedNiche ?? fallbackNiche;
+  const businessSize = lead.businessSize ?? classifyBusinessSize(lead, brandFrequency);
+  const businessSizeLabel = BUSINESS_SIZE_META[businessSize].shortLabel;
   const hasSocial = Boolean(
     lead.instagramHandle ||
       lead.facebookUrl ||
@@ -220,9 +236,15 @@ export function qualifyLead(lead: ParsedProspect, fallbackNiche: PreviewNiche): 
   let score = 20;
   const reasons: string[] = [];
 
-  if (lead.isChain) {
-    score -= 45;
-    reasons.push('Franquicia grande (menor probabilidad de compra local)');
+  if (businessSize === 'grande') {
+    score -= 55;
+    reasons.push('Cadena / empresa grande (baja conversión para web local)');
+  } else if (businessSize === 'pequeno') {
+    score += 10;
+    reasons.push('Negocio pequeño (decisión rápida del dueño)');
+  } else {
+    score += 8;
+    reasons.push('Negocio mediano (presupuesto ideal para web / sistema)');
   }
 
   if (!lead.hasWebsite) {
@@ -313,7 +335,9 @@ export function qualifyLead(lead: ParsedProspect, fallbackNiche: PreviewNiche): 
     segmentLabel: SEGMENT_META[segment].label,
     aiScore: clampedScore,
     aiTier,
-    aiRecommended: clampedScore >= 62 && !lead.isChain && hasAnyContact,
+    aiRecommended: clampedScore >= 62 && businessSize !== 'grande' && hasAnyContact,
+    businessSize,
+    businessSizeLabel,
     aiReasons: reasons.slice(0, 4),
     recommendedOffer: offer,
     recommendedOfferDetail: detail,
@@ -327,8 +351,15 @@ export function qualifyAndSegmentLeads(
   leads: ParsedProspect[],
   fallbackNiche: PreviewNiche
 ): QualifiedSummary {
+  const freqMap = new Map<string, number>();
+  for (const l of leads) {
+    if (l.normalizedName) {
+      freqMap.set(l.normalizedName, (freqMap.get(l.normalizedName) ?? 0) + 1);
+    }
+  }
+
   const all = leads
-    .map((lead) => qualifyLead(lead, fallbackNiche))
+    .map((lead) => qualifyLead(lead, fallbackNiche, lead.normalizedName ? freqMap.get(lead.normalizedName) ?? 1 : 1))
     .sort((a, b) => b.aiScore - a.aiScore);
 
   const recommended = all.filter((q) => q.aiRecommended);
@@ -337,6 +368,9 @@ export function qualifyAndSegmentLeads(
   const conWebUpsell = all.filter((q) => q.segment === 'con_web_upsell');
   const soloLlamada = all.filter((q) => q.segment === 'solo_llamada');
   const withAnyContactCount = all.filter((q) => q.hasAnyContact).length;
+  const smallCount = all.filter((q) => q.businessSize === 'pequeno').length;
+  const mediumCount = all.filter((q) => q.businessSize === 'mediano').length;
+  const bigCount = all.filter((q) => q.businessSize === 'grande').length;
 
   return {
     all,
@@ -346,6 +380,9 @@ export function qualifyAndSegmentLeads(
     conWebUpsell,
     soloLlamada,
     withAnyContactCount,
+    smallCount,
+    mediumCount,
+    bigCount,
   };
 }
 

@@ -65,6 +65,7 @@ export interface ParsedProspect {
   categoryLabel?: string;
   detectedNiche?: PreviewNiche;
   isChain?: boolean;
+  businessSize?: 'pequeno' | 'mediano' | 'grande';
   audit?: LeadWebAudit;
   rawBlock: string;
 }
@@ -1428,6 +1429,7 @@ function escapeCsvCell(value: string): string {
 export interface CsvLeadExtraMeta {
   aiScore?: number;
   segmentLabel?: string;
+  businessSize?: string;
   recommendedOffer?: string;
   aiReasons?: string;
 }
@@ -1446,6 +1448,7 @@ export function exportLeadsToCsv(
 ): string {
   const headers = [
     'Nombre',
+    'Tamaño',
     'Score IA',
     'Segmento',
     'Oferta Recomendada',
@@ -1502,6 +1505,7 @@ export function exportLeadsToCsv(
 
     return [
       lead.name,
+      meta?.businessSize ?? lead.businessSize ?? '',
       meta?.aiScore !== undefined ? String(meta.aiScore) : '',
       meta?.segmentLabel ?? (lead.hasWebsite ? 'Con Web / Upsell' : lead.hasMobileWhatsApp ? 'Sin Web + WhatsApp' : 'Sin Web / Otros'),
       meta?.recommendedOffer ?? '',

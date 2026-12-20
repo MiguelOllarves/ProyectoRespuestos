@@ -68,6 +68,7 @@ export interface GlobalSearchLeadItem {
   hours: string;
   source: 'osm' | 'nominatim';
   isChain?: boolean;
+  businessSize?: 'pequeno' | 'mediano' | 'grande';
 }
 
 export interface WebAuditResult {
@@ -187,7 +188,33 @@ const SOCIAL_OR_BIO_HOSTS = [
 ];
 
 const MEGA_CHAIN_RE =
-  /^(?:mcdonald'?s|burger king|kfc|subway|starbucks|pizza hut|domino'?s|wendy'?s|taco bell|dunkin'?|baskin[- ]robbins|cinnabon|chilis|chili'?s|applebee'?s|hard rock|popeyes|five guys|chipotle|panera|walmart|costco|carrefour|lidl|aldi|ikea|zara|h&m|nike|adidas|apple store|farmatodo|locatel|arturo'?s|church'?s chicken)$/i;
+  /\b(?:mcdonald'?s|burger king|kfc|subway|starbucks|pizza hut|domino'?s|wendy'?s|taco bell|dunkin'?|baskin[- ]robbins|cinnabon|chili'?s|applebee'?s|hard rock|popeyes|five guys|chipotle|panera|walmart|costco|target|home depot|best buy|carrefour|lidl|aldi|alcampo|mercadona|el corte ingl[eé]s|ikea|leroy merlin|mediamarkt|decathlon|zara|h&m|bershka|pull\s*&\s*bear|stradivarius|mango|nike|adidas|puma|apple store|samsung store|xiaomi|huawei|multimax|daka|ivoo|traki|beco|canguro|epa\b|ferreter[ií]a epa|excelsior gama|gama\b|central madeirense|plaza'?s|plan su[aá]rez|farmatodo|locatel|farmavalue|cruz verde|farmacia san pablo|walgreens|cvs\b|arturo'?s|church'?s chicken|banesco|mercantil|provincial|bbva|santander|caixabank|bancamiga|bnc\b|banco de venezuela|bdv\b|bicentenario|bancaribe|exterior|scotiabank|citibank|bank of america|chase\b|wells fargo|digitel|movistar|movilnet|cantv|telef[oó]nica|claro\b|tigo\b|vodafone|orange\b|pdvsa|shell\b|chevron|repsol|dhl\b|fedex|ups\b|mrw\b|zoom\b|tealca|liverpool|coppel|elektra|falabella|ripley|[eé]xito\b|jumbo\b|oxxo|7[- ]?eleven|coca[- ]?cola|pepsi|empresas polar|sambil|mall\b|hipermercado|universidad|ministerio|alcald[ií]a|gobernaci[oó]n|embajada|hospital universitario|seguro social|ivss|seniat|saime|inss|polic[ií]a)\b/i;
+
+const MEDIUM_NAME_RE =
+  /\b(?:cl[ií]nica|centro m[eé]dico|centro odontol[oó]gico|centro automotriz|instituto|academia|colegio|grupo|corporaci[oó]n|distribuidora|importadora|exportadora|comercializadora|constructora|inmobiliaria|hotel|posada|resort|supermercado|automercado|mayorista|concesionario|laboratorio|seguros|bufete|despacho|consultora|agencia|inversiones|c\.?\s?a\.?|s\.?\s?a\.?|s\.?\s?r\.?\s?l\.?|llc\b|inc\b|corp\b|s\.?\s?l\.?\b)\b/i;
+
+type BusinessSize = 'pequeno' | 'mediano' | 'grande';
+type SizeFilter = 'pyme' | 'pequeno' | 'mediano' | 'grande' | 'all';
+
+function classifyOsmBusinessSize(
+  item: { name: string; isChain?: boolean; hasRealWebsite: boolean; email?: string; linkedinUrl?: string },
+  tags: Record<string, string>
+): BusinessSize {
+  if (
+    item.isChain ||
+    MEGA_CHAIN_RE.test(item.name) ||
+    Boolean(tags['brand:wikidata']) ||
+    tags['operator:type'] === 'government'
+  ) {
+    return 'grande';
+  }
+  let mediumSignals = 0;
+  if (MEDIUM_NAME_RE.test(item.name)) mediumSignals += 2;
+  if (item.hasRealWebsite) mediumSignals += 1;
+  if (item.email) mediumSignals += 1;
+  if (item.linkedinUrl) mediumSignals += 1;
+  return mediumSignals >= 2 ? 'mediano' : 'pequeno';
+}
 
 const NICHE_OSM_FILTERS: Record<Exclude<SearchNiche, 'all'>, string[]> = {
   salud: ['"amenity"~"dentist|clinic|doctors|veterinary|pharmacy"'],
@@ -662,7 +689,17 @@ function buildElementToLead(
     xHandle,
     hours,
     source: 'osm',
-    isChain: MEGA_CHAIN_RE.test(name),
+    isChain: MEGA_CHAIN_RE.test(name) || Boolean(tags['brand:wikidata']),
+    businessSize: classifyOsmBusinessSize(
+      {
+        name,
+        isChain: MEGA_CHAIN_RE.test(name),
+        hasRealWebsite: Boolean(websiteUrl),
+        email,
+        linkedinUrl,
+      },
+      tags
+    ),
   };
 }
 
@@ -1072,6 +1109,10 @@ export async function GET(request: Request): Promise<Response> {
   const customQuery = (url.searchParams.get('query') ?? '').trim().slice(0, 60);
   const rawLimit = Number(url.searchParams.get('limit') ?? '90');
   const limit = Number.isFinite(rawLimit) ? Math.min(160, Math.max(10, Math.floor(rawLimit))) : 90;
+  const rawSize = (url.searchParams.get('size') ?? 'pyme').trim().toLowerCase() as SizeFilter;
+  const sizeFilter: SizeFilter = ['pyme', 'pequeno', 'mediano', 'grande', 'all'].includes(rawSize)
+    ? rawSize
+    : 'pyme';
   const latParam = url.searchParams.has('lat') ? Number(url.searchParams.get('lat')) : undefined;
   const lonParam = url.searchParams.has('lon') ? Number(url.searchParams.get('lon')) : undefined;
 
@@ -1090,12 +1131,24 @@ export async function GET(request: Request): Promise<Response> {
       if (item) mappedOsm.push(item);
     }
 
+    // Detect repeated brand names across branches (>= 3 occurrences = chain/grande)
+    const brandFreq = new Map<string, number>();
+    for (const item of [...mappedOsm, ...nominatimLeads]) {
+      const k = normalizeNameKey(item.name);
+      if (k) brandFreq.set(k, (brandFreq.get(k) ?? 0) + 1);
+    }
+
     // Merge & deduplicate by normalized name + phone / website / ig
     const seenKeys = new Set<string>();
     const deduped: GlobalSearchLeadItem[] = [];
 
     for (const item of [...mappedOsm, ...nominatimLeads]) {
       const nameKey = normalizeNameKey(item.name);
+      const freq = nameKey ? brandFreq.get(nameKey) ?? 1 : 1;
+      if (freq >= 3) {
+        item.isChain = true;
+        item.businessSize = 'grande';
+      }
       const phoneKey = item.whatsappNumber || item.phoneTel.replace(/\D/g, '');
       const igKey = item.instagramHandle ?? '';
       const comboKey = nameKey ? `${nameKey}:${item.city.toLowerCase()}` : '';
@@ -1111,12 +1164,22 @@ export async function GET(request: Request): Promise<Response> {
       deduped.push(item);
     }
 
-    // Sort: contact-rich independent businesses first
-    deduped.sort((a, b) => scoreContactRichness(b) - scoreContactRichness(a));
+    const excludedBigChains = deduped.filter((item) => item.businessSize === 'grande').length;
+    const sizeFiltered = deduped.filter((item) => {
+      const bSize = item.businessSize ?? (item.isChain ? 'grande' : 'pequeno');
+      if (sizeFilter === 'all') return true;
+      if (sizeFilter === 'pyme') return bSize === 'pequeno' || bSize === 'mediano';
+      return bSize === sizeFilter;
+    });
 
-    const results = deduped.slice(0, limit);
+    // Sort: contact-rich independent businesses first
+    sizeFiltered.sort((a, b) => scoreContactRichness(b) - scoreContactRichness(a));
+
+    const results = sizeFiltered.slice(0, limit);
     const withoutWeb = results.filter((r) => !r.hasRealWebsite).length;
     const withWeb = results.filter((r) => r.hasRealWebsite).length;
+    const smallCount = results.filter((r) => r.businessSize === 'pequeno').length;
+    const mediumCount = results.filter((r) => r.businessSize === 'mediano').length;
     const withContact = results.filter(
       (r) =>
         r.hasMobileWhatsApp ||
@@ -1144,6 +1207,7 @@ export async function GET(request: Request): Promise<Response> {
           countryCode: geo.countryCode,
         },
         niche,
+        size: sizeFilter,
         customQuery,
         stats: {
           rawScanned: elements.length + nominatimLeads.length,
@@ -1151,6 +1215,9 @@ export async function GET(request: Request): Promise<Response> {
           withContact,
           withoutWeb,
           withWeb,
+          smallCount,
+          mediumCount,
+          excludedBigChains: sizeFilter === 'all' ? 0 : excludedBigChains,
           mirrorUsed,
         },
         leads: results,
