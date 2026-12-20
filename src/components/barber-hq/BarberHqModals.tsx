@@ -755,6 +755,7 @@ interface ClientDetailModalProps {
   client: BarberClient;
   isNew: boolean;
   staff: BarberStaff[];
+  canDelete?: boolean;
   onClose: () => void;
   onSave: (updated: BarberClient) => void;
   onDelete: (id: string) => void;
@@ -766,6 +767,7 @@ export function ClientDetailModal({
   client,
   isNew,
   staff,
+  canDelete = true,
   onClose,
   onSave,
   onDelete,
@@ -1001,7 +1003,7 @@ export function ClientDetailModal({
         </div>
 
         <div className="sticky bottom-0 flex items-center gap-2.5 border-t border-slate-200 bg-white/95 px-5 py-3.5 backdrop-blur-md dark:border-white/10 dark:bg-[#141820]/95">
-          {!isNew && (
+          {!isNew && canDelete && (
             <button
               type="button"
               aria-label="Eliminar cliente"
@@ -1010,6 +1012,11 @@ export function ClientDetailModal({
             >
               <Trash2 className="h-4 w-4" />
             </button>
+          )}
+          {!isNew && !canDelete && (
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/12 dark:text-amber-200">
+              Barbero: solo editar (no eliminar)
+            </span>
           )}
           <button
             type="button"
@@ -1066,6 +1073,22 @@ export function PosCheckoutModal({
   );
   const [items, setItems] = useState<PosSaleItem[]>(() => {
     if (initialAppointment) {
+      const pendingChairItems: PosSaleItem[] = (branch.pendingConsumptions ?? [])
+        .filter(
+          (ci) =>
+            ci.appointmentId === initialAppointment.id && ci.status === 'pendiente_caja'
+        )
+        .map((ci) => ({
+          id: `chair-${ci.id}`,
+          name: `${ci.productName} (en silla)`,
+          qty: ci.qty,
+          priceUsd: ci.unitPriceUsd,
+          discountPct: 0,
+          productId: ci.productId,
+          isProduct: true,
+          commissionPct: getBarberCommissionPct(defaultStaff, undefined, true),
+        }));
+
       return [
         {
           id: `item-${initialAppointment.id}`,
@@ -1076,6 +1099,7 @@ export function PosCheckoutModal({
           serviceId: initialAppointment.serviceId,
           commissionPct: getBarberCommissionPct(defaultStaff, initialAppointment.serviceId, false),
         },
+        ...pendingChairItems,
       ];
     }
     if (initialProductId) {

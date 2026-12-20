@@ -20,6 +20,24 @@ interface BarberBranchesPanelProps {
   branches: BarberBranch[];
   activeBranchId: string;
   referenceDateKey: string;
+  companyBrand?: {
+    brandName: string;
+    rif?: string;
+    slogan: string;
+    phone?: string;
+    email?: string;
+    logoUrl?: string;
+    primaryColor?: string;
+  };
+  onUpdateCompanyBrand?: (patch: {
+    brandName: string;
+    rif: string;
+    slogan: string;
+    phone: string;
+    email: string;
+    logoUrl: string;
+    primaryColor: string;
+  }) => void;
   onSelectBranch: (branchId: string) => void;
   onCreateBranch: (newBranch: BarberBranch) => void;
 }
@@ -34,13 +52,27 @@ export function BarberBranchesPanel({
   branches,
   activeBranchId,
   referenceDateKey,
+  companyBrand,
+  onUpdateCompanyBrand,
   onSelectBranch,
   onCreateBranch,
 }: BarberBranchesPanelProps) {
   const [period, setPeriod] = useState<MetricsPeriod>('mensual');
   const [showCreate, setShowCreate] = useState(false);
+  const [showBrandEdit, setShowBrandEdit] = useState(false);
+  const [brandNameDraft, setBrandNameDraft] = useState(companyBrand?.brandName ?? 'BARBER OFFICE PRO');
+  const [rifDraft, setRifDraft] = useState(companyBrand?.rif ?? '');
+  const [sloganDraft, setSloganDraft] = useState(companyBrand?.slogan ?? '');
+  const [brandPhoneDraft, setBrandPhoneDraft] = useState(companyBrand?.phone ?? '');
+  const [brandEmailDraft, setBrandEmailDraft] = useState(companyBrand?.email ?? '');
+  const [logoUrlDraft, setLogoUrlDraft] = useState(companyBrand?.logoUrl ?? '');
+  const [colorDraft, setColorDraft] = useState(companyBrand?.primaryColor ?? '#D4AF37');
   const [name, setName] = useState('');
   const [zone, setZone] = useState('');
+  const [address, setAddress] = useState('');
+  const [city, setCity] = useState('Caracas');
+  const [stateName, setStateName] = useState('Miranda');
+  const [openingHours, setOpeningHours] = useState('Lun a Dom · 9:00 a.m. – 8:00 p.m.');
   const [phone, setPhone] = useState('');
   const [managerName, setManagerName] = useState('');
   const [barbersCsv, setBarbersCsv] = useState('Mateo Vargas, Kevin Rojas');
@@ -83,6 +115,10 @@ export function BarberBranchesPanel({
     const created = createNewBranch({
       name,
       zone,
+      address: address || zone,
+      city,
+      state: stateName,
+      openingHours,
       phone,
       managerName,
       barberNames: barbersCsv.split(','),
@@ -91,8 +127,24 @@ export function BarberBranchesPanel({
     setShowCreate(false);
     setName('');
     setZone('');
+    setAddress('');
     setPhone('');
     setManagerName('');
+  };
+
+  const handleSaveBrand = (e: FormEvent) => {
+    e.preventDefault();
+    if (!onUpdateCompanyBrand || !brandNameDraft.trim()) return;
+    onUpdateCompanyBrand({
+      brandName: brandNameDraft.trim(),
+      rif: rifDraft.trim(),
+      slogan: sloganDraft.trim(),
+      phone: brandPhoneDraft.trim(),
+      email: brandEmailDraft.trim(),
+      logoUrl: logoUrlDraft.trim(),
+      primaryColor: colorDraft.trim() || '#D4AF37',
+    });
+    setShowBrandEdit(false);
   };
 
   return (
@@ -132,6 +184,14 @@ export function BarberBranchesPanel({
 
           <button
             type="button"
+            onClick={() => setShowBrandEdit((prev) => !prev)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-black text-amber-900 hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200"
+          >
+            <span>🏢 Empresa / RIF</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowCreate((prev) => !prev)}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#4F7CF7] px-4 py-2 text-xs font-black text-white shadow-sm hover:bg-[#3B68E8]"
           >
@@ -140,6 +200,120 @@ export function BarberBranchesPanel({
           </button>
         </div>
       </div>
+
+      {/* Company Brand / RIF Editor (White-Label per Tenant) */}
+      {showBrandEdit && onUpdateCompanyBrand && (
+        <form
+          onSubmit={handleSaveBrand}
+          className="rounded-3xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5 dark:border-amber-500/30 dark:bg-[#141820]"
+        >
+          <h2 className="font-display text-sm font-black text-slate-900 dark:text-white">
+            Identidad de tu Barbería / Empresa (White-Label)
+          </h2>
+          <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+            Personaliza el nombre comercial, RIF y datos fiscales para que el sistema lleve 100% tu propia marca en tickets, pantalla y enlace de reservas.
+          </p>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="block text-xs">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                Nombre comercial *
+              </span>
+              <input
+                type="text"
+                required
+                value={brandNameDraft}
+                onChange={(e) => setBrandNameDraft(e.target.value)}
+                className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                RIF / ID Fiscal
+              </span>
+              <input
+                type="text"
+                value={rifDraft}
+                onChange={(e) => setRifDraft(e.target.value)}
+                placeholder="J-50123456-7"
+                className="prospector-input w-full rounded-xl px-3 py-2 font-mono text-xs font-bold"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                Teléfono principal
+              </span>
+              <input
+                type="tel"
+                value={brandPhoneDraft}
+                onChange={(e) => setBrandPhoneDraft(e.target.value)}
+                placeholder="0412-5550199"
+                className="prospector-input w-full rounded-xl px-3 py-2 font-mono text-xs font-bold"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                Correo corporativo
+              </span>
+              <input
+                type="email"
+                value={brandEmailDraft}
+                onChange={(e) => setBrandEmailDraft(e.target.value)}
+                placeholder="contacto@mibarberia.com"
+                className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                URL de Logo (opcional)
+              </span>
+              <input
+                type="url"
+                value={logoUrlDraft}
+                onChange={(e) => setLogoUrlDraft(e.target.value)}
+                placeholder="https://.../logo.png"
+                className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                Color de marca
+              </span>
+              <input
+                type="color"
+                value={colorDraft}
+                onChange={(e) => setColorDraft(e.target.value)}
+                className="h-9 w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-1"
+              />
+            </label>
+            <label className="block text-xs sm:col-span-2 lg:col-span-3">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                Eslogan
+              </span>
+              <input
+                type="text"
+                value={sloganDraft}
+                onChange={(e) => setSloganDraft(e.target.value)}
+                className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold"
+              />
+            </label>
+          </div>
+          <div className="mt-3 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowBrandEdit(false)}
+              className="cursor-pointer rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="cursor-pointer rounded-full bg-amber-500 px-5 py-1.5 text-xs font-black text-[#0B0D11] hover:bg-amber-400"
+            >
+              Guardar Empresa
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Create New Branch Drawer */}
       {showCreate && (
@@ -202,6 +376,50 @@ export function BarberBranchesPanel({
               />
             </label>
             <label className="block text-xs sm:col-span-2">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                Dirección exacta (para mapa y comprobantes)
+              </span>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Ej: C.C. Altamira Plaza, Nivel PB, Local 5"
+                className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                Ciudad / Estado
+              </span>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Ciudad"
+                  className="prospector-input w-1/2 rounded-xl px-2.5 py-2 text-xs font-bold"
+                />
+                <input
+                  type="text"
+                  value={stateName}
+                  onChange={(e) => setStateName(e.target.value)}
+                  placeholder="Estado"
+                  className="prospector-input w-1/2 rounded-xl px-2.5 py-2 text-xs font-bold"
+                />
+              </div>
+            </label>
+            <label className="block text-xs sm:col-span-2">
+              <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
+                Horario de atención
+              </span>
+              <input
+                type="text"
+                value={openingHours}
+                onChange={(e) => setOpeningHours(e.target.value)}
+                className="prospector-input w-full rounded-xl px-3 py-2 text-xs font-bold"
+              />
+            </label>
+            <label className="block text-xs sm:col-span-2 lg:col-span-3">
               <span className="mb-1 block font-bold text-slate-600 dark:text-slate-300">
                 Barberos iniciales (separados por coma)
               </span>

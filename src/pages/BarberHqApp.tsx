@@ -7,6 +7,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Cloud,
   Crown,
   DollarSign,
   FileText,
@@ -32,6 +33,7 @@ import {
   BarberMonthlyView,
   BarberWeeklyView,
 } from '../components/barber-hq/BarberAgendaViews';
+import { BarberChairStockPanel } from '../components/barber-hq/BarberChairStockPanel';
 import {
   ClientBookingPortal,
   CommissionMatrixPanel,
@@ -93,6 +95,11 @@ const BarberBranchesPanel = lazy(() =>
 const BarberRemindersPanel = lazy(() =>
   import('../components/barber-hq/BarberRemindersPanel').then((m) => ({
     default: m.BarberRemindersPanel,
+  }))
+);
+const BarberSupabasePanel = lazy(() =>
+  import('../components/barber-hq/BarberSupabasePanel').then((m) => ({
+    default: m.BarberSupabasePanel,
   }))
 );
 
@@ -205,6 +212,7 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
   const [staffFilter, setStaffFilter] = useState<string>('all');
   const [clientQuery, setClientQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [supabaseModalOpen, setSupabaseModalOpen] = useState(false);
 
   const [editingApt, setEditingApt] = useState<{
     appointment: BarberAppointment;
@@ -576,11 +584,86 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
   };
 
   const handleDeleteClient = (id: string) => {
+    if (isBarberRole) return;
     updateActiveBranch((br) => ({
       ...br,
       clients: br.clients.filter((c) => c.id !== id),
     }));
     setEditingClient(null);
+  };
+
+  const handleAddChairConsumption = (params: {
+    appointment: BarberAppointment;
+    product: BarberProduct;
+    qty: number;
+    addedByRole: 'barber' | 'caja' | 'admin';
+  }) => {
+    const staffMember = activeBranch.staff.find((s) => s.id === params.appointment.staffId);
+    updateActiveBranch((br) => {
+      const existingIdx = (br.pendingConsumptions ?? []).findIndex(
+        (c) =>
+          c.appointmentId === params.appointment.id &&
+          c.productId === params.product.id &&
+          c.status === 'pendiente_caja'
+      );
+      if (existingIdx !== -1) {
+        const nextList = [...br.pendingConsumptions];
+        nextList[existingIdx] = {
+          ...nextList[existingIdx],
+          qty: nextList[existingIdx].qty + params.qty,
+        };
+        return { ...br, pendingConsumptions: nextList };
+      }
+      return {
+        ...br,
+        pendingConsumptions: [
+          {
+            id: `cc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            appointmentId: params.appointment.id,
+            staffId: params.appointment.staffId,
+            staffName: staffMember?.shortName ?? 'Barbero',
+            clientName: params.appointment.clientName,
+            productId: params.product.id,
+            productName: params.product.name,
+            qty: params.qty,
+            unitPriceUsd: params.product.priceUsd,
+            status: 'pendiente_caja',
+            addedByRole: params.addedByRole,
+            createdAt: new Date().toISOString(),
+          },
+          ...(br.pendingConsumptions ?? []),
+        ],
+      };
+    });
+    triggerPushBanner(
+      'Consumo enviado a Caja',
+      `${params.qty}x ${params.product.name} · ${params.appointment.clientName} (${staffMember?.shortName ?? 'Barbero'})`
+    );
+  };
+
+  const handleVoidChairConsumption = (consumptionId: string) => {
+    updateActiveBranch((br) => ({
+      ...br,
+      pendingConsumptions: (br.pendingConsumptions ?? []).map((c) =>
+        c.id === consumptionId ? { ...c, status: 'anulado' as const } : c
+      ),
+    }));
+  };
+
+  const handleUpdateCompanyBrand = (patch: {
+    brandName: string;
+    rif: string;
+    slogan: string;
+    phone: string;
+    email: string;
+    logoUrl: string;
+    primaryColor: string;
+  }) => {
+    updateOffice((prev) => ({
+      ...prev,
+      ...patch,
+    }));
+    triggerPushBanner('Marca actualizada', `${patch.brandName}${patch.rif ? ` · ${patch.rif}` : ''}`);
   };
 
   const handleCompleteSale = (sale: PosSale) => {
@@ -636,6 +719,13 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
         products,
         clients,
         sales: [sale, ...br.sales],
+        pendingConsumptions: sale.appointmentId
+          ? (br.pendingConsumptions ?? []).map((c) =>
+              c.appointmentId === sale.appointmentId && c.status === 'pendiente_caja'
+                ? { ...c, status: 'cobrado' as const }
+                : c
+            )
+          : br.pendingConsumptions ?? [],
       };
     });
   };
@@ -1060,6 +1150,16 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
               </button>
             )}
 
+            <button
+              type="button"
+              onClick={() => setSupabaseModalOpen(true)}
+              aria-label="Abrir consola Supabase Multi-Tenant y Superadmin"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[11px] font-extrabold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300"
+            >
+              <Cloud className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Cloud</span>
+            </button>
+
             <ThemeToggle compact />
 
             <button
@@ -1307,6 +1407,19 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                       </span>
                     </div>
                   </div>
+                )}
+
+                {isBarberRole && (
+                  <BarberChairStockPanel
+                    mode="barber"
+                    appointments={allDayAppointments}
+                    products={activeBranch.products}
+                    staff={activeBranch.staff}
+                    pendingConsumptions={activeBranch.pendingConsumptions ?? []}
+                    activeBarberId={safeLoggedBarber.id}
+                    onAddConsumption={handleAddChairConsumption}
+                    onVoidConsumption={handleVoidChairConsumption}
+                  />
                 )}
 
                 {/* Day / Week / Month Controls */}
@@ -1868,6 +1981,18 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                   </div>
                 </div>
 
+                {/* Live Chair Consumptions sent by Barbers -> Cashier */}
+                <BarberChairStockPanel
+                  mode="cashier"
+                  appointments={activeBranch.appointments}
+                  products={activeBranch.products}
+                  staff={activeBranch.staff}
+                  pendingConsumptions={activeBranch.pendingConsumptions ?? []}
+                  onAddConsumption={handleAddChairConsumption}
+                  onVoidConsumption={handleVoidChairConsumption}
+                  onCheckoutAppointment={(apt) => setPosModalState({ appointment: apt })}
+                />
+
                 {roleView === 'admin' && (
                   <CommissionMatrixPanel
                     staff={activeBranch.staff}
@@ -2031,6 +2156,16 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
                   branches={office.branches}
                   activeBranchId={activeBranch.id}
                   referenceDateKey={selectedDateKey}
+                  companyBrand={{
+                    brandName: office.brandName,
+                    rif: office.rif,
+                    slogan: office.slogan,
+                    phone: office.phone,
+                    email: office.email,
+                    logoUrl: office.logoUrl,
+                    primaryColor: office.primaryColor,
+                  }}
+                  onUpdateCompanyBrand={handleUpdateCompanyBrand}
                   onSelectBranch={(brId) => {
                     handleSelectBranch(brId);
                     setActiveTab('agenda');
@@ -2152,6 +2287,7 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
           client={editingClient.client}
           isNew={editingClient.isNew}
           staff={activeBranch.staff}
+          canDelete={!isBarberRole}
           onClose={() => setEditingClient(null)}
           onSave={handleSaveClient}
           onDelete={handleDeleteClient}
@@ -2214,6 +2350,12 @@ export function BarberHqApp({ search, onNavigate }: BarberHqAppProps) {
           onClose={() => setPosModalState(null)}
           onCompleteSale={handleCompleteSale}
         />
+      )}
+
+      {supabaseModalOpen && (
+        <Suspense fallback={<TabFallback />}>
+          <BarberSupabasePanel onClose={() => setSupabaseModalOpen(false)} />
+        </Suspense>
       )}
     </div>
   );

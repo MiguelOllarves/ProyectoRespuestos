@@ -155,10 +155,29 @@ export interface PosSale {
   cashierRole?: string;
 }
 
+export interface ChairConsumptionItem {
+  id: string;
+  appointmentId: string;
+  staffId: string;
+  staffName: string;
+  clientName: string;
+  productId: string;
+  productName: string;
+  qty: number;
+  unitPriceUsd: number;
+  status: 'pendiente_caja' | 'cobrado' | 'anulado';
+  addedByRole: 'barber' | 'caja' | 'admin';
+  createdAt: string;
+}
+
 export interface BarberBranch {
   id: string;
   name: string;
   zone: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  openingHours?: string;
   phone: string;
   managerName: string;
   staff: BarberStaff[];
@@ -168,11 +187,18 @@ export interface BarberBranch {
   notifications: BarberNotification[];
   clients: BarberClient[];
   sales: PosSale[];
+  pendingConsumptions: ChairConsumptionItem[];
 }
 
 export interface BarberOfficeState {
   brandName: string;
   slogan: string;
+  rif?: string;
+  logoUrl?: string;
+  primaryColor?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
   bcvRate: number;
   activeBranchId: string;
   branches: BarberBranch[];
@@ -1616,10 +1642,40 @@ function createPrincipalBranch(
     },
   ];
 
+  const sampleChairAppt = appointments.find((a) => a.status === 'en_silla' && !a.paid);
+  const sampleDrink =
+    DEFAULT_PRODUCTS.find((p) => p.category === 'refrescos') ?? DEFAULT_PRODUCTS[0];
+  const sampleStaff = sampleChairAppt
+    ? DEFAULT_STAFF_PRINCIPAL.find((s) => s.id === sampleChairAppt.staffId) ?? DEFAULT_STAFF_PRINCIPAL[0]
+    : DEFAULT_STAFF_PRINCIPAL[0];
+  const pendingConsumptions: ChairConsumptionItem[] =
+    sampleChairAppt && sampleDrink
+      ? [
+          {
+            id: `cc-seed-${sampleChairAppt.id}`,
+            appointmentId: sampleChairAppt.id,
+            staffId: sampleStaff.id,
+            staffName: sampleStaff.shortName,
+            clientName: sampleChairAppt.clientName,
+            productId: sampleDrink.id,
+            productName: sampleDrink.name,
+            qty: 1,
+            unitPriceUsd: sampleDrink.priceUsd,
+            status: 'pendiente_caja',
+            addedByRole: 'barber',
+            createdAt: new Date().toISOString(),
+          },
+        ]
+      : [];
+
   return {
     id: 'br-principal',
     name: overrides?.shopName?.trim() || 'Sede Principal · Las Mercedes',
     zone: overrides?.shopZone?.trim() || 'Las Mercedes, Caracas',
+    address: overrides?.shopZone?.trim() || 'Calle París con Trinidad, Local 4, Las Mercedes',
+    city: 'Caracas',
+    state: 'Miranda',
+    openingHours: 'Lun a Dom · 9:00 a.m. – 8:00 p.m.',
     phone: overrides?.shopPhone?.trim() || '0412-0003344',
     managerName: 'Miguel Ollarves',
     staff: DEFAULT_STAFF_PRINCIPAL,
@@ -1629,6 +1685,7 @@ function createPrincipalBranch(
     notifications,
     clients,
     sales,
+    pendingConsumptions,
   };
 }
 
@@ -1854,12 +1911,17 @@ function createChacaoBranch(todayKey: string, bcvRate: number): BarberBranch {
         cashierRole: 'Caja',
       },
     ],
+    pendingConsumptions: [],
   };
 }
 
 export function createNewBranch(params: {
   name: string;
   zone: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  openingHours?: string;
   phone: string;
   managerName: string;
   barberNames: string[];
@@ -1904,6 +1966,10 @@ export function createNewBranch(params: {
     id: `br-${Date.now()}`,
     name: params.name.trim() || 'Nueva Sucursal',
     zone: params.zone.trim() || 'Caracas, Venezuela',
+    address: params.address?.trim() || params.zone.trim() || '',
+    city: params.city?.trim() || 'Caracas',
+    state: params.state?.trim() || 'Distrito Capital',
+    openingHours: params.openingHours?.trim() || 'Lun a Dom · 9:00 a.m. – 8:00 p.m.',
     phone: params.phone.trim() || '0412-0000000',
     managerName: params.managerName.trim() || 'Encargado General',
     staff,
@@ -1913,6 +1979,7 @@ export function createNewBranch(params: {
     notifications: [],
     clients: [],
     sales: [],
+    pendingConsumptions: [],
   };
 }
 
@@ -1925,6 +1992,11 @@ export function createInitialBarberOfficeState(overrides?: BarberHqOverrides): B
   return {
     brandName: 'BARBER OFFICE PRO',
     slogan: 'El software administrativo profesional para barberías',
+    rif: 'J-50123456-7',
+    primaryColor: '#D4AF37',
+    phone: overrides?.shopPhone?.trim() || principal.phone,
+    email: 'contacto@barberoffice.pro',
+    address: overrides?.shopZone?.trim() || principal.zone,
     bcvRate,
     activeBranchId: principal.id,
     branches: [principal, chacao],
@@ -1984,6 +2056,9 @@ function normalizeBranch(branch: Partial<BarberBranch>, fallback: BarberBranch):
     products,
     clients,
     sales,
+    pendingConsumptions: Array.isArray(branch.pendingConsumptions)
+      ? branch.pendingConsumptions
+      : [],
   };
 }
 
@@ -2021,8 +2096,23 @@ export function loadBarberOfficeState(
       : branches[0].id;
 
     return {
-      brandName: 'BARBER OFFICE PRO',
-      slogan: 'El software administrativo profesional para barberías',
+      brandName:
+        typeof parsed.brandName === 'string' && parsed.brandName.trim()
+          ? parsed.brandName.trim()
+          : 'BARBER OFFICE PRO',
+      slogan:
+        typeof parsed.slogan === 'string' && parsed.slogan.trim()
+          ? parsed.slogan.trim()
+          : 'El software administrativo profesional para barberías',
+      rif: typeof parsed.rif === 'string' ? parsed.rif : fallback.rif,
+      logoUrl: typeof parsed.logoUrl === 'string' ? parsed.logoUrl : '',
+      primaryColor:
+        typeof parsed.primaryColor === 'string' && parsed.primaryColor.trim()
+          ? parsed.primaryColor.trim()
+          : '#D4AF37',
+      phone: typeof parsed.phone === 'string' ? parsed.phone : fallback.phone,
+      email: typeof parsed.email === 'string' ? parsed.email : fallback.email,
+      address: typeof parsed.address === 'string' ? parsed.address : fallback.address,
       bcvRate:
         typeof parsed.bcvRate === 'number' && parsed.bcvRate > 100
           ? parsed.bcvRate
