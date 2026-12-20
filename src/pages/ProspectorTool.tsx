@@ -486,21 +486,44 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     [customSlugs]
   );
 
+  const getEffectiveNiche = useCallback(
+    (lead: ParsedProspect): PreviewNiche => lead.detectedNiche ?? niche,
+    [niche]
+  );
+
   const getPublishKey = useCallback(
     (lead: ParsedProspect, slugOverride?: string) => {
       const eff = resolveEffectiveLead(lead);
-      return `${lead.id}:${niche}:${slugOverride ?? getEffectiveSlug(lead)}:${activeSeller.whatsapp}:${eff.whatsappNumber || eff.phoneDisplay}`;
+      const effNiche = getEffectiveNiche(lead);
+      return `${lead.id}:${effNiche}:${slugOverride ?? getEffectiveSlug(lead)}:${activeSeller.whatsapp}:${eff.whatsappNumber || eff.phoneDisplay}`;
     },
-    [activeSeller.whatsapp, getEffectiveSlug, niche, resolveEffectiveLead]
+    [activeSeller.whatsapp, getEffectiveNiche, getEffectiveSlug, resolveEffectiveLead]
   );
 
-  const allLeads = useMemo(
-    () =>
+  const allLeads = useMemo(() => {
+    const pasted =
       activeTab === 'website'
         ? [...parsed.whatsappLeads, ...parsed.otherLeads, ...parsed.websiteLeads]
-        : [...parsed.whatsappLeads, ...parsed.otherLeads],
-    [activeTab, parsed.whatsappLeads, parsed.otherLeads, parsed.websiteLeads]
-  );
+        : [...parsed.whatsappLeads, ...parsed.otherLeads];
+    return pasted;
+  }, [activeTab, parsed.whatsappLeads, parsed.otherLeads, parsed.websiteLeads]);
+
+  const leadsToPublish = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: ParsedProspect[] = [];
+    for (const lead of [
+      ...parsed.whatsappLeads,
+      ...parsed.otherLeads,
+      ...parsed.websiteLeads,
+      ...scannedLeads,
+    ]) {
+      if (seen.has(lead.id)) continue;
+      seen.add(lead.id);
+      combined.push(lead);
+      if (combined.length >= 200) break;
+    }
+    return combined;
+  }, [parsed.otherLeads, parsed.websiteLeads, parsed.whatsappLeads, scannedLeads]);
 
   const publishLeadsBatch = useCallback(
     async (leads: ParsedProspect[]): Promise<Record<string, string>> => {
@@ -510,6 +533,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
       for (const eff of resolvedLeads) {
         const slug = getEffectiveSlug(eff);
+        const effNiche = getEffectiveNiche(eff);
         saveLocalPreviewCache(slug, {
           n: eff.name,
           t: eff.phoneDisplay,
@@ -517,7 +541,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
           r: eff.rating,
           c: eff.reviewsCount,
           h: eff.hours,
-          nicho: niche,
+          nicho: effNiche,
           s: activeSeller.whatsapp,
         });
       }
@@ -541,7 +565,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               r: eff.rating,
               c: eff.reviewsCount,
               h: eff.hours,
-              nicho: niche,
+              nicho: getEffectiveNiche(eff),
               s: activeSeller.whatsapp,
             })),
           };
@@ -567,8 +591,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               if (!item.id) continue;
               const matched = chunkById.get(item.id);
               const phoneToken = matched ? matched.whatsappNumber || matched.phoneDisplay : '';
+              const effNiche = matched ? getEffectiveNiche(matched) : niche;
               const shortUrl = buildShortPreviewUrl(origin, item.slug);
-              const key = `${item.id}:${niche}:${item.slug}:${activeSeller.whatsapp}:${phoneToken}`;
+              const key = `${item.id}:${effNiche}:${item.slug}:${activeSeller.whatsapp}:${phoneToken}`;
               newlyPublished[key] = shortUrl;
             }
           }
@@ -585,13 +610,22 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
 
       return newlyPublished;
     },
-    [activeSeller.whatsapp, getEffectiveSlug, niche, origin, resolveEffectiveLead, storageStatus]
+    [
+      activeSeller.whatsapp,
+      getEffectiveNiche,
+      getEffectiveSlug,
+      niche,
+      origin,
+      resolveEffectiveLead,
+      storageStatus,
+    ]
   );
 
   useEffect(() => {
-    for (const lead of allLeads) {
+    for (const lead of leadsToPublish) {
       const eff = resolveEffectiveLead(lead);
       const slug = getEffectiveSlug(eff);
+      const effNiche = getEffectiveNiche(eff);
       saveLocalPreviewCache(slug, {
         n: eff.name,
         t: eff.phoneDisplay,
@@ -599,15 +633,15 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
         r: eff.rating,
         c: eff.reviewsCount,
         h: eff.hours,
-        nicho: niche,
+        nicho: effNiche,
         s: activeSeller.whatsapp,
       });
     }
-  }, [activeSeller.whatsapp, allLeads, getEffectiveSlug, niche, resolveEffectiveLead]);
+  }, [activeSeller.whatsapp, getEffectiveNiche, getEffectiveSlug, leadsToPublish, resolveEffectiveLead]);
 
   useEffect(() => {
-    if (storageStatus !== 'ready' || allLeads.length === 0) return;
-    const pendingLeads = allLeads.filter((lead) => !publishedSlugs[getPublishKey(lead)]);
+    if (storageStatus !== 'ready' || leadsToPublish.length === 0) return;
+    const pendingLeads = leadsToPublish.filter((lead) => !publishedSlugs[getPublishKey(lead)]);
     if (pendingLeads.length === 0) return;
 
     const timer = window.setTimeout(() => {
@@ -615,7 +649,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
     }, 250);
 
     return () => window.clearTimeout(timer);
-  }, [allLeads, getPublishKey, publishLeadsBatch, publishedSlugs, storageStatus]);
+  }, [getPublishKey, leadsToPublish, publishLeadsBatch, publishedSlugs, storageStatus]);
 
   const scheduleCloudPush = useCallback(
     (snapshotLeads: CrmLeadRecord[]) => {
@@ -883,7 +917,7 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
       r: eff.rating,
       c: eff.reviewsCount,
       h: eff.hours,
-      nicho: niche,
+      nicho: getEffectiveNiche(eff),
       s: activeSeller.whatsapp,
     });
   };
@@ -1199,6 +1233,9 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
             resolveEffectiveLead={resolveEffectiveLead}
             getPreviewLink={getPreviewLink}
             publishLeadsBatch={publishLeadsBatch}
+            publishedSlugs={publishedSlugs}
+            getPublishKey={getPublishKey}
+            getEffectiveSlug={getEffectiveSlug}
             customPhones={customPhones}
             onUpdateCustomPhone={updateCustomPhone}
             storageStatus={storageStatus}
@@ -1965,13 +2002,17 @@ export function ProspectorTool({ onNavigate }: ProspectorToolProps) {
               contactedMap={contactedMap}
               onMarkContacted={markContacted}
               resolveEffectiveLead={resolveEffectiveLead}
-              getPreviewLink={(lead) => getPreviewLink(lead)}
+              getPreviewLink={getPreviewLink}
+              publishLeadsBatch={publishLeadsBatch}
+              publishedSlugs={publishedSlugs}
+              getPublishKey={getPublishKey}
+              getEffectiveSlug={getEffectiveSlug}
+              storageStatus={storageStatus}
               waMode={waMode}
               priceUsd={priceUsd}
               includePrice={includePrice}
               includeClosingHook={includeClosingHook}
               closingHookText={closingHookText}
-              activeSellerWhatsapp={activeSeller.whatsapp}
               onSaveProspectToCrm={saveProspectToCrm}
               onRecordSend={recordSendForActiveLine}
               customPhones={customPhones}

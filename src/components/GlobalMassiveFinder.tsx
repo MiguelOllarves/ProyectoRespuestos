@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Filter,
   Globe,
+  Link2,
   Loader2,
   Mail,
   MapPin,
@@ -44,7 +45,6 @@ import {
 } from '../utils/leadQualifier';
 import {
   NICHE_TEMPLATES,
-  buildPreviewUrl,
   normalizeVenezuelanPhone,
   slugifyBusinessName,
   type PreviewNiche,
@@ -153,13 +153,17 @@ interface GlobalMassiveFinderProps {
   contactedMap: Record<string, boolean>;
   onMarkContacted: (id: string, value: boolean) => void;
   resolveEffectiveLead: (lead: ParsedProspect) => ParsedProspect;
-  getPreviewLink: (lead: ParsedProspect) => string;
+  getPreviewLink: (lead: ParsedProspect, extraPublished?: Record<string, string>) => string;
+  publishLeadsBatch: (leads: ParsedProspect[]) => Promise<Record<string, string>>;
+  publishedSlugs: Record<string, string>;
+  getPublishKey: (lead: ParsedProspect, slugOverride?: string) => string;
+  getEffectiveSlug: (lead: ParsedProspect) => string;
+  storageStatus: 'checking' | 'ready' | 'unconfigured';
   waMode: WhatsAppLaunchMode;
   priceUsd: number;
   includePrice?: boolean;
   includeClosingHook?: boolean;
   closingHookText?: string;
-  activeSellerWhatsapp: string;
   onSaveProspectToCrm: (lead: ParsedProspect, channel: CrmChannel, previewUrl?: string) => void;
   onRecordSend: () => void;
   customPhones?: Record<string, string>;
@@ -237,12 +241,16 @@ export function GlobalMassiveFinder({
   onMarkContacted,
   resolveEffectiveLead,
   getPreviewLink,
+  publishLeadsBatch,
+  publishedSlugs,
+  getPublishKey,
+  getEffectiveSlug,
+  storageStatus,
   waMode,
   priceUsd,
   includePrice = false,
   includeClosingHook = true,
   closingHookText = 'su dominio propio (.com / .com.ve), sus fotos reales y cualquier cambio a medida',
-  activeSellerWhatsapp,
   onSaveProspectToCrm,
   onRecordSend,
   customPhones = {},
@@ -267,6 +275,7 @@ export function GlobalMassiveFinder({
   const [onlyPending, setOnlyPending] = useState<boolean>(false);
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [publishingIds, setPublishingIds] = useState<Record<string, boolean>>({});
   const [localPhones, setLocalPhones] = useState<Record<string, string>>({});
 
   const activeCity = useMemo(() => {
@@ -381,6 +390,10 @@ export function GlobalMassiveFinder({
       const nextList = appendMode ? mergeProspectLists(scannedLeads, incoming) : incoming;
       onChangeScannedLeads(nextList);
 
+      if (storageStatus === 'ready' && incoming.length > 0) {
+        void publishLeadsBatch(incoming.slice(0, 100));
+      }
+
       if (json.stats) {
         setLastScanStats({
           ...json.stats,
@@ -444,26 +457,75 @@ export function GlobalMassiveFinder({
     }
   };
 
-  const getSafeDemoUrl = (item: QualifiedLead) => {
-    if (!item.lead.detectedNiche || item.lead.detectedNiche === niche) {
-      return getPreviewLink(item.lead);
+  const ensureShortDemoUrl = async (item: QualifiedLead): Promise<string> => {
+    const pubKey = getPublishKey(item.lead);
+    if (publishedSlugs[pubKey]) {
+      return publishedSlugs[pubKey];
     }
-    return buildPreviewUrl(origin, {
-      n: item.lead.name,
-      t: item.lead.phoneDisplay,
-      d: item.lead.address,
-      r: item.lead.rating,
-      c: item.lead.reviewsCount,
-      h: item.lead.hours,
-      nicho: item.effectiveNiche,
-      s: activeSellerWhatsapp,
-    });
+    if (storageStatus === 'ready') {
+      setPublishingIds((prev) => ({ ...prev, [item.lead.id]: true }));
+      try {
+        const extra = await publishLeadsBatch([item.lead]);
+        const shortUrl = extra[pubKey] ?? publishedSlugs[pubKey];
+        if (shortUrl) return shortUrl;
+      } finally {
+        setPublishingIds((prev) => ({ ...prev, [item.lead.id]: false }));
+      }
+    }
+    return getPreviewLink(item.lead);
   };
 
-  const handleExportAllCsv = () => {
+  const handleCopyPitchWithShortLink = async (item: QualifiedLead) => {
+    const shortDemoUrl = await ensureShortDemoUrl(item);
+    const finalPitch = buildQualifiedSalesPitch({
+      qualified: item,
+      previewUrl: shortDemoUrl,
+      priceUsd,
+      includePrice,
+      channel: item.bestChannel,
+    });
+    await handleCopyText(`pitch:${item.lead.id}`, finalPitch);
+  };
+
+  const handleWhatsAppWithShortLink = async (item: QualifiedLead) => {
+    const shortDemoUrl = await ensureShortDemoUrl(item);
+    const finalPitch = buildQualifiedSalesPitch({
+      qualified: item,
+      previewUrl: shortDemoUrl,
+      priceUsd,
+      includePrice,
+      channel: 'whatsapp',
+    });
+    const href = buildWhatsAppDirectHref(item.lead.whatsappNumber, finalPitch, waMode);
+    onMarkContacted(item.lead.id, true);
+    onSaveProspectToCrm(item.lead, 'whatsapp', shortDemoUrl);
+    onRecordSend();
+    if (typeof window !== 'undefined') {
+      window.open(href, waMode === 'desktop' ? '_self' : '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const handleExportAllCsv = async () => {
     if (summary.all.length === 0) return;
+
+    let extraPublished: Record<string, string> = {};
+    if (storageStatus === 'ready') {
+      const pending = summary.all
+        .map((q) => q.lead)
+        .filter((lead) => !publishedSlugs[getPublishKey(lead)])
+        .slice(0, 200);
+      if (pending.length > 0) {
+        extraPublished = await publishLeadsBatch(pending);
+      }
+    }
+
+    const shortSlugsMap: Record<string, string> = {};
     const extraMetaMap: Record<string, CsvLeadExtraMeta> = {};
     for (const q of summary.all) {
+      const pubKey = getPublishKey(q.lead);
+      if (publishedSlugs[pubKey] || extraPublished[pubKey]) {
+        shortSlugsMap[q.lead.id] = getEffectiveSlug(q.lead);
+      }
       extraMetaMap[q.lead.id] = {
         aiScore: q.aiScore,
         segmentLabel: q.segmentLabel,
@@ -479,7 +541,7 @@ export function GlobalMassiveFinder({
       contactedMap,
       includeClosingHook,
       closingHookText,
-      undefined,
+      shortSlugsMap,
       includePrice,
       extraMetaMap
     );
@@ -1010,7 +1072,7 @@ export function GlobalMassiveFinder({
           <button
             type="button"
             disabled={summary.all.length === 0}
-            onClick={handleExportAllCsv}
+            onClick={() => void handleExportAllCsv()}
             className={`inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-extrabold text-slate-800 dark:border-white/15 dark:bg-[#1C222D] dark:text-white ${
               summary.all.length === 0 ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:bg-slate-100'
             }`}
@@ -1041,7 +1103,11 @@ export function GlobalMassiveFinder({
           {visibleList.slice(0, 90).map((item) => {
             const { lead } = item;
             const isContacted = Boolean(contactedMap[lead.id]);
-            const demoUrl = getSafeDemoUrl(item);
+            const effectiveSlug = getEffectiveSlug(lead);
+            const pubKey = getPublishKey(lead, effectiveSlug);
+            const isShortPublished = Boolean(publishedSlugs[pubKey]);
+            const isPublishingLead = Boolean(publishingIds[lead.id]);
+            const demoUrl = getPreviewLink(lead);
             const pitchText = buildQualifiedSalesPitch({
               qualified: item,
               previewUrl: demoUrl,
@@ -1049,9 +1115,6 @@ export function GlobalMassiveFinder({
               includePrice,
               channel: item.bestChannel,
             });
-            const waHref = lead.whatsappNumber
-              ? buildWhatsAppDirectHref(lead.whatsappNumber, pitchText, waMode)
-              : '';
             const igHref = lead.instagramHandle
               ? `https://ig.me/m/${lead.instagramHandle}`
               : `https://www.google.com/search?q=${encodeURIComponent(
@@ -1252,6 +1315,29 @@ export function GlobalMassiveFinder({
                       className="prospector-input w-full rounded-xl px-2.5 py-1.5 font-mono text-[11px]"
                     />
                   )}
+
+                  {/* Short Indexed Link Preview Pill */}
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[10px] dark:border-white/10 dark:bg-[#0E1219]">
+                    <span className="inline-flex min-w-0 items-center gap-1 truncate font-mono font-bold text-sky-700 dark:text-sky-300">
+                      <Link2 className="h-3 w-3 shrink-0" />
+                      <span className="truncate">/preview/{effectiveSlug}</span>
+                    </span>
+                    <span
+                      className={`shrink-0 font-extrabold ${
+                        isShortPublished
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : storageStatus === 'ready'
+                            ? 'text-sky-700 dark:text-sky-300'
+                            : 'text-amber-700 dark:text-amber-300'
+                      }`}
+                    >
+                      {isShortPublished
+                        ? '✓ Corto + OG'
+                        : isPublishingLead || storageStatus === 'ready'
+                          ? 'Publicando...'
+                          : 'Largo'}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Action Footer */}
@@ -1268,10 +1354,16 @@ export function GlobalMassiveFinder({
                     </a>
                     <button
                       type="button"
-                      onClick={() => void handleCopyText(`pitch:${lead.id}`, pitchText)}
-                      className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-200"
+                      disabled={isPublishingLead}
+                      onClick={() => void handleCopyPitchWithShortLink(item)}
+                      className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100 disabled:opacity-60 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-200"
                     >
-                      {copiedId === `pitch:${lead.id}` ? (
+                      {isPublishingLead ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          <span>Corto...</span>
+                        </>
+                      ) : copiedId === `pitch:${lead.id}` ? (
                         <>
                           <Check className="h-3 w-3 text-emerald-600" />
                           <span>Copiado</span>
@@ -1340,26 +1432,29 @@ export function GlobalMassiveFinder({
 
                   {/* Primary Action CTA */}
                   {lead.whatsappNumber ? (
-                    <a
-                      href={waHref}
-                      target={waMode === 'desktop' ? undefined : '_blank'}
-                      rel={waMode === 'desktop' ? undefined : 'noopener noreferrer'}
-                      onClick={() => {
-                        onMarkContacted(lead.id, true);
-                        onSaveProspectToCrm(lead, 'whatsapp', demoUrl);
-                        onRecordSend();
-                      }}
-                      className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-xs font-black text-white shadow-md transition-colors ${
+                    <button
+                      type="button"
+                      disabled={isPublishingLead}
+                      onClick={() => void handleWhatsAppWithShortLink(item)}
+                      className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-xs font-black text-white shadow-md transition-colors disabled:opacity-60 ${
                         isContacted
                           ? 'bg-emerald-700 hover:bg-emerald-600'
                           : 'bg-[#25D366] hover:bg-[#1ebe5b]'
                       }`}
                     >
-                      <WhatsAppIcon className="h-4 w-4" />
+                      {isPublishingLead ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <WhatsAppIcon className="h-4 w-4" />
+                      )}
                       <span>
-                        {isContacted ? 'Reenviar WhatsApp (IA) ✅' : 'Enviar WhatsApp con Pitch IA'}
+                        {isPublishingLead
+                          ? 'Generando link corto...'
+                          : isContacted
+                            ? 'Reenviar WhatsApp (IA) ✅'
+                            : 'Enviar WhatsApp con Pitch IA'}
                       </span>
-                    </a>
+                    </button>
                   ) : mailHref ? (
                     <a
                       href={mailHref}

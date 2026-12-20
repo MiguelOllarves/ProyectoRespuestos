@@ -53,7 +53,9 @@ function injectRecordIntoHtml(
   const ogImageUrl = `${origin}${PREVIEW_OG_IMAGES[record.nicho]}?v=5`;
   const title = `${record.n} | Propuesta Web Personalizada`;
   const ogTitle = `${record.n} — Vista Previa Exclusiva`;
-  const description = `Propuesta web funcional para ${record.n} (${record.r}★ en Google · ${record.d}). Lista para cotizar y agendar citas directo por WhatsApp.`;
+  const hasReviews = record.c !== '0' && record.c.trim() !== '' && Number(record.c.replace(/\D/g, '')) > 0;
+  const ratingSnippet = hasReviews ? `${record.r}★ en Google · ` : '';
+  const description = `Propuesta web funcional para ${record.n} (${ratingSnippet}${record.d}). Lista para cotizar y agendar citas directo por WhatsApp.`;
 
   let html = baseHtml.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(title)}</title>`);
   html = html.replace(
@@ -61,6 +63,7 @@ function injectRecordIntoHtml(
     `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />`
   );
 
+  html = replaceMetaContent(html, 'name', 'robots', 'index, follow, max-image-preview:large');
   html = replaceMetaContent(html, 'name', 'description', description);
   html = replaceMetaContent(html, 'property', 'og:site_name', `${record.n} · Propuesta Web`);
   html = replaceMetaContent(html, 'property', 'og:url', canonicalUrl);

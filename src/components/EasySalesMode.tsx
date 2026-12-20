@@ -55,6 +55,9 @@ interface EasySalesModeProps {
   resolveEffectiveLead: (lead: ParsedProspect) => ParsedProspect;
   getPreviewLink: (lead: ParsedProspect, extraPublished?: Record<string, string>) => string;
   publishLeadsBatch: (leads: ParsedProspect[]) => Promise<Record<string, string>>;
+  publishedSlugs: Record<string, string>;
+  getPublishKey: (lead: ParsedProspect, slugOverride?: string) => string;
+  getEffectiveSlug: (lead: ParsedProspect) => string;
   customPhones?: Record<string, string>;
   onUpdateCustomPhone?: (id: string, rawPhone: string) => void;
   storageStatus: 'checking' | 'ready' | 'unconfigured';
@@ -113,6 +116,9 @@ export function EasySalesMode({
   resolveEffectiveLead,
   getPreviewLink,
   publishLeadsBatch,
+  publishedSlugs,
+  getPublishKey,
+  getEffectiveSlug,
   customPhones,
   onUpdateCustomPhone,
   storageStatus,
@@ -730,10 +736,14 @@ export function EasySalesMode({
           contactedMap={contactedMap}
           onMarkContacted={onMarkContacted}
           resolveEffectiveLead={resolveEffectiveLead}
-          getPreviewLink={(lead) => getPreviewLink(lead)}
+          getPreviewLink={getPreviewLink}
+          publishLeadsBatch={publishLeadsBatch}
+          publishedSlugs={publishedSlugs}
+          getPublishKey={getPublishKey}
+          getEffectiveSlug={getEffectiveSlug}
+          storageStatus={storageStatus}
           waMode={waMode}
           priceUsd={priceUsd}
-          activeSellerWhatsapp={activeSeller.whatsapp}
           onSaveProspectToCrm={onSaveProspectToCrm}
           onRecordSend={onRecordSend}
           customPhones={customPhones}
